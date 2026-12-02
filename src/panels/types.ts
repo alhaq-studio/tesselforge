@@ -80,6 +80,7 @@ export type HostToWebviewMessage =
     | { type: 'executeProceduralScript'; payload: { script: string; prompt: string } }
     | { type: 'setWireframe'; enabled?: boolean; payload?: { enabled: boolean } }
     | { type: 'toggleWireframe' }
+    | { type: 'setViewportMode'; mode: 'preview' | 'studio' | 'wireframe'; payload?: { mode: 'preview' | 'studio' | 'wireframe' } }
     | { type: 'resetCamera' }
     | { type: 'setGridVisibility'; visible?: boolean; payload?: { visible: boolean } }
     | { type: 'setAxesVisibility'; visible?: boolean; payload?: { visible: boolean } }
@@ -90,9 +91,15 @@ export type HostToWebviewMessage =
     | { type: 'reportError'; payload: { message: string; details?: string } }
     | { type: 'highlightMesh'; meshName?: string; highlight?: boolean }
     | { type: 'updateSettings'; settings: Partial<ViewportConfig> }
-    | { type: 'exportModel'; format?: 'glb' | 'gltf' }
+    | { type: 'exportModel'; format?: 'glb' | 'gltf' | 'obj' | 'stl' | 'ply' | 'usdz' | 'html' | 'js' | 'json' }
     | { type: 'requestExportGlb' }
-    | { type: 'loadOptimizedModel'; glbBase64: string; fileName: string; fileSize: number; stats?: any };
+    | { type: 'exportCompleted'; success: boolean; filePath: string; fileName: string; error?: string }
+    | { type: 'refineCompleted'; code: string; prompt: string; modelName?: string }
+    | { type: 'loadOptimizedModel'; glbBase64: string; fileName: string; fileSize: number; stats?: any }
+    | { type: 'workspaceAssetsLoaded'; assets: any[] }
+    | { type: 'batchOptimizationProgress'; current: number; total: number; fileName: string }
+    | { type: 'batchOptimizationCompleted'; results: Array<{ fileName: string; originalSize: number; optimizedSize: number; savedRatio: number; success: boolean; error?: string }>; totalSavedBytes: number }
+    | { type: 'userManualGenerated'; success: boolean; filePath: string; error?: string };
 
 /**
  * Messages dispatched from Webview 3D Viewport -> VS Code Extension Host
@@ -103,14 +110,21 @@ export type WebviewToHostMessage =
     | { type: 'modelLoaded'; fileName: string; metrics: ViewportMetrics }
     | { type: 'modelError'; error: string; details?: string }
     | { type: 'logError'; payload: { message: string; stack?: string } }
-    | { type: 'modelExported'; glbBase64: string; prompt?: string; fileName?: string; mode?: 'gemini' | 'huggingface' }
-    | { type: 'exportGlbReady'; payload?: { buffer?: ArrayBuffer | Uint8Array; glbBase64?: string; suggestedName?: string }; buffer?: ArrayBuffer | Uint8Array; suggestedName?: string }
-    | { type: 'exportReady'; glbBase64: string; fileName?: string }
+    | { type: 'modelExported'; format?: string; glbBase64?: string; dataBase64?: string; textContent?: string; prompt?: string; fileName?: string; mode?: 'gemini' | 'huggingface' }
+    | { type: 'exportGlbReady'; payload?: { buffer?: ArrayBuffer | Uint8Array; glbBase64?: string; dataBase64?: string; textContent?: string; suggestedName?: string }; buffer?: ArrayBuffer | Uint8Array; suggestedName?: string }
+    | { type: 'exportReady'; glbBase64?: string; dataBase64?: string; textContent?: string; fileName?: string; format?: string }
     | { type: 'modelMetricsUpdated'; metrics: ViewportMetrics; payload?: ViewportMetrics }
     | { type: 'metricsUpdated'; metrics: ViewportMetrics }
     | { type: 'codeExecuted'; success: boolean; error?: string }
+    | { type: 'meshSelected'; meshName: string; position?: [number, number, number]; rotation?: [number, number, number]; scale?: [number, number, number] }
     | { type: 'requestGenerate'; mode: 'gemini' | 'huggingface'; prompt: string; endpoint?: string }
     | { type: 'requestAiGeneration'; payload: { mode: 'modeA' | 'modeB'; prompt: string; endpoint?: string } }
+    | { type: 'requestRefine'; prompt: string; currentScript?: string; modelName?: string; targetMeshName?: string }
     | { type: 'requestOptimize'; glbBase64: string; fileName: string }
+    | { type: 'requestBatchOptimize' }
+    | { type: 'requestWorkspaceAssets' }
+    | { type: 'loadWorkspaceAsset'; filePath?: string; relativePath?: string; format?: string; fileName?: string }
+    | { type: 'deleteWorkspaceAsset'; filePath?: string; relativePath?: string }
     | { type: 'saveAssetToWorkspace'; payload?: { buffer?: ArrayBuffer; glbBase64?: string; subfolder?: string; filename?: string }; buffer?: ArrayBuffer; glbBase64?: string; filename?: string }
+    | { type: 'generateUserManual' }
     | { type: 'log'; level: 'info' | 'warn' | 'error'; message: string };

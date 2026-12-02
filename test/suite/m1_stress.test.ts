@@ -52,7 +52,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
   beforeEach(async () => {
     vscode.reset();
     vscode.mockConfig.setMockValue('geminiApiKey', '');
-    vscode.mockConfig.setMockValue('geminiModel', 'gemini-2.0-flash');
+    vscode.mockConfig.setMockValue('geminiModel', 'gemini-3.7-flash');
     vscode.mockConfig.setMockValue('huggingFaceToken', '');
     vscode.mockConfig.setMockValue('huggingFaceEndpoint', 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1');
     vscode.mockConfig.setMockValue('assetsDirectory', '3d-assets');
@@ -84,12 +84,14 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
   // 1. MCP SERVER & TOOLS STRESS TESTING
   // =========================================================================
   describe('1. MCP Server & Tool Invocation Engine', () => {
-    it('MCP-01: should initialize, start, and report 4 standard tool definitions', async () => {
-      assert.strictEqual(mcpServer.getTools().length, 4);
+    it('MCP-01: should initialize, start, and report standard tool definitions', async () => {
+      assert.strictEqual(mcpServer.getTools().length, 6);
       await mcpServer.start();
       
       const toolNames = mcpServer.getTools().map((t: any) => t.name);
       assert.ok(toolNames.includes('synthomesh_generate_3d'));
+      assert.ok(toolNames.includes('synthomesh_refine_3d'));
+      assert.ok(toolNames.includes('synthomesh_export_3d'));
       assert.ok(toolNames.includes('synthomesh_optimize_3d'));
       assert.ok(toolNames.includes('synthomesh_preview_3d'));
       assert.ok(toolNames.includes('synthomesh_list_assets'));
@@ -764,7 +766,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       const freshCfg = new ConfigManager();
       const cfg = freshCfg.getConfig();
       assert.strictEqual(cfg.geminiApiKey, '');
-      assert.strictEqual(cfg.geminiModel, 'gemini-2.0-flash');
+      assert.strictEqual(cfg.geminiModel, 'gemini-3.7-flash');
       assert.strictEqual(cfg.huggingFaceToken, '');
       assert.strictEqual(cfg.assetsDirectory, '3d-assets');
       assert.strictEqual(cfg.autoOptimize, true);

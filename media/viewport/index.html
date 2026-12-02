@@ -6,58 +6,287 @@
     <meta http-equiv="Content-Security-Policy" content="{{CSP_POLICY}}">
     <title>SynthoMesh 3D Viewport</title>
     <link rel="stylesheet" href="{{CSS_URI}}">
+    <script nonce="{{NONCE}}" src="{{LUCIDE_URI}}"></script>
 </head>
 <body>
     <div id="viewport-root" class="viewport-container">
         <!-- 3D Canvas -->
-        <canvas id="viewport-canvas"></canvas>
+        <canvas id="viewport-canvas" tabindex="0"></canvas>
 
         <!-- Top Header & Action Toolbar -->
         <header id="viewport-toolbar" class="glass-panel toolbar">
-            <div class="brand-group">
-                <div class="brand-logo">🔷</div>
-                <div class="brand-text">
-                    <span class="brand-name">SynthoMesh</span>
-                    <span class="brand-badge">3D Studio</span>
+            <div class="toolbar-left">
+                <button id="btn-toggle-drawer" class="btn btn-icon btn-drawer-toggle" title="Toggle Scene Drawer [Tab]">
+                    <span class="drawer-hamburger"><span></span><span></span><span></span></span>
+                </button>
+                <div class="brand-group">
+                    <div class="brand-logo"><i data-lucide="hexagon" class="brand-icon"></i></div>
+                    <div class="brand-text">
+                        <span class="brand-name">SynthoMesh</span>
+                    </div>
+                </div>
+
+                <div class="toolbar-divider"></div>
+
+                <!-- Import Local File Button -->
+                <button id="btn-import-file" class="btn btn-icon" title="Import 3D Asset or Code File (.glb, .gltf, .obj, .stl, .ply, .js, .ts, .tsx, .json)">
+                    <span class="icon"><i data-lucide="folder-open"></i></span>
+                    <span class="btn-label">Import</span>
+                </button>
+
+                <!-- Export Multi-Format Dropdown -->
+                <div class="dropdown-container">
+                    <button id="btn-export" class="btn btn-icon dropdown-trigger" title="Export 3D Model in Multiple Formats">
+                        <span class="icon"><i data-lucide="save"></i></span>
+                        <span class="btn-label">Export</span>
+                        <i data-lucide="chevron-down" class="dropdown-chevron"></i>
+                    </button>
+                    <div id="export-dropdown-menu" class="glass-panel export-menu toolbar-dropdown-left hidden">
+                        <div class="export-menu-header">Export 3D Model</div>
+                        <div class="export-menu-group-title">Standard 3D Formats</div>
+                        <button class="export-option-btn" data-format="glb">
+                            <span class="fmt-badge">GLB</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">Binary GLTF (.glb)</span>
+                                <span class="fmt-desc">Standard for WebGL, Babylon, Three.js</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="gltf">
+                            <span class="fmt-badge">GLTF</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">JSON GLTF (.gltf)</span>
+                                <span class="fmt-desc">Human-readable embedded JSON</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="obj">
+                            <span class="fmt-badge">OBJ</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">Wavefront OBJ (.obj)</span>
+                                <span class="fmt-desc">Blender, Maya, Unreal, Unity</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="stl">
+                            <span class="fmt-badge">STL</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">Stereolithography (.stl)</span>
+                                <span class="fmt-desc">3D Printing & CAD Slicers</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="ply">
+                            <span class="fmt-badge">PLY</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">Polygon Format (.ply)</span>
+                                <span class="fmt-desc">Point clouds & 3D scanner data</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="usdz">
+                            <span class="fmt-badge">USDZ</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">Apple USDZ (.usdz)</span>
+                                <span class="fmt-desc">iOS AR & Quick Look</span>
+                            </div>
+                        </button>
+                        <div class="export-menu-divider"></div>
+                        <div class="export-menu-group-title">Web & Developer Formats</div>
+                        <button class="export-option-btn" data-format="html">
+                            <span class="fmt-badge badge-web">HTML</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">Interactive Webpage (.html)</span>
+                                <span class="fmt-desc">Self-contained viewer opens in any browser</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="js">
+                            <span class="fmt-badge badge-code">JS</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">Three.js Script (.js)</span>
+                                <span class="fmt-desc">Clean procedural JavaScript code</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="ts">
+                            <span class="fmt-badge badge-code">TS</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">TypeScript Module (.ts)</span>
+                                <span class="fmt-desc">Strictly typed Three.js code with annotations</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="tsx">
+                            <span class="fmt-badge badge-web">TSX</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">React Three Fiber (.tsx)</span>
+                                <span class="fmt-desc">Declarative JSX component for React / Next.js</span>
+                            </div>
+                        </button>
+                        <button class="export-option-btn" data-format="json">
+                            <span class="fmt-badge badge-code">JSON</span>
+                            <div class="fmt-info">
+                                <span class="fmt-name">Scene Object3D (.json)</span>
+                                <span class="fmt-desc">Native Three.js hierarchy JSON</span>
+                            </div>
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="toolbar-divider"></div>
-
-            <div class="tool-actions">
-                <button id="btn-wireframe" class="btn btn-icon" title="Toggle Wireframe Mode (W)">
-                    <span class="icon">🕸️</span>
-                    <span class="btn-label">Wireframe</span>
-                </button>
-                <button id="btn-reset-camera" class="btn btn-icon" title="Reset Camera View (R)">
-                    <span class="icon">🎯</span>
-                    <span class="btn-label">Fit / Reset</span>
-                </button>
-                <button id="btn-grid" class="btn btn-icon active" title="Toggle Ground Grid (G)">
-                    <span class="icon">📐</span>
-                    <span class="btn-label">Grid</span>
-                </button>
-                <button id="btn-axes" class="btn btn-icon active" title="Toggle XYZ Coordinate Axes">
-                    <span class="icon">🧭</span>
-                    <span class="btn-label">Axes</span>
-                </button>
-                <button id="btn-auto-rotate" class="btn btn-icon" title="Toggle Turntable Rotation">
-                    <span class="icon">🔄</span>
-                    <span class="btn-label">Turntable</span>
-                </button>
-                <button id="btn-export" class="btn btn-icon" title="Export Scene to GLB / GLTF">
-                    <span class="icon">💾</span>
-                    <span class="btn-label">Export GLB</span>
-                </button>
+            <div class="toolbar-center">
+                <div class="viewport-mode-switcher">
+                    <button id="btn-mode-preview" class="btn btn-mode" data-mode="preview" title="Preview Mode [1] - Clean 3D Presentation">
+                        <span class="icon"><i data-lucide="eye"></i></span>
+                        <span class="btn-label">Preview</span>
+                    </button>
+                    <button id="btn-mode-studio" class="btn btn-mode active" data-mode="studio" title="Studio Mode [2] - Interactive Authoring & Gizmos">
+                        <span class="icon"><i data-lucide="hammer"></i></span>
+                        <span class="btn-label">Studio</span>
+                    </button>
+                    <button id="btn-mode-wireframe" class="btn btn-mode" data-mode="wireframe" title="Wireframe Mode [3] - Unlit Mesh Topology">
+                        <span class="icon"><i data-lucide="box"></i></span>
+                        <span class="btn-label">Wireframe</span>
+                    </button>
+                </div>
             </div>
 
-            <div class="toolbar-spacer"></div>
+            <div class="toolbar-right">
+                <div class="tool-actions">
+                    <button id="btn-reset-camera" class="btn btn-icon" title="Reset Camera View (Fit / Focus) [F]">
+                        <span class="icon"><i data-lucide="target"></i></span>
+                        <span class="btn-label">Fit</span>
+                    </button>
+                    <button id="btn-grid" class="btn btn-icon active" title="Toggle Ground Grid [G]">
+                        <span class="icon"><i data-lucide="ruler"></i></span>
+                    </button>
+                    <button id="btn-axes" class="btn btn-icon active" title="Toggle XYZ Coordinate Axes">
+                        <span class="icon"><i data-lucide="compass"></i></span>
+                    </button>
+                    <button id="btn-auto-rotate" class="btn btn-icon" title="Toggle Turntable Rotation">
+                        <span class="icon"><i data-lucide="rotate-cw"></i></span>
+                    </button>
+                    <div id="gizmo-mode-group" class="gizmo-mode-group">
+                        <button id="btn-gizmo-translate" class="btn btn-icon btn-gizmo active" title="Translate Mode [W]">
+                            <span class="icon"><i data-lucide="move"></i></span>
+                        </button>
+                        <button id="btn-gizmo-rotate" class="btn btn-icon btn-gizmo" title="Rotate Mode [E]">
+                            <span class="icon"><i data-lucide="rotate-3d"></i></span>
+                        </button>
+                        <button id="btn-gizmo-scale" class="btn btn-icon btn-gizmo" title="Scale Mode [R]">
+                            <span class="icon"><i data-lucide="maximize"></i></span>
+                        </button>
+                        <button id="btn-toggle-snap" class="btn btn-icon btn-gizmo" title="Toggle Grid Snapping [S] (0.25m / 15°)">
+                            <span class="icon"><i data-lucide="magnet"></i></span>
+                        </button>
+                    </div>
+                    <div class="history-btn-group">
+                        <button id="btn-history-undo" class="btn btn-icon" title="Undo [Ctrl+Z]" disabled>
+                            <span class="icon"><i data-lucide="undo"></i></span>
+                        </button>
+                        <button id="btn-history-redo" class="btn btn-icon" title="Redo [Ctrl+Y / Ctrl+Shift+Z]" disabled>
+                            <span class="icon"><i data-lucide="redo"></i></span>
+                        </button>
+                    </div>
+                    <button id="btn-toolbar-physics" class="btn btn-icon" title="Toggle Live Rigid Body Physics Simulation">
+                        <span class="icon"><i data-lucide="play"></i></span>
+                        <span class="btn-label">Physics</span>
+                    </button>
 
-            <div class="action-group">
-                <button id="btn-open-generate" class="btn btn-primary" title="Open AI 3D Generation Dialog">
-                    <span class="icon">✨</span>
-                    <span>AI Generate...</span>
-                </button>
+                    <!-- Camera Views Dropdown -->
+                    <div class="dropdown-container">
+                        <button id="btn-camera-views" class="btn btn-icon dropdown-trigger" title="Camera Viewplanes & Projection">
+                            <span class="icon"><i data-lucide="camera"></i></span>
+                            <span class="btn-label">View</span>
+                            <i data-lucide="chevron-down" class="dropdown-chevron"></i>
+                        </button>
+                        <div id="camera-views-dropdown-menu" class="glass-panel export-menu toolbar-dropdown hidden">
+                            <div class="export-menu-header">Camera Viewplanes</div>
+                            <button class="toolbar-dropdown-btn" data-view="top" title="Top View [Num 7]">
+                                <span class="icon"><i data-lucide="arrow-up"></i></span>
+                                <span>Top View (Num 7)</span>
+                            </button>
+                            <button class="toolbar-dropdown-btn" data-view="front" title="Front View [Num 1]">
+                                <span class="icon"><i data-lucide="circle-dot"></i></span>
+                                <span>Front View (Num 1)</span>
+                            </button>
+                            <button class="toolbar-dropdown-btn" data-view="right" title="Right Side View [Num 3]">
+                                <span class="icon"><i data-lucide="arrow-right"></i></span>
+                                <span>Right Side View (Num 3)</span>
+                            </button>
+                            <button class="toolbar-dropdown-btn" data-view="iso" title="Isometric 45° View">
+                                <span class="icon"><i data-lucide="ruler"></i></span>
+                                <span>Isometric (45°)</span>
+                            </button>
+                            <div class="export-menu-divider"></div>
+                            <button id="btn-cam-projection" class="toolbar-dropdown-btn" title="Toggle Perspective / Orthographic Projection">
+                                <span class="icon"><i data-lucide="telescope"></i></span>
+                                <span id="label-cam-projection">Perspective (3D)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Lighting Presets Dropdown -->
+                    <div class="dropdown-container">
+                        <button id="btn-lighting-presets" class="btn btn-icon dropdown-trigger" title="Studio Lighting Presets">
+                            <span class="icon"><i data-lucide="lightbulb"></i></span>
+                            <span class="btn-label">Light</span>
+                            <i data-lucide="chevron-down" class="dropdown-chevron"></i>
+                        </button>
+                        <div id="lighting-dropdown-menu" class="glass-panel export-menu toolbar-dropdown hidden">
+                            <div class="export-menu-header">Lighting Presets</div>
+                            <button class="toolbar-dropdown-btn active" data-light-preset="studio" title="Clean 3-Point Studio Lighting">
+                                <span class="icon"><i data-lucide="building"></i></span>
+                                <span>Studio 3-Point</span>
+                            </button>
+                            <button class="toolbar-dropdown-btn" data-light-preset="cyberpunk" title="Neon Cyan & Magenta Mood">
+                                <span class="icon"><i data-lucide="sunset"></i></span>
+                                <span>Cyberpunk Neon</span>
+                            </button>
+                            <button class="toolbar-dropdown-btn" data-light-preset="sun" title="Warm Direct Sunlight">
+                                <span class="icon"><i data-lucide="sun"></i></span>
+                                <span>High Sun</span>
+                            </button>
+                            <button class="toolbar-dropdown-btn" data-light-preset="flat" title="Even Flat Neutral Lighting">
+                                <span class="icon"><i data-lucide="circle"></i></span>
+                                <span>Flat Neutral</span>
+                            </button>
+                            <div class="export-menu-divider"></div>
+                            <label class="dropdown-toggle-row">
+                                <input type="checkbox" id="toggle-soft-shadows" checked />
+                                <span>Soft Shadow Maps</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Background Presets Dropdown -->
+                    <div class="dropdown-container">
+                        <button id="btn-bg-presets" class="btn btn-icon dropdown-trigger" title="Background Presets & Transparency">
+                            <span class="icon"><i data-lucide="palette"></i></span>
+                            <span class="btn-label">BG</span>
+                            <i data-lucide="chevron-down" class="dropdown-chevron"></i>
+                        </button>
+                        <div id="bg-dropdown-menu" class="glass-panel export-menu toolbar-dropdown hidden">
+                            <div class="export-menu-header">Background Color</div>
+                            <div class="bg-preset-grid p-2">
+                                <button class="btn-bg-preset active bg-slate" data-bg="#09090b" title="Dark Slate"></button>
+                                <button class="btn-bg-preset bg-black" data-bg="#000000" title="Pure Black"></button>
+                                <button class="btn-bg-preset bg-grey" data-bg="#1e1e24" title="Studio Grey"></button>
+                                <button class="btn-bg-preset bg-cyber" data-bg="#050b14" title="Cyber Deep Blue"></button>
+                            </div>
+                            <div class="export-menu-divider"></div>
+                            <label class="dropdown-toggle-row">
+                                <input type="checkbox" id="toggle-bg-transparent" />
+                                <span>Transparent Background</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-group">
+                    <button id="btn-open-help" class="btn btn-icon" title="Open Help & User Guide Center [F1 or ?]">
+                        <span class="icon"><i data-lucide="help-circle"></i></span>
+                        <span class="btn-label">Help</span>
+                    </button>
+                    <button id="btn-open-generate" class="btn btn-primary" title="Open AI 3D Generation Dialog">
+                        <span class="icon"><i data-lucide="sparkles"></i></span>
+                        <span class="btn-label">AI Generate...</span>
+                        <span class="btn-label-short">AI</span>
+                    </button>
+                </div>
             </div>
         </header>
 
@@ -65,7 +294,7 @@
         <aside id="inspector-hud" class="glass-panel inspector-card">
             <div class="inspector-header">
                 <div class="inspector-title">
-                    <span class="icon">📊</span>
+                    <span class="icon"><i data-lucide="bar-chart-2"></i></span>
                     <span>Live Mesh Inspector</span>
                 </div>
                 <button id="btn-toggle-hud" class="btn-minimize" title="Collapse / Expand HUD">_</button>
@@ -113,6 +342,154 @@
                     <span class="metric-label">GPU Memory:</span>
                     <span id="metric-memory" class="metric-value font-mono text-muted">0 KB</span>
                 </div>
+                <div class="metric-divider"></div>
+                <div class="inspector-section-header">
+                    <span>Selected Sub-Mesh</span>
+                    <div class="submesh-action-btns">
+                        <button id="btn-hud-duplicate" class="btn-micro" title="Duplicate selected mesh"><i data-lucide="copy"></i></button>
+                        <button id="btn-hud-delete" class="btn-micro btn-micro-danger" title="Delete selected mesh"><i data-lucide="trash-2"></i></button>
+                    </div>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Target:</span>
+                    <span id="selected-mesh-name" class="metric-value font-mono text-cyan truncate" title="Click any part of the 3D model">None (click mesh)</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Dim:</span>
+                    <span id="selected-mesh-dimensions" class="metric-value font-mono text-muted">0.00 × 0.00 × 0.00 m</span>
+                </div>
+                <div class="form-row-compact mt-1">
+                    <label for="select-submesh-shape" class="compact-label">Shape:</label>
+                    <select id="select-submesh-shape" class="compact-select font-mono">
+                        <option value="box">Box / Cube</option>
+                        <option value="sphere">Sphere</option>
+                        <option value="cylinder">Cylinder</option>
+                        <option value="cone">Cone</option>
+                        <option value="torus">Torus</option>
+                        <option value="plane">Plane</option>
+                    </select>
+                </div>
+
+                <!-- Position & Movement (X, Y, Z Meters) -->
+                <div class="inspector-subsection-header">Position & Movement</div>
+                <div class="transform-control-group">
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-x">X</span>
+                        <input type="range" id="slider-pos-x" class="scale-slider" min="-10.0" max="10.0" step="0.1" value="0.0" title="Position X (Left / Right)" />
+                        <input type="number" id="input-pos-x" class="scale-num-input font-mono" min="-1000" max="1000" step="0.1" value="0.0" title="Position X Coordinate" placeholder="0.0" />
+                    </div>
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-y">Y</span>
+                        <input type="range" id="slider-pos-y" class="scale-slider" min="-5.0" max="15.0" step="0.1" value="0.0" title="Position Y (Elevation / Height)" />
+                        <input type="number" id="input-pos-y" class="scale-num-input font-mono" min="-1000" max="1000" step="0.1" value="0.0" title="Position Y Coordinate" placeholder="0.0" />
+                    </div>
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-z">Z</span>
+                        <input type="range" id="slider-pos-z" class="scale-slider" min="-10.0" max="10.0" step="0.1" value="0.0" title="Position Z (Forward / Back)" />
+                        <input type="number" id="input-pos-z" class="scale-num-input font-mono" min="-1000" max="1000" step="0.1" value="0.0" title="Position Z Coordinate" placeholder="0.0" />
+                    </div>
+                    <div class="quick-align-row">
+                        <button id="btn-align-ground" class="btn-micro" title="Sit bottom flush on Ground (Y=0)"><i data-lucide="arrow-down"></i> Ground</button>
+                        <button id="btn-center-origin" class="btn-micro" title="Center object on X=0, Z=0"><i data-lucide="target"></i> Center</button>
+                        <button id="btn-reset-pos" class="btn-micro" title="Reset Position to [0,0,0]">Reset Pos</button>
+                    </div>
+                </div>
+
+                <!-- Rotation & Orientation (Degrees) -->
+                <div class="inspector-subsection-header">Rotation & Orientation</div>
+                <div class="transform-control-group">
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-x">X</span>
+                        <input type="range" id="slider-rot-x" class="scale-slider" min="0" max="360" step="5" value="0" title="Rotation X (Pitch)" />
+                        <input type="number" id="input-rot-x" class="scale-num-input font-mono" min="-360" max="360" step="5" value="0" title="Rotation X Degrees" placeholder="0" />
+                    </div>
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-y">Y</span>
+                        <input type="range" id="slider-rot-y" class="scale-slider" min="0" max="360" step="5" value="0" title="Rotation Y (Yaw / Turn)" />
+                        <input type="number" id="input-rot-y" class="scale-num-input font-mono" min="-360" max="360" step="5" value="0" title="Rotation Y Degrees" placeholder="0" />
+                    </div>
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-z">Z</span>
+                        <input type="range" id="slider-rot-z" class="scale-slider" min="0" max="360" step="5" value="0" title="Rotation Z (Roll)" />
+                        <input type="number" id="input-rot-z" class="scale-num-input font-mono" min="-360" max="360" step="5" value="0" title="Rotation Z Degrees" placeholder="0" />
+                    </div>
+                    <div class="quick-align-row">
+                        <button id="btn-rot-90-y" class="btn-micro" title="Rotate +90° along Y axis"><i data-lucide="rotate-ccw"></i> +90° Y</button>
+                        <button id="btn-reset-rot" class="btn-micro" title="Reset Rotation to 0°">Reset Rot</button>
+                    </div>
+                </div>
+
+                <!-- Multi-Axis Scaling & Dimensions (Lengthen, Shorten, Expand, Shrink) -->
+                <div class="inspector-subsection-header">Dimensions & Scale</div>
+                <div class="scale-control-group">
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-x">X</span>
+                        <input type="range" id="slider-scale-x" class="scale-slider" min="0.1" max="5.0" step="0.05" value="1.0" title="Scale / Lengthen X (Width)" />
+                        <input type="number" id="input-scale-x" class="scale-num-input font-mono" min="0.01" max="50.0" step="0.1" value="1.0" title="Scale X Multiplier" placeholder="1.0" />
+                    </div>
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-y">Y</span>
+                        <input type="range" id="slider-scale-y" class="scale-slider" min="0.1" max="5.0" step="0.05" value="1.0" title="Scale / Expand Y (Height)" />
+                        <input type="number" id="input-scale-y" class="scale-num-input font-mono" min="0.01" max="50.0" step="0.1" value="1.0" title="Scale Y Multiplier" placeholder="1.0" />
+                    </div>
+                    <div class="scale-axis-row">
+                        <span class="axis-badge axis-z">Z</span>
+                        <input type="range" id="slider-scale-z" class="scale-slider" min="0.1" max="5.0" step="0.05" value="1.0" title="Scale / Stretch Z (Depth)" />
+                        <input type="number" id="input-scale-z" class="scale-num-input font-mono" min="0.01" max="50.0" step="0.1" value="1.0" title="Scale Z Multiplier" placeholder="1.0" />
+                    </div>
+                    <div class="scale-options-row">
+                        <label class="toggle-label-micro" title="Uniform Scaling locks X, Y, Z proportional ratio">
+                            <input type="checkbox" id="toggle-uniform-scale" />
+                            <span><i data-lucide="lock"></i> Uniform</span>
+                        </label>
+                        <button id="btn-reset-scale" class="btn-micro" title="Reset Scale to 1.0">Reset (1.0)</button>
+                    </div>
+                </div>
+
+                <!-- Physics & Simulation Metadata -->
+                <div class="inspector-subsection-header">
+                    <span>Physics & Dynamics</span>
+                    <div class="physics-header-actions">
+                        <button id="btn-toggle-physics-sim" class="btn-micro btn-sim-play" title="Toggle Live Physics & Gravity Simulation"><i data-lucide="play"></i> Play</button>
+                        <button id="btn-reset-physics-sim" class="btn-micro" title="Reset Simulation to Initial Transforms"><i data-lucide="rotate-ccw"></i> Reset</button>
+                    </div>
+                </div>
+                <div class="physics-control-group">
+                    <div class="form-row-compact">
+                        <label for="select-physics-type" class="compact-label">Body:</label>
+                        <select id="select-physics-type" class="compact-select">
+                            <option value="none">None (Visual)</option>
+                            <option value="dynamic">Dynamic (Rigid)</option>
+                            <option value="static">Static (Immovable)</option>
+                            <option value="kinematic">Kinematic (Keyframed)</option>
+                        </select>
+                    </div>
+                    <div class="form-row-compact">
+                        <label for="select-physics-collider" class="compact-label">Collider:</label>
+                        <select id="select-physics-collider" class="compact-select">
+                            <option value="auto">Auto Bounding</option>
+                            <option value="box">Box</option>
+                            <option value="sphere">Sphere</option>
+                            <option value="cylinder">Cylinder</option>
+                            <option value="mesh">Convex Mesh</option>
+                        </select>
+                    </div>
+                    <div class="form-row-compact">
+                        <label for="input-physics-mass" class="compact-label">Mass:</label>
+                        <input type="number" id="input-physics-mass" class="compact-input font-mono" min="0.05" max="1000" step="0.5" value="1.0" />
+                        <span class="unit-label">kg</span>
+                    </div>
+                    <div class="form-row-compact">
+                        <label for="slider-physics-restitution" class="compact-label">Bounce:</label>
+                        <input type="range" id="slider-physics-restitution" class="compact-slider" min="0" max="1" step="0.05" value="0.3" title="Restitution (Bounciness)" />
+                        <span id="label-physics-restitution" class="unit-val font-mono">0.3</span>
+                    </div>
+                    <div class="form-row-compact">
+                        <label for="slider-physics-friction" class="compact-label">Friction:</label>
+                        <input type="range" id="slider-physics-friction" class="compact-slider" min="0" max="1" step="0.05" value="0.5" title="Surface Friction" />
+                        <span id="label-physics-friction" class="unit-val font-mono">0.5</span>
+                    </div>
+                </div>
             </div>
         </aside>
 
@@ -121,10 +498,10 @@
             <div class="glass-panel modal-card">
                 <div class="modal-header">
                     <div class="modal-title">
-                        <span class="icon">✨</span>
+                        <span class="icon"><i data-lucide="sparkles"></i></span>
                         <span>Generate 3D Asset</span>
                     </div>
-                    <button id="btn-close-modal" class="btn-close" title="Close Dialog">✕</button>
+                    <button id="btn-close-modal" class="btn-close" title="Close Dialog"><i data-lucide="x"></i></button>
                 </div>
 
                 <!-- Tabs -->
@@ -145,6 +522,10 @@
                         <p class="tab-description">
                             Synthesizes parametric Three.js geometry and PBR materials directly from prompt specifications.
                         </p>
+                        <div class="api-key-hint-bar" style="margin-bottom: 12px; padding: 8px 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 6px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                            <span><i data-lucide="key" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Uses <strong>Google Gemini API</strong></span>
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--accent-cyan); text-decoration: none; font-weight: 500;">Get Key (Free Tier) →</a>
+                        </div>
                         <div class="form-group">
                             <label for="prompt-mode-a">Text Prompt:</label>
                             <textarea id="prompt-mode-a" rows="4" placeholder="e.g. A low-poly medieval wooden cart with iron wheel rims and cargo crates" class="input-textarea"></textarea>
@@ -161,6 +542,10 @@
                         <p class="tab-description">
                             Queries neural 3D synthesis models hosted on HuggingFace and loads binary .glb meshes.
                         </p>
+                        <div class="api-key-hint-bar" style="margin-bottom: 12px; padding: 8px 12px; background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.25); border-radius: 6px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                            <span><i data-lucide="key" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Uses <strong>HuggingFace User Token</strong></span>
+                            <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer" style="color: #fb7185; text-decoration: none; font-weight: 500;">Get Token (Free) →</a>
+                        </div>
                         <div class="form-group">
                             <label for="select-endpoint-b">Inference Endpoint / Model:</label>
                             <select id="select-endpoint-b" class="input-select">
@@ -185,6 +570,524 @@
             </div>
         </div>
 
+        <!-- Hidden file input for native file picking -->
+        <input type="file" id="local-file-input" class="hidden-file-input" accept=".glb,.gltf,.obj,.stl,.ply,.js,.ts,.tsx,.json" multiple title="Upload 3D Asset Files" aria-label="Upload 3D Asset Files" />
+
+        <!-- Mobile / Narrow-Screen Drawer Backdrop Overlay -->
+        <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
+
+        <!-- Collapsible Side Drawer (Scene Outliner + Asset Library) -->
+        <aside id="side-drawer" class="glass-panel side-drawer">
+            <!-- Drag handle for resizing the drawer width -->
+            <div id="drawer-resize-handle" class="drawer-resize-handle"></div>
+
+            <!-- Drawer Tabs -->
+            <div class="drawer-tabs">
+                <button id="drawer-tab-scene" class="drawer-tab active" data-drawer-tab="scene" title="Scene Outliner">
+                    <span class="icon"><i data-lucide="network"></i></span>
+                    <span>Scene</span>
+                </button>
+                <button id="drawer-tab-material" class="drawer-tab" data-drawer-tab="material" title="PBR Material & Lighting Studio">
+                    <span class="icon"><i data-lucide="palette"></i></span>
+                    <span>Material</span>
+                </button>
+                <button id="drawer-tab-library" class="drawer-tab" data-drawer-tab="library" title="Asset Library & History">
+                    <span class="icon"><i data-lucide="package"></i></span>
+                    <span>Library (<span id="shelf-count">0</span>)</span>
+                </button>
+            </div>
+
+            <!-- Tab Content: Scene Outliner -->
+            <div id="drawer-panel-scene" class="drawer-panel active">
+                <div class="drawer-section-header">
+                    <span>Scene Hierarchy</span>
+                    <div class="drawer-header-actions">
+                        <button id="btn-drawer-undo" class="btn-drawer-action" title="Undo [Ctrl+Z]"><i data-lucide="undo"></i></button>
+                        <button id="btn-drawer-redo" class="btn-drawer-action" title="Redo [Ctrl+Y]"><i data-lucide="redo"></i></button>
+                        <button id="btn-add-primitive" class="btn-drawer-action" title="Add 3D Primitive [Shift+A]"><i data-lucide="plus"></i> Add</button>
+                        <button id="btn-duplicate-mesh" class="btn-drawer-action" title="Duplicate Selected Mesh [Ctrl+D]"><i data-lucide="copy"></i> Clone</button>
+                        <button id="btn-delete-mesh" class="btn-drawer-action btn-danger-action" title="Delete Selected Mesh [Del]"><i data-lucide="trash-2"></i></button>
+                        <button id="btn-scene-refresh" class="btn-drawer-action" title="Refresh tree"><i data-lucide="rotate-cw"></i></button>
+                    </div>
+                </div>
+
+                <!-- Add Primitive Floating Dropdown Menu -->
+                <div id="add-primitive-menu" class="glass-panel add-primitive-menu hidden">
+                    <div class="primitive-menu-header">Add 3D Primitive</div>
+                    <div class="primitive-grid">
+                        <button class="btn-primitive" data-primitive="box" title="Box / Cube">
+                            <span class="icon"><i data-lucide="package"></i></span>
+                            <span>Cube</span>
+                        </button>
+                        <button class="btn-primitive" data-primitive="sphere" title="Sphere">
+                            <span class="icon"><i data-lucide="circle"></i></span>
+                            <span>Sphere</span>
+                        </button>
+                        <button class="btn-primitive" data-primitive="cylinder" title="Cylinder">
+                            <span class="icon"><i data-lucide="database"></i></span>
+                            <span>Cylinder</span>
+                        </button>
+                        <button class="btn-primitive" data-primitive="cone" title="Cone">
+                            <span class="icon"><i data-lucide="triangle"></i></span>
+                            <span>Cone</span>
+                        </button>
+                        <button class="btn-primitive" data-primitive="torus" title="Torus / Ring">
+                            <span class="icon"><i data-lucide="life-buoy"></i></span>
+                            <span>Torus</span>
+                        </button>
+                        <button class="btn-primitive" data-primitive="plane" title="Ground Plane">
+                            <span class="icon"><i data-lucide="square"></i></span>
+                            <span>Plane</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="scene-tree" class="scene-tree">
+                    <div class="scene-tree-empty">No model loaded yet</div>
+                </div>
+            </div>
+
+            <!-- Tab Content: PBR Material & Environment Studio -->
+            <div id="drawer-panel-material" class="drawer-panel hidden">
+                <div class="drawer-section-header">
+                    <span>PBR Material Tuning</span>
+                    <span id="mat-target-badge" class="drawer-badge font-mono text-cyan">None</span>
+                </div>
+                <div class="material-studio-container">
+                    <div id="mat-no-selection" class="mat-empty-state">
+                        <span>Select a sub-mesh to edit its PBR material</span>
+                    </div>
+                    <div id="mat-controls-group" class="mat-controls-group hidden">
+                        <!-- Base Color -->
+                        <div class="mat-prop-row">
+                            <label class="mat-label">Base Color:</label>
+                            <div class="mat-color-input-wrapper">
+                                <input type="color" id="input-mat-color" class="color-picker-input" value="#38bdf8" title="Material Base Color Picker" />
+                                <input type="text" id="input-mat-color-hex" class="hex-text-input font-mono" value="#38bdf8" maxlength="7" title="Material Base Color Hex" placeholder="#38bdf8" />
+                            </div>
+                        </div>
+
+                        <!-- Roughness -->
+                        <div class="mat-prop-row">
+                            <label for="slider-mat-roughness" class="mat-label">Roughness:</label>
+                            <input type="range" id="slider-mat-roughness" class="scale-slider" min="0.0" max="1.0" step="0.02" value="0.35" title="Material Surface Roughness" />
+                            <span id="val-mat-roughness" class="mat-val font-mono">0.35</span>
+                        </div>
+
+                        <!-- Metalness -->
+                        <div class="mat-prop-row">
+                            <label for="slider-mat-metalness" class="mat-label">Metalness:</label>
+                            <input type="range" id="slider-mat-metalness" class="scale-slider" min="0.0" max="1.0" step="0.02" value="0.25" title="Material Metallic Reflection" />
+                            <span id="val-mat-metalness" class="mat-val font-mono">0.25</span>
+                        </div>
+
+                        <!-- Emissive Color & Intensity -->
+                        <div class="mat-prop-row">
+                            <label class="mat-label">Emissive:</label>
+                            <div class="mat-color-input-wrapper">
+                                <input type="color" id="input-mat-emissive" class="color-picker-input" value="#000000" title="Material Emissive Color Picker" />
+                                <input type="range" id="slider-mat-emissive" class="scale-slider" min="0.0" max="5.0" step="0.1" value="0.0" title="Emissive Glow Intensity" />
+                                <span id="val-mat-emissive" class="mat-val font-mono">0.0</span>
+                            </div>
+                        </div>
+
+                        <!-- Side & Wireframe -->
+                        <div class="mat-prop-row">
+                            <label for="select-mat-side" class="mat-label">Render Side:</label>
+                            <select id="select-mat-side" class="compact-select">
+                                <option value="FrontSide">FrontSide</option>
+                                <option value="DoubleSide">DoubleSide</option>
+                                <option value="BackSide">BackSide</option>
+                            </select>
+                        </div>
+                        <div class="mat-prop-row">
+                            <label class="mat-label">Wireframe:</label>
+                            <label class="toggle-label-micro">
+                                <input type="checkbox" id="toggle-mat-wireframe" />
+                                <span>Enable Wireframe</span>
+                            </label>
+                        </div>
+
+                        <!-- Advanced Physical Section -->
+                        <div class="drawer-subsection-title">Advanced Physical (PBR)</div>
+                        <div class="mat-prop-row">
+                            <label for="slider-mat-clearcoat" class="mat-label">Clearcoat:</label>
+                            <input type="range" id="slider-mat-clearcoat" class="scale-slider" min="0.0" max="1.0" step="0.05" value="0.0" />
+                            <span id="val-mat-clearcoat" class="mat-val font-mono">0.0</span>
+                        </div>
+                        <div class="mat-prop-row">
+                            <label for="slider-mat-transmission" class="mat-label">Transmit:</label>
+                            <input type="range" id="slider-mat-transmission" class="scale-slider" min="0.0" max="1.0" step="0.05" value="0.0" />
+                            <span id="val-mat-transmission" class="mat-val font-mono">0.0</span>
+                        </div>
+                        <div class="mat-prop-row">
+                            <label for="slider-mat-ior" class="mat-label">IOR:</label>
+                            <input type="range" id="slider-mat-ior" class="scale-slider" min="1.0" max="2.33" step="0.01" value="1.5" />
+                            <span id="val-mat-ior" class="mat-val font-mono">1.50</span>
+                        </div>
+                    </div>
+
+                    <!-- Studio Environment & Lighting Section -->
+                    <div class="drawer-section-header mat-env-header">
+                        <span>Environment & Lighting</span>
+                    </div>
+                    <div class="mat-controls-group">
+                        <div class="mat-prop-row">
+                            <label class="mat-label">Key Light:</label>
+                            <div class="mat-color-input-wrapper">
+                                <input type="color" id="input-light-key-color" class="color-picker-input" value="#ffffff" title="Key Light Color Picker" />
+                                <input type="range" id="slider-light-key" class="scale-slider" min="0.0" max="5.0" step="0.1" value="1.2" title="Key Light Intensity Multiplier" />
+                                <span id="val-light-key" class="mat-val font-mono">1.2</span>
+                            </div>
+                        </div>
+                        <div class="mat-prop-row">
+                            <label class="mat-label">Fill Light:</label>
+                            <div class="mat-color-input-wrapper">
+                                <input type="color" id="input-light-fill-color" class="color-picker-input" value="#90b0ff" title="Fill Light Color Picker" />
+                                <input type="range" id="slider-light-fill" class="scale-slider" min="0.0" max="5.0" step="0.1" value="0.4" title="Fill Light Intensity Multiplier" />
+                                <span id="val-light-fill" class="mat-val font-mono">0.4</span>
+                            </div>
+                        </div>
+                        <div class="mat-prop-row">
+                            <label for="slider-env-exposure" class="mat-label">Exposure:</label>
+                            <input type="range" id="slider-env-exposure" class="scale-slider" min="0.1" max="3.0" step="0.05" value="1.0" title="Environment Tone Mapping Exposure" />
+                            <span id="val-env-exposure" class="mat-val font-mono">1.0</span>
+                        </div>
+                        <div class="mat-prop-row flex-col">
+                            <label class="mat-label">Background:</label>
+                            <div class="bg-preset-grid">
+                                <button class="btn-bg-preset active bg-slate" data-bg="#09090b" title="Dark Slate"></button>
+                                <button class="btn-bg-preset bg-black" data-bg="#000000" title="Pure Black"></button>
+                                <button class="btn-bg-preset bg-grey" data-bg="#1e1e24" title="Studio Grey"></button>
+                                <button class="btn-bg-preset bg-cyber" data-bg="#050b14" title="Cyber Deep Blue"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab Content: Asset Library (Categorized Workspace & Procedural 3D Assets) -->
+            <div id="drawer-panel-library" class="drawer-panel hidden">
+                <div class="drawer-section-header">
+                    <span>3D Asset Library</span>
+                    <div class="header-action-group">
+                        <button id="btn-batch-optimize" class="btn-drawer-action" title="Batch Draco Compress All GLB Assets in 3d-assets/"><i data-lucide="zap"></i> Compress All</button>
+                        <button id="btn-refresh-assets" class="btn-drawer-action" title="Rescan 3d-assets folder"><i data-lucide="rotate-cw"></i></button>
+                        <button id="btn-new-script" class="btn-drawer-action" title="Create New Procedural Script"><i data-lucide="plus"></i> New</button>
+                    </div>
+                </div>
+
+                <!-- Asset Search & Filter Controls -->
+                <div class="library-controls-bar">
+                    <div class="search-input-wrap">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="input-search-assets" class="search-input" placeholder="Search 3D models, tags, formats..." />
+                        <button id="btn-clear-search" class="btn-clear-search hidden">&times;</button>
+                    </div>
+                    <div class="filter-sort-row">
+                        <select id="select-sort-assets" class="sort-select" title="Sort assets">
+                            <option value="newest">Newest First</option>
+                            <option value="name">Name (A-Z)</option>
+                            <option value="size_desc">Size (Large to Small)</option>
+                            <option value="size_asc">Size (Small to Large)</option>
+                            <option value="format">Format / Type</option>
+                            <option value="category">Category</option>
+                        </select>
+                    </div>
+                    <!-- Category Chips -->
+                    <div id="asset-category-filters" class="category-chip-container">
+                        <button class="category-chip active" data-category="all">All (<span id="count-cat-all">0</span>)</button>
+                        <button class="category-chip" data-category="Nature & World">Nature & World (<span id="count-cat-nature">0</span>)</button>
+                        <button class="category-chip" data-category="Sci-Fi & Tech">Sci-Fi & Tech (<span id="count-cat-scifi">0</span>)</button>
+                        <button class="category-chip" data-category="Architecture & Props">Architecture (<span id="count-cat-arch">0</span>)</button>
+                        <button class="category-chip" data-category="PBR & Materials">PBR Showcase (<span id="count-cat-pbr">0</span>)</button>
+                        <button class="category-chip" data-category="Procedural Code">Procedural (.js) (<span id="count-cat-code">0</span>)</button>
+                    </div>
+                </div>
+
+                <div id="shelf-items-list" class="shelf-list categorized-shelf-list">
+                    <!-- Dynamically populated categorized entries -->
+                </div>
+            </div>
+        </aside>
+
+        <!-- Legacy hidden shelf anchor (kept for backward-compatible JS refs) -->
+        <div id="asset-shelf" class="hidden"></div>
+
+        <!-- Floating Draggable & Resizable Code Editor Window -->
+        <div id="code-editor-modal" class="floating-window-container hidden">
+            <div id="code-editor-window" class="glass-panel editor-window">
+                <!-- 8-way resize handles -->
+                <div class="win-resize-handle win-resize-n" data-direction="n"></div>
+                <div class="win-resize-handle win-resize-s" data-direction="s"></div>
+                <div class="win-resize-handle win-resize-e" data-direction="e"></div>
+                <div class="win-resize-handle win-resize-w" data-direction="w"></div>
+                <div class="win-resize-handle win-resize-ne" data-direction="ne"></div>
+                <div class="win-resize-handle win-resize-nw" data-direction="nw"></div>
+                <div class="win-resize-handle win-resize-se" data-direction="se"></div>
+                <div class="win-resize-handle win-resize-sw" data-direction="sw"></div>
+
+                <div id="editor-modal-header" class="modal-header editor-header">
+                    <div class="modal-title">
+                        <span class="icon">📝</span>
+                        <span id="editor-modal-title">Edit Procedural Script</span>
+                    </div>
+                    <div class="window-controls">
+                        <button id="btn-minimize-editor" class="btn-win-ctrl" title="Minimize/Expand Editor"><i data-lucide="minus"></i></button>
+                        <button id="btn-maximize-editor" class="btn-win-ctrl" title="Maximize/Restore"><i data-lucide="maximize-2"></i></button>
+                        <button id="btn-close-editor" class="btn-win-ctrl btn-close" title="Close"><i data-lucide="x"></i></button>
+                    </div>
+                </div>
+                <div class="code-editor-body">
+                    <div id="code-editor-container" class="code-editor-canvas"></div>
+                </div>
+                <div class="code-editor-footer">
+                    <div class="code-editor-status">
+                        <label class="auto-update-toggle" title="Auto re-render on edit with 600ms debounce">
+                            <input type="checkbox" id="chk-auto-update" checked />
+                            <span><i data-lucide="zap" style="width:12px;height:12px;display:inline-block;vertical-align:middle;margin-right:2px;"></i> Live Auto-Update</span>
+                        </label>
+                        <span id="editor-status-text" class="status-clean">Ready</span>
+                    </div>
+                    <div class="code-editor-actions">
+                        <button id="btn-reset-code" class="btn btn-secondary">Reset</button>
+                        <button id="btn-apply-code" class="btn btn-primary">Apply & Re-render</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating 3D Sub-Mesh Badge Overlay (Projects 3D mesh center -> 2D screen coordinates) -->
+        <div id="floating-badge-container" class="floating-badge-container">
+            <div id="submesh-floating-badge" class="glass-panel submesh-badge hidden">
+                <span class="badge-pin"><i data-lucide="pin" style="width:12px;height:12px;display:inline-block;vertical-align:middle;"></i></span>
+                <span id="badge-mesh-name" class="badge-name font-mono">apex_pyramidion</span>
+                <span id="badge-mesh-type" class="badge-type">Mesh</span>
+            </div>
+        </div>
+
+        <!-- Floating In-Viewport AI Refinement Bar (Delta Prompting) -->
+        <div id="ai-refine-bar" class="glass-panel refine-floating-bar">
+            <div class="refine-suggestions-row">
+                <div id="refine-target-pill" class="refine-target-pill hidden">
+                    <span class="target-label">Target:</span>
+                    <span id="refine-target-name" class="target-name font-mono">apex_pyramidion</span>
+                    <button id="btn-clear-target" class="btn-clear-target" title="Clear target sub-mesh (apply to whole scene)"><i data-lucide="x"></i></button>
+                </div>
+                <span class="refine-tag"><i data-lucide="zap" style="width:11px;height:11px;display:inline-block;vertical-align:middle;margin-right:3px;"></i> Quick Refine:</span>
+                <button class="refine-pill" data-prompt="Add intricate gold inlay filigree with bevel trim"><i data-lucide="sparkles"></i> Gold Inlays</button>
+                <button class="refine-pill" data-prompt="Grow glowing blue cyan crystal clusters along surfaces"><i data-lucide="gem"></i> Cyan Crystals</button>
+                <button class="refine-pill" data-prompt="Add glowing magma volcanic fissures and embers"><i data-lucide="flame"></i> Magma Cracks</button>
+                <button class="refine-pill" data-prompt="Cover in organic green moss and climbing ivy"><i data-lucide="leaf"></i> Moss & Ivy</button>
+                <button class="refine-pill" data-prompt="Make metallic cyberpunk with neon edge highlights"><i data-lucide="zap"></i> Cyberpunk</button>
+            </div>
+            <div class="refine-input-row">
+                <span class="refine-icon">🪄</span>
+                <input type="text" id="input-refine-prompt" class="refine-input" placeholder="Refine active 3D model with Gemini (e.g. 'Add gold trim and bevel edges')..." />
+                <button id="btn-submit-refine" class="btn btn-primary btn-refine" title="Apply AI Refinement">
+                    <span class="icon"><i data-lucide="sparkles"></i></span>
+                    <span>Refine</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Help & User Guide Modal Dialog -->
+        <div id="help-modal" class="modal-backdrop hidden">
+            <div class="glass-panel modal-card help-modal-card">
+                <div class="modal-header">
+                    <div class="modal-title">
+                        <span class="icon"><i data-lucide="help-circle"></i></span>
+                        <span>SynthoMesh Help & User Guide</span>
+                    </div>
+                    <button id="btn-close-help-modal" class="btn-close" title="Close Help Dialog"><i data-lucide="x"></i></button>
+                </div>
+
+                <div class="modal-tabs">
+                    <button id="help-tab-hotkeys" class="tab-btn active" data-help-tab="hotkeys">
+                        <span class="icon">⌨️</span>
+                        <span>Hotkeys & Controls</span>
+                    </button>
+                    <button id="help-tab-faq" class="tab-btn" data-help-tab="faq">
+                        <span class="icon">📚</span>
+                        <span>Interactive FAQ</span>
+                    </button>
+                    <div class="help-header-actions">
+                        <button id="btn-generate-user-manual" class="btn btn-micro btn-manual-export" title="Export complete user manual to workspace 3d-assets/SYNTHOMESH_USER_MANUAL.md">
+                            <span class="icon">📖</span>
+                            <span>Create User Manual in Workspace</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-body help-modal-body">
+                    <!-- Tab 1: Hotkeys & Controls Reference -->
+                    <div id="help-panel-hotkeys" class="help-tab-panel">
+                        <div class="help-grid-section">
+                            <div class="help-card-col">
+                                <h4 class="help-sec-title">🖱️ Viewport Navigation</h4>
+                                <table class="help-table">
+                                    <tr><td><kbd>Left Click + Drag</kbd></td><td>Orbit / Rotate Camera</td></tr>
+                                    <tr><td><kbd>Right Click + Drag</kbd> / <kbd>Shift + Left Drag</kbd></td><td>Pan Camera</td></tr>
+                                    <tr><td><kbd>Mouse Wheel</kbd></td><td>Zoom In / Out</td></tr>
+                                    <tr><td><kbd>F</kbd> or <kbd>Home</kbd></td><td>Frame / Focus Selected Object</td></tr>
+                                    <tr><td><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></td><td>Preview / Studio / Wireframe Mode</td></tr>
+                                    <tr><td><kbd>Tab</kbd></td><td>Toggle Side Drawer (Outliner / Studio)</td></tr>
+                                </table>
+                            </div>
+
+                            <div class="help-card-col">
+                                <h4 class="help-sec-title"><i data-lucide="hammer"></i> Studio Gizmo & Transform Modes</h4>
+                                <table class="help-table">
+                                    <tr><td><kbd>W</kbd></td><td>Translate Gizmo Mode (X, Y, Z arrows)</td></tr>
+                                    <tr><td><kbd>E</kbd></td><td>Rotate Gizmo Mode (Euler track rings)</td></tr>
+                                    <tr><td><kbd>R</kbd></td><td>Scale Gizmo Mode (3-axis & uniform handles)</td></tr>
+                                    <tr><td><kbd>S</kbd></td><td>Toggle Grid Snapping (0.25m / 15°)</td></tr>
+                                    <tr><td><kbd>Shift + Drag Canvas</kbd></td><td>Direct Screen-Space Transform</td></tr>
+                                    <tr><td><kbd>Escape</kbd></td><td>Deselect Active Sub-Mesh</td></tr>
+                                </table>
+                            </div>
+
+                            <div class="help-card-col">
+                                <h4 class="help-sec-title"><i data-lucide="target"></i> Keyboard Nudging & Scaling</h4>
+                                <table class="help-table">
+                                    <tr><td><kbd>ArrowLeft</kbd> / <kbd>ArrowRight</kbd></td><td>Nudge X Axis (±0.05m / ±0.25m snap)</td></tr>
+                                    <tr><td><kbd>ArrowUp</kbd> / <kbd>ArrowDown</kbd></td><td>Nudge Z Axis (±0.05m / ±0.25m snap)</td></tr>
+                                    <tr><td><kbd>Shift + ArrowUp / Down</kbd></td><td>Elevate / Lower Y Axis (±0.05m)</td></tr>
+                                    <tr><td><kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>Vertical Step (±0.5m / ±1.0m snap)</td></tr>
+                                    <tr><td><kbd>+</kbd> / <kbd>-</kbd></td><td>Scale Object Up / Down (±0.05)</td></tr>
+                                    <tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>Rotate Y Axis CCW / CW (±15°)</td></tr>
+                                </table>
+                            </div>
+
+                            <div class="help-card-col">
+                                <h4 class="help-sec-title"><i data-lucide="rotate-cw"></i> Transform Resets & Operations</h4>
+                                <table class="help-table">
+                                    <tr><td><kbd>Shift + G</kbd> / <kbd>End</kbd></td><td>Drop Flush to Ground Plane (Y = 0.0)</td></tr>
+                                    <tr><td><kbd>Shift + R</kbd></td><td>Reset Uniform Scale to 1.0</td></tr>
+                                    <tr><td><kbd>Shift + O</kbd></td><td>Reset Center Position to Origin (0, 0, 0)</td></tr>
+                                    <tr><td><kbd>Ctrl + Z</kbd> / <kbd>Ctrl + Y</kbd></td><td>Undo / Redo Scene Hierarchy States</td></tr>
+                                    <tr><td><kbd>Delete</kbd> / <kbd>Backspace</kbd></td><td>Delete Selected Sub-Mesh</td></tr>
+                                    <tr><td><kbd>Ctrl + D</kbd></td><td>Duplicate / Clone Selected Sub-Mesh</td></tr>
+                                </table>
+                            </div>
+
+                            <div class="help-card-col">
+                                <h4 class="help-sec-title"><i data-lucide="camera"></i> Camera Viewplanes (Numpad)</h4>
+                                <table class="help-table">
+                                    <tr><td><kbd>Numpad 7</kbd></td><td>Top Viewplane</td></tr>
+                                    <tr><td><kbd>Numpad 1</kbd></td><td>Front Viewplane</td></tr>
+                                    <tr><td><kbd>Numpad 3</kbd></td><td>Right Side Viewplane</td></tr>
+                                    <tr><td><kbd>Numpad 5</kbd></td><td>Toggle Orthographic / Perspective Projection</td></tr>
+                                    <tr><td><kbd>F1</kbd> / <kbd>?</kbd></td><td>Open Help & User Guide Center</td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Interactive Accordion FAQ -->
+                    <div id="help-panel-faq" class="help-tab-panel hidden">
+                        <div class="faq-search-bar">
+                            <span class="icon"><i data-lucide="search"></i></span>
+                            <input type="text" id="help-faq-search" class="faq-search-input" placeholder="Search guide and frequently asked questions..." />
+                        </div>
+
+                        <div id="faq-accordion-container" class="faq-accordion-list">
+                            <details class="faq-item" open>
+                                <summary class="faq-question">
+                                    <span class="faq-icon"><i data-lucide="globe"></i></span>
+                                    <span>Can I use SynthoMesh directly in any browser as a standalone Web App?</span>
+                                    <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
+                                </summary>
+                                <div class="faq-answer">
+                                    <p><strong>Yes!</strong> SynthoMesh features a fully self-contained Standalone Web App. Open <code>web/index.html</code> in any modern browser (Chrome, Firefox, Safari, Edge) or visit <a href="https://alhaq.uk" target="_blank" rel="noopener noreferrer"><strong>alhaq.uk</strong></a>. All features—including 3D file import, scene outliner, sub-mesh transform gizmos, PBR material editing, lighting/background presets, physics drop simulation, and 10-format multi-export—run 100% client-side without needing an IDE or build step.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary class="faq-question">
+                                    <span class="faq-icon"><i data-lucide="network"></i></span>
+                                    <span>How do I select, inspect, and transform individual sub-meshes?</span>
+                                    <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
+                                </summary>
+                                <div class="faq-answer">
+                                    <p>Click directly on any sub-mesh on the 3D canvas or select it from the <strong>Scene Outliner</strong> in the side drawer. Switch to <strong>Studio Mode (2)</strong> to display the <strong>X-Ray TransformControls Gizmo</strong>. Use <kbd>W</kbd>, <kbd>E</kbd>, and <kbd>R</kbd> to toggle Translate, Rotate, and Scale handles, or use arrow keys and sliders in the side drawer for sub-millimeter precision.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary class="faq-question">
+                                    <span class="faq-icon"><i data-lucide="key"></i></span>
+                                    <span>How do I set up and configure my Google Gemini & HuggingFace API keys?</span>
+                                    <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
+                                </summary>
+                                <div class="faq-answer">
+                                    <p><strong>1. Google Gemini (Procedural 3D Mode A):</strong> Get a free API key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/app/apikey</a>. In VS Code, open Settings (<kbd>Ctrl+,</kbd>), search for <code>synthomesh.geminiApiKey</code>, and paste your key (or set <code>GEMINI_API_KEY</code> in your environment).</p>
+                                    <p style="margin-top: 6px;"><strong>2. HuggingFace (Neural Mesh Mode B):</strong> Get a free User Access Token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">huggingface.co/settings/tokens</a>. In VS Code Settings, configure <code>synthomesh.huggingFaceToken</code> (or set <code>HUGGINGFACE_TOKEN</code> in your environment).</p>
+                                    <p style="margin-top: 6px;"><strong>3. Standalone Web App:</strong> Input your keys directly in the AI Generate dialog where they are stored locally in your browser's secure <code>localStorage</code>.</p>
+                                    <p style="margin-top: 6px;"><strong>4. Offline Mode:</strong> Core 3D viewport viewing, transform gizmos, primitive building, PBR material editing, physics, and multi-format exports require <em>zero</em> API keys and work 100% offline!</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary class="faq-question">
+                                    <span class="faq-icon"><i data-lucide="sparkles"></i></span>
+                                    <span>How does the AI Procedural Generator work with AST Reverse-Sync?</span>
+                                    <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
+                                </summary>
+                                <div class="faq-answer">
+                                    <p>SynthoMesh uses a dual-engine pipeline. <strong>Mode A</strong> generates clean, procedural Three.js JavaScript code with Gemini AI. Every adjustment you make in the viewport—spawning primitives, moving gizmos, changing shapes, or adjusting PBR roughness—automatically reverse-synchronizes into structured JavaScript code in real time.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary class="faq-question">
+                                    <span class="faq-icon"><i data-lucide="palette"></i></span>
+                                    <span>How do I tune PBR materials, clearcoat, transmission, and textures?</span>
+                                    <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
+                                </summary>
+                                <div class="faq-answer">
+                                    <p>Open the <strong><i data-lucide="palette"></i> Material</strong> tab in the Side Drawer. Select any sub-mesh to adjust Base Color, Metalness, Roughness, Emissive Glow, Clearcoat, Transmission (glass/liquid), IOR, Wireframe, and Side rendering. Changes apply instantly with 60 FPS real-time rendering and sync to code.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary class="faq-question">
+                                    <span class="faq-icon"><i data-lucide="lightbulb"></i></span>
+                                    <span>How do I switch Camera Viewplanes and Studio Lighting presets?</span>
+                                    <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
+                                </summary>
+                                <div class="faq-answer">
+                                    <p>Use the <strong><i data-lucide="camera"></i> View <i data-lucide="chevron-down" class="dropdown-chevron"></i></strong> and <strong><i data-lucide="lightbulb"></i> Light <i data-lucide="chevron-down" class="dropdown-chevron"></i></strong> dropdowns in the top toolbar. Choose Top (Num 7), Front (Num 1), Right Side (Num 3), Isometric (45°), or toggle Perspective/Orthographic projection. Lighting presets include Studio 3-Point, Cyberpunk Neon, High Sun, and Flat Neutral with Soft Shadow Maps.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary class="faq-question">
+                                    <span class="faq-icon"><i data-lucide="sliders"></i></span>
+                                    <span>How do I configure Physics Colliders and run rigid body drop simulations?</span>
+                                    <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
+                                </summary>
+                                <div class="faq-answer">
+                                    <p>In the Side Drawer under <strong>Physics & Dynamics</strong>, set Body type (Dynamic, Static, Kinematic), Collider type (Box, Sphere, Cylinder), Mass (kg), Restitution (bounciness), and Surface Friction. Click <strong><i data-lucide="play"></i> Play Physics</strong> in the toolbar or drawer to simulate real-time gravity and collisions.</p>
+                                </div>
+                            </details>
+
+                            <details class="faq-item">
+                                <summary class="faq-question">
+                                    <span class="faq-icon"><i data-lucide="save"></i></span>
+                                    <span>How do I export my 3D scene to GLB, self-contained HTML, or JS?</span>
+                                    <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
+                                </summary>
+                                <div class="faq-answer">
+                                    <p>Click the <strong>Export <i data-lucide="chevron-down" class="dropdown-chevron"></i></strong> menu in the top toolbar to export to standard binary <strong>.glb</strong>, self-contained 3D <strong>.html</strong> webpage, standalone procedural Three.js <strong>.js</strong> script, or native Three.js <strong>.json</strong> Object3D hierarchy.</p>
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Loading Overlay -->
         <div id="loading-overlay" class="loading-overlay hidden">
             <div class="loading-card glass-panel">
@@ -195,12 +1098,13 @@
 
         <!-- Notification / Error Banner -->
         <div id="notification-banner" class="notification-banner hidden">
-            <span id="notification-icon" class="notification-icon">⚠️</span>
+            <span id="notification-icon" class="notification-icon"><i data-lucide="alert-triangle"></i></span>
             <div id="notification-text" class="notification-text"></div>
-            <button id="btn-dismiss-notification" class="btn-dismiss">✕</button>
+            <button id="btn-dismiss-notification" class="btn-dismiss" title="Dismiss notification" aria-label="Dismiss notification"><i data-lucide="x"></i></button>
         </div>
     </div>
 
+    <script nonce="{{NONCE}}" src="{{THREE_JS_URI}}"></script>
     <script nonce="{{NONCE}}" src="{{JS_URI}}"></script>
 </body>
 </html>

@@ -22,7 +22,21 @@ export interface McpGenerate3dInput {
     pipeline?: 'gemini' | 'huggingface';
     model?: string;
     filename?: string;
+    format?: 'glb' | 'gltf' | 'obj' | 'stl' | 'ply' | 'usdz' | 'html' | 'js' | 'json';
     optimize?: boolean;
+}
+
+export interface McpRefine3dInput {
+    prompt: string;
+    originalCode?: string;
+    assetPath?: string;
+    model?: string;
+}
+
+export interface McpExport3dInput {
+    format: 'glb' | 'gltf' | 'obj' | 'stl' | 'ply' | 'usdz' | 'html' | 'js' | 'json';
+    inputPath?: string;
+    outputPath?: string;
 }
 
 export interface McpOptimize3dInput {
@@ -40,3 +54,4 @@ export interface McpPreview3dInput {
 export interface McpListAssetsInput {
     directory?: string;
 }
+

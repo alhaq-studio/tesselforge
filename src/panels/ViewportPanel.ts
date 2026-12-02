@@ -15,23 +15,40 @@ import { generateWithHuggingFace } from '../pipeline/HuggingFacePipeline';
 import { optimizeGlb } from '../optimization/OptimizationEngine';
 
 export class ViewportPanel {
-    public static currentPanel: ViewportPanel | undefined;
+    // Map tracking multiple open panels across tabs and editor columns
+    public static readonly panels = new Map<string, ViewportPanel>();
+    private static _lastActivePanel: ViewportPanel | undefined;
+
+    public static get currentPanel(): ViewportPanel | undefined {
+        if (ViewportPanel._lastActivePanel && ViewportPanel.panels.has(ViewportPanel._lastActivePanel.panelId)) {
+            return ViewportPanel._lastActivePanel;
+        }
+        return ViewportPanel.panels.values().next().value;
+    }
+
+    public static set currentPanel(panel: ViewportPanel | undefined) {
+        ViewportPanel._lastActivePanel = panel;
+    }
+
     public static readonly viewType = 'synthomesh.viewport';
 
-    private readonly panel: vscode.WebviewPanel;
+    public readonly panel: vscode.WebviewPanel;
     private readonly extensionUri: vscode.Uri;
     private disposables: vscode.Disposable[] = [];
+    public readonly panelId: string;
     public assetStorage?: AssetStorage;
     public configManager?: ConfigManager;
 
     private constructor(
         panel: vscode.WebviewPanel,
         extensionUri: vscode.Uri,
+        panelId: string,
         assetStorage?: AssetStorage,
         configManager?: ConfigManager
     ) {
         this.panel = panel;
         this.extensionUri = extensionUri;
+        this.panelId = panelId;
         this.assetStorage = assetStorage;
         this.configManager = configManager;
 
@@ -53,31 +70,41 @@ export class ViewportPanel {
     }
 
     /**
-     * Renders or reveals the singleton ViewportPanel instance
+     * Renders or reveals a ViewportPanel instance
      */
     public static render(
         extensionUri: vscode.Uri,
         assetStorage?: AssetStorage,
-        configManager?: ConfigManager
+        configManager?: ConfigManager,
+        customId?: string,
+        title: string = 'SynthoMesh 3D Viewport'
     ): ViewportPanel {
+        const panelId = customId || 'default_viewport';
+
+        // If this specific tab ID is already open, bring it to focus
+        if (ViewportPanel.panels.has(panelId)) {
+            const existing = ViewportPanel.panels.get(panelId)!;
+            const column = vscode.window.activeTextEditor
+                ? vscode.ViewColumn.Beside
+                : vscode.ViewColumn.One;
+            existing.panel.reveal(column);
+            if (assetStorage) existing.assetStorage = assetStorage;
+            if (configManager) existing.configManager = configManager;
+            ViewportPanel._lastActivePanel = existing;
+            return existing;
+        }
+
         const column = vscode.window.activeTextEditor
             ? vscode.ViewColumn.Beside
             : vscode.ViewColumn.One;
 
-        if (ViewportPanel.currentPanel) {
-            ViewportPanel.currentPanel.panel.reveal(column);
-            if (assetStorage) ViewportPanel.currentPanel.assetStorage = assetStorage;
-            if (configManager) ViewportPanel.currentPanel.configManager = configManager;
-            return ViewportPanel.currentPanel;
-        }
-
         const panel = vscode.window.createWebviewPanel(
             ViewportPanel.viewType,
-            'SynthoMesh 3D Viewport',
+            title,
             column,
             {
                 enableScripts: true,
-                retainContextWhenHidden: true,
+                retainContextWhenHidden: true, // Preserves 3D WebGL context on tab switch
                 localResourceRoots: [
                     vscode.Uri.joinPath(extensionUri, 'media'),
                     vscode.Uri.joinPath(extensionUri, 'dist')
@@ -85,8 +112,10 @@ export class ViewportPanel {
             }
         );
 
-        ViewportPanel.currentPanel = new ViewportPanel(panel, extensionUri, assetStorage, configManager);
-        return ViewportPanel.currentPanel;
+        const instance = new ViewportPanel(panel, extensionUri, panelId, assetStorage, configManager);
+        ViewportPanel.panels.set(panelId, instance);
+        ViewportPanel._lastActivePanel = instance;
+        return instance;
     }
 
     /**
@@ -95,9 +124,11 @@ export class ViewportPanel {
     public static createOrShow(
         extensionUri: vscode.Uri,
         assetStorage?: AssetStorage,
-        configManager?: ConfigManager
+        configManager?: ConfigManager,
+        customId?: string,
+        title?: string
     ): ViewportPanel {
-        return ViewportPanel.render(extensionUri, assetStorage, configManager);
+        return ViewportPanel.render(extensionUri, assetStorage, configManager, customId, title);
     }
 
     /**
@@ -108,10 +139,26 @@ export class ViewportPanel {
         extensionUri: vscode.Uri,
         _state?: unknown,
         assetStorage?: AssetStorage,
-        configManager?: ConfigManager
+        configManager?: ConfigManager,
+        panelId?: string
     ): ViewportPanel {
-        ViewportPanel.currentPanel = new ViewportPanel(panel, extensionUri, assetStorage, configManager);
-        return ViewportPanel.currentPanel;
+        const id = panelId || `viewport_${Date.now()}`;
+        const instance = new ViewportPanel(panel, extensionUri, id, assetStorage, configManager);
+        ViewportPanel.panels.set(id, instance);
+        ViewportPanel._lastActivePanel = instance;
+        return instance;
+    }
+
+    public dispose(): void {
+        ViewportPanel.panels.delete(this.panelId);
+        if (ViewportPanel._lastActivePanel === this) {
+            ViewportPanel._lastActivePanel = ViewportPanel.panels.values().next().value;
+        }
+        this.panel.dispose();
+        while (this.disposables.length) {
+            const item = this.disposables.pop();
+            item?.dispose();
+        }
     }
 
     /**
@@ -201,8 +248,148 @@ export class ViewportPanel {
     /**
      * Triggers export of the current scene geometry from webview
      */
-    public async exportModel(format: 'glb' | 'gltf' = 'glb'): Promise<void> {
+    public async exportModel(format: 'glb' | 'gltf' | 'obj' | 'stl' | 'ply' | 'usdz' | 'html' | 'js' | 'json' = 'glb'): Promise<void> {
         await this.postMessage({ type: 'exportModel', format });
+    }
+
+    /**
+     * Scans and sends categorized workspace assets to the webview
+     */
+    public async sendWorkspaceAssets(): Promise<void> {
+        if (!this.assetStorage) return;
+        try {
+            const assets = await this.assetStorage.listCategorizedAssets();
+            await this.postMessage({
+                type: 'workspaceAssetsLoaded',
+                assets
+            });
+            Logger.info(`Sent ${assets.length} categorized workspace assets to webview.`);
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : String(err);
+            Logger.warn(`Failed to list workspace assets: ${msg}`);
+        }
+    }
+
+    /**
+     * Batch compresses and optimizes all uncompressed GLB models in workspace assets directory
+     */
+    public async batchOptimizeWorkspaceAssets(): Promise<void> {
+        if (!this.assetStorage) {
+            vscode.window.showWarningMessage('SynthoMesh: Workspace asset storage is not available.');
+            return;
+        }
+
+        try {
+            const rawAssets = await this.assetStorage.listAssets();
+            const glbAssets = rawAssets.filter(a => a.extension.toLowerCase() === 'glb' || a.extension.toLowerCase() === 'gltf');
+
+            if (glbAssets.length === 0) {
+                vscode.window.showInformationMessage('SynthoMesh: No .glb models found in 3d-assets to optimize.');
+                return;
+            }
+
+            const { optimizeGlb } = await import('../optimization/OptimizationEngine');
+
+            await this.showLoading(`Batch Draco Optimizer: Preparing ${glbAssets.length} 3D assets...`);
+
+            const results: Array<{
+                fileName: string;
+                originalSize: number;
+                optimizedSize: number;
+                savedRatio: number;
+                success: boolean;
+                error?: string;
+            }> = [];
+
+            let totalOriginalBytes = 0;
+            let totalOptimizedBytes = 0;
+
+            for (let i = 0; i < glbAssets.length; i++) {
+                const asset = glbAssets[i];
+                await this.postMessage({
+                    type: 'batchOptimizationProgress',
+                    current: i + 1,
+                    total: glbAssets.length,
+                    fileName: asset.name
+                });
+                await this.showLoading(`Batch Draco Optimizer [${i + 1}/${glbAssets.length}]: Compressing ${asset.name}...`);
+
+                try {
+                    const rawData = await vscode.workspace.fs.readFile(asset.fileUri);
+                    const optResult = await optimizeGlb(Buffer.from(rawData), {
+                        enableDraco: true,
+                        dracoCompressionLevel: 7,
+                        convertToWebP: true,
+                        maxTextureSize: 2048,
+                        enableDedup: true,
+                        enablePrune: true
+                    });
+
+                    if (optResult.success && optResult.optimizedGlb) {
+                        await vscode.workspace.fs.writeFile(asset.fileUri, optResult.optimizedGlb);
+                        const origSize = optResult.stats ? optResult.stats.originalSizeBytes : asset.sizeBytes;
+                        const optSize = optResult.stats ? optResult.stats.optimizedSizeBytes : optResult.optimizedGlb.byteLength;
+                        const savedRatio = origSize > 0 ? ((origSize - optSize) / origSize) * 100 : 0;
+                        results.push({
+                            fileName: asset.name,
+                            originalSize: origSize,
+                            optimizedSize: optSize,
+                            savedRatio: Math.max(0, savedRatio),
+                            success: true
+                        });
+                        totalOriginalBytes += origSize;
+                        totalOptimizedBytes += optSize;
+                    } else {
+                        results.push({
+                            fileName: asset.name,
+                            originalSize: asset.sizeBytes,
+                            optimizedSize: asset.sizeBytes,
+                            savedRatio: 0,
+                            success: false,
+                            error: optResult.error || 'Unknown compression failure'
+                        });
+                        totalOriginalBytes += asset.sizeBytes;
+                        totalOptimizedBytes += asset.sizeBytes;
+                    }
+                } catch (err: unknown) {
+                    const errMsg = err instanceof Error ? err.message : String(err);
+                    results.push({
+                        fileName: asset.name,
+                        originalSize: asset.sizeBytes,
+                        optimizedSize: asset.sizeBytes,
+                        savedRatio: 0,
+                        success: false,
+                        error: errMsg
+                    });
+                    totalOriginalBytes += asset.sizeBytes;
+                    totalOptimizedBytes += asset.sizeBytes;
+                }
+            }
+
+            await this.hideLoading();
+
+            const totalSavedBytes = Math.max(0, totalOriginalBytes - totalOptimizedBytes);
+            const totalSavedMB = (totalSavedBytes / (1024 * 1024)).toFixed(2);
+            const overallSavedPercent = totalOriginalBytes > 0 ? ((totalSavedBytes / totalOriginalBytes) * 100).toFixed(1) : '0.0';
+
+            await this.postMessage({
+                type: 'batchOptimizationCompleted',
+                results,
+                totalSavedBytes
+            });
+
+            // Rescan and send updated assets list to webview
+            await this.sendWorkspaceAssets();
+
+            vscode.window.showInformationMessage(
+                `SynthoMesh: Batch Draco Optimization complete! Transcoded ${results.filter(r => r.success).length}/${glbAssets.length} models, saved ${totalSavedMB} MB (${overallSavedPercent}% reduction).`
+            );
+        } catch (batchErr: unknown) {
+            await this.hideLoading();
+            const errText = batchErr instanceof Error ? batchErr.message : String(batchErr);
+            vscode.window.showErrorMessage(`Batch Optimization Error: ${errText}`);
+            await this.showError(`Batch Optimization Error: ${errText}`);
+        }
     }
 
     /**
@@ -350,7 +537,49 @@ export class ViewportPanel {
             case 'webviewReady':
             case 'ready':
                 Logger.info('Webview 3D Viewport is ready.');
+                await this.sendWorkspaceAssets();
                 break;
+
+            case 'requestWorkspaceAssets':
+                await this.sendWorkspaceAssets();
+                break;
+
+            case 'loadWorkspaceAsset': {
+                const filePath = (message as any).filePath || (message as any).relativePath;
+                if (!filePath || !this.assetStorage) break;
+                try {
+                    const uri = this.assetStorage.resolveAssetUri(filePath);
+                    const ext = (filePath.split('.').pop() || '').toLowerCase();
+
+                    if (ext === 'js' || ext === 'ts') {
+                        const data = await vscode.workspace.fs.readFile(uri);
+                        const code = Buffer.from(data).toString('utf8');
+                        const promptName = path.basename(filePath, path.extname(filePath)).replace(/_/g, ' ');
+                        await this.evalProceduralCode(code, promptName);
+                    } else if (ext === 'glb' || ext === 'gltf') {
+                        await this.loadModelFromUri(uri);
+                    }
+                } catch (loadErr: unknown) {
+                    const errStr = loadErr instanceof Error ? loadErr.message : String(loadErr);
+                    await this.showError(`Failed to load asset: ${errStr}`);
+                }
+                break;
+            }
+
+            case 'deleteWorkspaceAsset': {
+                const filePath = (message as any).filePath || (message as any).relativePath;
+                if (!filePath || !this.assetStorage) break;
+                try {
+                    const uri = this.assetStorage.resolveAssetUri(filePath);
+                    await vscode.workspace.fs.delete(uri);
+                    vscode.window.showInformationMessage(`Deleted 3D asset: ${path.basename(filePath)}`);
+                    await this.sendWorkspaceAssets();
+                } catch (delErr: unknown) {
+                    const errStr = delErr instanceof Error ? delErr.message : String(delErr);
+                    vscode.window.showErrorMessage(`Failed to delete asset: ${errStr}`);
+                }
+                break;
+            }
 
             case 'log':
                 if (message.level === 'error') {
@@ -381,16 +610,70 @@ export class ViewportPanel {
             case 'modelExported':
             case 'exportGlbReady':
             case 'exportReady': {
-                const glbBase64 = (message as any).glbBase64 || ((message as any).payload && (message as any).payload.glbBase64);
-                if (glbBase64 && this.assetStorage) {
+                const msg = message as any;
+                const rawBase64 = msg.dataBase64 || msg.glbBase64 || (msg.payload && (msg.payload.dataBase64 || msg.payload.glbBase64));
+                const textContent = msg.textContent || (msg.payload && msg.payload.textContent);
+                const rawBuffer = msg.buffer || (msg.payload && msg.payload.buffer);
+
+                if (rawBase64 || textContent || rawBuffer) {
                     try {
-                        const buffer = new Uint8Array(Buffer.from(glbBase64, 'base64'));
-                        const suggestedName = (message as any).fileName || (message as any).suggestedName || 'exported_model.glb';
-                        const result = await this.assetStorage.saveAsset(buffer, suggestedName);
-                        vscode.window.showInformationMessage(`Exported 3D asset saved: ${result.fileUri.fsPath}`);
+                        let buffer: Uint8Array;
+                        if (rawBuffer instanceof Uint8Array) {
+                            buffer = rawBuffer;
+                        } else if (rawBuffer instanceof ArrayBuffer) {
+                            buffer = new Uint8Array(rawBuffer);
+                        } else if (rawBase64) {
+                            buffer = new Uint8Array(Buffer.from(rawBase64, 'base64'));
+                        } else {
+                            buffer = new Uint8Array(Buffer.from(String(textContent), 'utf8'));
+                        }
+
+                        const suggestedName = msg.fileName || msg.suggestedName || (msg.payload && msg.payload.suggestedName) || 'exported_model.glb';
+                        const ext = (suggestedName.split('.').pop() || 'glb').toLowerCase();
+                        const hasWorkspace = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length > 0;
+
+                        let savedUri: vscode.Uri | null = null;
+
+                        if (this.assetStorage && hasWorkspace) {
+                            const result = await this.assetStorage.saveAsset(buffer, suggestedName);
+                            savedUri = result.fileUri;
+                        } else {
+                            // Prompt user with Save Dialog if no workspace folder is open
+                            const filterLabel = `${ext.toUpperCase()} 3D File`;
+                            const chosenUri = await vscode.window.showSaveDialog({
+                                defaultUri: vscode.Uri.file(suggestedName),
+                                filters: { [filterLabel]: [ext], 'All Files': ['*'] },
+                                saveLabel: `Save ${ext.toUpperCase()} Model`
+                            });
+                            if (chosenUri) {
+                                await vscode.workspace.fs.writeFile(chosenUri, buffer);
+                                savedUri = chosenUri;
+                            }
+                        }
+
+                        if (savedUri) {
+                            Logger.info(`Exported 3D asset successfully saved to: ${savedUri.fsPath}`);
+                            vscode.window.showInformationMessage(
+                                `Exported ${ext.toUpperCase()} asset saved: ${path.basename(savedUri.fsPath)}`,
+                                'Reveal in File Explorer'
+                            ).then(selection => {
+                                if (selection === 'Reveal in File Explorer' && savedUri) {
+                                    vscode.commands.executeCommand('revealFileInOS', savedUri);
+                                }
+                            });
+
+                            await this.postMessage({
+                                type: 'exportCompleted',
+                                success: true,
+                                filePath: savedUri.fsPath,
+                                fileName: path.basename(savedUri.fsPath)
+                            });
+                        }
                     } catch (e: unknown) {
-                        const msg = e instanceof Error ? e.message : String(e);
-                        Logger.error(`Failed to save exported asset: ${msg}`);
+                        const errText = e instanceof Error ? e.message : String(e);
+                        Logger.error(`Failed to save exported asset: ${errText}`);
+                        vscode.window.showErrorMessage(`Failed to save 3D asset: ${errText}`);
+                        await this.showError(`Failed to save 3D asset: ${errText}`);
                     }
                 }
                 break;
@@ -411,11 +694,262 @@ export class ViewportPanel {
                 break;
             }
 
+            case 'requestRefine': {
+                const prompt = (message as any).prompt;
+                const currentScript = (message as any).currentScript || '';
+                const modelName = (message as any).modelName || 'Refined Model';
+                const targetMeshName = (message as any).targetMeshName;
+
+                if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
+                    await this.showError('Refinement prompt cannot be empty.');
+                    break;
+                }
+
+                const targetMsg = targetMeshName ? ` on [${targetMeshName}]` : '';
+                await this.showLoading(`Gemini AI is refining model${targetMsg} with: "${prompt}"...`);
+
+                try {
+                    const apiKey = this.configManager ? this.configManager.geminiApiKey : '';
+                    const modelVariant = this.configManager ? this.configManager.geminiModel : 'gemini-3.7-flash';
+
+                    const { refineWithGemini } = await import('../pipeline/GeminiPipeline');
+                    const result = await refineWithGemini({
+                        originalCode: currentScript,
+                        refinementPrompt: prompt,
+                        targetMeshName,
+                        apiKey: apiKey || '',
+                        modelName: modelVariant
+                    });
+
+                    await this.hideLoading();
+
+                    if (result.success && result.code) {
+                        await this.postMessage({
+                            type: 'refineCompleted',
+                            code: result.code,
+                            prompt,
+                            modelName
+                        });
+                        vscode.window.showInformationMessage(`SynthoMesh: 3D model refined successfully!`);
+                    } else {
+                        const err = result.error || 'Failed to refine model with Gemini.';
+                        vscode.window.showErrorMessage(`Refinement Error: ${err}`);
+                        await this.showError(`Refinement Error: ${err}`);
+                    }
+                } catch (err: unknown) {
+                    await this.hideLoading();
+                    const errText = err instanceof Error ? err.message : String(err);
+                    vscode.window.showErrorMessage(`Refinement Exception: ${errText}`);
+                    await this.showError(`Refinement Exception: ${errText}`);
+                }
+                break;
+            }
+
             case 'requestOptimize': {
                 if (message.glbBase64 && message.fileName) {
                     await vscode.commands.executeCommand('synthomesh.optimizeModel', {
                         glbBase64: message.glbBase64,
                         fileName: message.fileName
+                    });
+                }
+                break;
+            }
+
+            case 'requestBatchOptimize': {
+                await this.batchOptimizeWorkspaceAssets();
+                break;
+            }
+
+            case 'generateUserManual': {
+                try {
+                    const manualContent = `# 🚀 SynthoMesh: Universal 3D Asset Authoring & Procedural Synthesis Engine
+## Comprehensive User Manual & Operational Guide
+
+---
+
+### 📖 Table of Contents
+1. [Introduction & Overview](#1-introduction--overview)
+2. [Viewport Modes & Navigation](#2-viewport-modes--navigation)
+3. [Studio TransformControls & Direct Canvas Manipulation](#3-studio-transformcontrols--direct-canvas-manipulation)
+4. [Primitive Spawning & Non-Destructive Lifecycle](#4-primitive-spawning--non-destructive-lifecycle)
+5. [Visual PBR Material & Texture Studio](#5-visual-pbr-material--texture-studio)
+6. [Rigid Body Physics & Collision Simulation](#6-rigid-body-physics--collision-simulation)
+7. [AI Procedural Generation & AST Reverse-Sync](#7-ai-procedural-generation--ast-reverse-sync)
+8. [Multi-Format 3D Asset Export Pipeline](#8-multi-format-3d-asset-export-pipeline)
+9. [Complete Keyboard Shortcuts & Cheatsheet](#9-complete-keyboard-shortcuts--cheatsheet)
+
+---
+
+### 1. Introduction & Overview
+**SynthoMesh** is an integrated 3D Asset Authoring and Procedural Synthesis Suite designed directly inside VS Code. It bridges real-time WebGL interactive manipulation with AI-assisted procedural JavaScript code and standard binary GLB exports.
+
+---
+
+### 2. Viewport Modes & Navigation
+SynthoMesh provides 3 primary viewport modes:
+- **Preview Mode (\`1\`):** Clean inspection mode with solid PBR shading, ground grid, and subtle lighting without manipulator overlays.
+- **Studio Mode (\`2\`):** Full authoring suite with high-visibility **X-Ray TransformControls**, sub-mesh raycasting, selection outlines, and instant code synchronization.
+- **Wireframe Mode (\`3\`):** Structural topology inspection mode rendering geometry wireframes across all meshes.
+
+#### Camera Navigation:
+- **Orbit Camera:** Left Click + Drag
+- **Pan Camera:** Right Click + Drag or \`Shift\` + Left Click + Drag
+- **Zoom:** Mouse Wheel
+- **Frame Object:** Press \`F\` or \`Home\`
+- **Preset Camera Views:** Top (\`Numpad 7\`), Front (\`Numpad 1\`), Right (\`Numpad 3\`), or use the **📷 View ▾** toolbar menu.
+
+---
+
+### 3. Studio TransformControls & Direct Canvas Manipulation
+- **Translate Mode (\`W\`):** Move meshes along X, Y, and Z axes.
+- **Rotate Mode (\`E\`):** Rotate meshes along Euler track rings.
+- **Scale Mode (\`R\`):** Scale meshes non-uniformly along individual axes or uniformly via the center handle.
+- **Toggle Snapping (\`S\`):** Enable/disable 0.25m grid snapping and 15° rotational snapping.
+- **Direct Canvas Transform (\`Shift + Drag\`):** Hold \`Shift\` and drag directly on the 3D canvas for fast screen-space positioning.
+- **Precision Nudging:**
+  - \`ArrowLeft\` / \`ArrowRight\`: Translate X axis (±0.05m / ±0.25m)
+  - \`ArrowUp\` / \`ArrowDown\`: Translate Z axis (±0.05m / ±0.25m)
+  - \`Shift + ArrowUp / Down\`: Elevate/Lower Y axis (±0.05m)
+  - \`PageUp\` / \`PageDown\`: Fast vertical elevation (±0.5m / ±1.0m)
+  - \`+\` / \`-\`: Uniformly scale up / down (±0.05)
+  - \`Q\` / \`E\`: Rotate around Y-axis (±15°)
+- **Transform Resets:**
+  - \`Alt + G\`: Reset Position to \`(0, 0, 0)\`
+  - \`Alt + R\`: Reset Rotation to \`(0°, 0°, 0°)\`
+  - \`Alt + S\`: Reset Scale to \`(1.0, 1.0, 1.0)\`
+  - \`Shift + G\` or \`End\`: Drop object flush to ground (\`Y = 0.0\`)
+
+---
+
+### 4. Primitive Spawning & Non-Destructive Lifecycle
+- **Spawn Primitives (\`Shift + A\`):** Instantly inject procedural primitives:
+  - 📦 Box
+  - 🔮 Sphere
+  - 🥫 Cylinder
+  - 🔺 Cone
+  - 🍩 Torus
+  - 📄 Plane
+- **Dynamic Shape Morphing:** Switch shapes on-the-fly using the Shape dropdown in the side drawer inspector without losing transform offsets.
+- **Duplicate (\`Ctrl + D\`):** Clones the active mesh with an offset.
+- **Delete (\`Delete\` / \`Backspace\`):** Recursively frees GPU buffers and removes the mesh from the scene graph.
+- **Undo / Redo (\`Ctrl + Z\` / \`Ctrl + Y\`):** Full 30-state historical undo/redo stack for all scene mutations.
+
+---
+
+### 5. Visual PBR Material & Texture Studio
+Open the **🎨 Material** tab in the Side Drawer:
+- **Base Color:** Real-time color picker and hex input.
+- **Roughness & Metalness:** Precision sliders from 0.0 to 1.0.
+- **Emissive Glow:** Emissive color and intensity controls.
+- **Physical Glass & Transmission:** Clearcoat (0–1), Transmission (0–1), and Index of Refraction (IOR 1.0–2.33).
+- **Wireframe & Side:** Toggle wireframe per-material and switch DoubleSide / FrontSide / BackSide.
+
+---
+
+### 6. Rigid Body Physics & Collision Simulation
+Under the **Physics & Dynamics** section in the Side Drawer:
+- **Body Type:** Dynamic (gravity-affected), Static (immovable floor/wall), Kinematic.
+- **Collider Geometry:** Box, Sphere, Cylinder, Hull, or Auto-fit.
+- **Properties:** Mass (kg), Restitution (bounciness 0–1), Friction (0–1).
+- **Simulation Control:** Click **▶ Play Physics** in the toolbar or drawer to drop bodies and test real-time physics interactions.
+
+---
+
+### 7. AI Procedural Generation & AST Reverse-Sync
+- **AI 3D Synthesis (\`✨ AI Generate\`):** Generate procedural 3D models from natural language prompts using Gemini AI.
+- **AST Reverse-Sync:** Any transformations, shape changes, or material modifications made in the 3D viewport automatically write back to clean procedural JavaScript code.
+- **Floating Code Editor:** Press the code icon in the Outliner or Library to open the floating, draggable, resizable script editor.
+
+---
+
+### 8. Multi-Format 3D Asset Export Pipeline
+Click **Export ▾** in the top toolbar to export in:
+- **Binary GLB (\`.glb\`):** Standard Khronos glTF 2.0 binary asset.
+- **Interactive Webpage (\`.html\`):** Standalone, self-contained HTML page with embedded Three.js viewer.
+- **Procedural Script (\`.js\`):** Clean, modular Three.js JavaScript source code.
+- **Scene Hierarchy (\`.json\`):** Native Three.js Object3D JSON data.
+
+---
+
+### 9. Complete Keyboard Shortcuts & Cheatsheet
+| Shortcut | Action |
+|---|---|
+| \`F1\` or \`?\` | Open Help & User Guide Center |
+| \`1\` / \`2\` / \`3\` | Preview / Studio / Wireframe Mode |
+| \`W\` / \`E\` / \`R\` | Translate / Rotate / Scale Gizmo Mode |
+| \`S\` | Toggle Grid Snapping |
+| \`Escape\` | Deselect Sub-Mesh |
+| \`Tab\` | Toggle Side Drawer |
+| \`F\` / \`Home\` | Frame Selected Object |
+| \`Shift + A\` | Open Primitive Spawner Menu |
+| \`Ctrl + D\` | Duplicate Selected Mesh |
+| \`Delete\` / \`Backspace\` | Delete Selected Mesh |
+| \`Ctrl + Z\` / \`Ctrl + Y\` | Undo / Redo Scene Mutation |
+| \`Alt + G\` / \`Alt + R\` / \`Alt + S\` | Reset Position / Rotation / Scale |
+| \`Shift + G\` / \`End\` | Drop Flush to Ground Floor |
+| \`Arrow Keys\` | Precision Nudge X/Z (±0.05m / ±0.25m) |
+| \`Shift + ArrowUp/Down\` | Elevate / Lower Y (±0.05m) |
+| \`PageUp\` / \`PageDown\` | Fast Vertical Step (±0.5m / ±1.0m) |
+| \`+\` / \`-\` | Uniform Scale Up / Down |
+| \`Q\` / \`E\` | Rotate Y-axis CCW / CW |
+| \`Numpad 7 / 1 / 3\` | Top / Front / Right Camera View |
+
+---
+*Generated automatically by SynthoMesh 3D Engine for VS Code.*
+`;
+                    const folders = vscode.workspace.workspaceFolders;
+                    if (folders && folders.length > 0) {
+                        const rootUri = folders[0].uri;
+                        const assetsDirUri = vscode.Uri.joinPath(rootUri, '3d-assets');
+                        try {
+                            await vscode.workspace.fs.createDirectory(assetsDirUri);
+                        } catch { /* ignore */ }
+                        const manualUri = vscode.Uri.joinPath(assetsDirUri, 'SYNTHOMESH_USER_MANUAL.md');
+                        await vscode.workspace.fs.writeFile(manualUri, Buffer.from(manualContent, 'utf8'));
+
+                        vscode.window.showInformationMessage(
+                            'SynthoMesh User Manual created at 3d-assets/SYNTHOMESH_USER_MANUAL.md',
+                            'Open User Manual'
+                        ).then(selection => {
+                            if (selection === 'Open User Manual' && typeof vscode.workspace.openTextDocument === 'function') {
+                                vscode.workspace.openTextDocument(manualUri).then(doc => {
+                                    if (typeof vscode.window.showTextDocument === 'function') {
+                                        vscode.window.showTextDocument(doc);
+                                    }
+                                });
+                            }
+                        });
+
+                        await this.postMessage({
+                            type: 'userManualGenerated',
+                            success: true,
+                            filePath: manualUri.fsPath
+                        });
+                    } else {
+                        const chosenUri = await vscode.window.showSaveDialog({
+                            defaultUri: vscode.Uri.file('SYNTHOMESH_USER_MANUAL.md'),
+                            filters: { 'Markdown Documents': ['md'] },
+                            saveLabel: 'Save User Manual'
+                        });
+                        if (chosenUri) {
+                            await vscode.workspace.fs.writeFile(chosenUri, Buffer.from(manualContent, 'utf8'));
+                            vscode.window.showInformationMessage(`User Manual saved: ${path.basename(chosenUri.fsPath)}`);
+                            await this.postMessage({
+                                type: 'userManualGenerated',
+                                success: true,
+                                filePath: chosenUri.fsPath
+                            });
+                        }
+                    }
+                } catch (err: unknown) {
+                    const msg = err instanceof Error ? err.message : String(err);
+                    Logger.error(`Failed to generate User Manual: ${msg}`);
+                    vscode.window.showErrorMessage(`Failed to generate User Manual: ${msg}`);
+                    await this.postMessage({
+                        type: 'userManualGenerated',
+                        success: false,
+                        filePath: '',
+                        error: msg
                     });
                 }
                 break;
@@ -449,6 +983,12 @@ export class ViewportPanel {
         const cssUri = webview.asWebviewUri(
             vscode.Uri.joinPath(this.extensionUri, 'media', 'viewport', 'viewport.css')
         );
+        const lucideUri = webview.asWebviewUri(
+            vscode.Uri.joinPath(this.extensionUri, 'media', 'viewport', 'lucide.min.js')
+        );
+        const threeJsUri = webview.asWebviewUri(
+            vscode.Uri.joinPath(this.extensionUri, 'media', 'viewport', 'three.bundle.js')
+        );
         const jsUri = webview.asWebviewUri(
             vscode.Uri.joinPath(this.extensionUri, 'media', 'viewport', 'viewport.js')
         );
@@ -458,9 +998,9 @@ export class ViewportPanel {
             `default-src 'none'`,
             `img-src ${webview.cspSource} blob: data: https:`,
             `style-src ${webview.cspSource} 'unsafe-inline'`,
-            `script-src 'nonce-${nonce}' ${webview.cspSource} 'unsafe-eval'`,
+            `script-src 'nonce-${nonce}' ${webview.cspSource} 'unsafe-eval' https:`,
             `connect-src ${webview.cspSource} blob: data: https:`,
-            `font-src ${webview.cspSource}`
+            `font-src ${webview.cspSource} data: https:`
         ].join('; ');
 
         // Try reading external index.html template
@@ -470,6 +1010,8 @@ export class ViewportPanel {
                 let html = fs.readFileSync(htmlTemplatePath, 'utf8');
                 html = html.replace(/\{\{CSP_POLICY\}\}/g, cspPolicy);
                 html = html.replace(/\{\{CSS_URI\}\}/g, cssUri.toString());
+                html = html.replace(/\{\{LUCIDE_URI\}\}/g, lucideUri.toString());
+                html = html.replace(/\{\{THREE_JS_URI\}\}/g, threeJsUri.toString());
                 html = html.replace(/\{\{JS_URI\}\}/g, jsUri.toString());
                 html = html.replace(/\{\{NONCE\}\}/g, nonce);
                 return html;
@@ -528,22 +1070,10 @@ export class ViewportPanel {
             </div>
         </aside>
     </div>
+    <script nonce="${nonce}" src="${lucideUri}"></script>
+    <script nonce="${nonce}" src="${threeJsUri}"></script>
     <script nonce="${nonce}" src="${jsUri}"></script>
 </body>
 </html>`;
-    }
-
-    /**
-     * Disposes panel resources and clears the singleton instance
-     */
-    public dispose(): void {
-        ViewportPanel.currentPanel = undefined;
-        this.panel.dispose();
-        while (this.disposables.length) {
-            const disposable = this.disposables.pop();
-            if (disposable) {
-                disposable.dispose();
-            }
-        }
     }
 }

@@ -3,7 +3,7 @@ import { McpToolDefinition } from './types';
 export const SYNTHOMESH_MCP_TOOLS: McpToolDefinition[] = [
     {
         name: 'synthomesh_generate_3d',
-        description: 'Generates a 3D asset (.glb) using Gemini procedural code or HuggingFace synthesis, optimizes it with Draco/WebP, and saves it into the workspace.',
+        description: 'Generates a 3D asset (.glb, .gltf, .obj, .stl, .ply, .usdz, .html, .js, .json) using Gemini procedural code or HuggingFace synthesis, optimizes it with Draco/WebP, and saves it into the workspace.',
         inputSchema: {
             type: 'object',
             properties: {
@@ -19,11 +19,17 @@ export const SYNTHOMESH_MCP_TOOLS: McpToolDefinition[] = [
                 },
                 model: {
                     type: 'string',
-                    description: 'Optional model variant (e.g., "gemini-2.0-flash", "TencentARC/Hunyuan3D-1").'
+                    description: 'Optional model variant (e.g., "gemini-3.7-flash", "TencentARC/Hunyuan3D-1").'
                 },
                 filename: {
                     type: 'string',
-                    description: 'Optional filename for the saved .glb asset. Defaults to sanitized prompt slug.'
+                    description: 'Optional filename for the saved asset. Defaults to sanitized prompt slug.'
+                },
+                format: {
+                    type: 'string',
+                    enum: ['glb', 'gltf', 'obj', 'stl', 'ply', 'usdz', 'html', 'js', 'json'],
+                    default: 'glb',
+                    description: 'Target export file format.'
                 },
                 optimize: {
                     type: 'boolean',
@@ -32,6 +38,55 @@ export const SYNTHOMESH_MCP_TOOLS: McpToolDefinition[] = [
                 }
             },
             required: ['prompt']
+        }
+    },
+    {
+        name: 'synthomesh_refine_3d',
+        description: 'Applies targeted natural language delta modifications to an existing procedural Three.js 3D model using Gemini without rewriting from scratch.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                prompt: {
+                    type: 'string',
+                    description: 'The natural language refinement request (e.g., "Add glowing gold engravings and runic inlays", "Make crystalline").'
+                },
+                originalCode: {
+                    type: 'string',
+                    description: 'Optional existing createModel(THREE) source code to refine. If omitted, uses active workspace/viewport model.'
+                },
+                assetPath: {
+                    type: 'string',
+                    description: 'Optional path to existing .js procedural script to read and refine.'
+                },
+                model: {
+                    type: 'string',
+                    description: 'Optional Gemini model variant (e.g., "gemini-3.7-flash").'
+                }
+            },
+            required: ['prompt']
+        }
+    },
+    {
+        name: 'synthomesh_export_3d',
+        description: 'Exports or converts 3D assets to standard formats (GLB, JSON GLTF, Wavefront OBJ, STL 3D-printing, PLY, Apple USDZ AR, Standalone HTML, Procedural JS, Scene JSON).',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                format: {
+                    type: 'string',
+                    enum: ['glb', 'gltf', 'obj', 'stl', 'ply', 'usdz', 'html', 'js', 'json'],
+                    description: 'Target export format.'
+                },
+                inputPath: {
+                    type: 'string',
+                    description: 'Optional path to input asset (.glb, .gltf, .js). If omitted, exports the active viewport model.'
+                },
+                outputPath: {
+                    type: 'string',
+                    description: 'Optional custom output file path.'
+                }
+            },
+            required: ['format']
         }
     },
     {
@@ -84,7 +139,7 @@ export const SYNTHOMESH_MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: 'synthomesh_list_assets',
-        description: 'Lists all 3D assets (.glb, .gltf) available in the workspace asset directory along with file sizes and timestamps.',
+        description: 'Lists all 3D assets (.glb, .gltf, .obj, .stl, .ply, .usdz, .html, .js, .json) available in the workspace asset directory along with file sizes and timestamps.',
         inputSchema: {
             type: 'object',
             properties: {
@@ -96,3 +151,4 @@ export const SYNTHOMESH_MCP_TOOLS: McpToolDefinition[] = [
         }
     }
 ];
+

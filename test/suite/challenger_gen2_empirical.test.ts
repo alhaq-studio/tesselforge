@@ -154,7 +154,7 @@ describe('Challenger 2 Gen 2: Empirical Stress & Adversarial Verification Suite'
 
       // Verify the error is clearly reported to the user
       assert.ok(
-        outputMarkdown.includes('❌ Asset **`totally_nonexistent_model.glb`** not found in workspace.'),
+        outputMarkdown.includes('Asset **`totally_nonexistent_model.glb`** not found in workspace.'),
         `Expected error message in response, got: ${outputMarkdown}`
       );
 

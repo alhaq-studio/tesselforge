@@ -15,11 +15,18 @@ It equips agents to generate, preview, optimize, and inspect WebGL/PBR-ready 3D 
 
 ## Capabilities & Architecture
 
-SynthoMesh operates across 4 core subsystems:
+SynthoMesh operates across core subsystems:
 1. **Interactive Viewport (`synthomesh.openViewport`)**: Three.js WebGL canvas with OrbitControls, PBR/HDRI lighting, wireframe mode, and live polygon/texture inspector.
-2. **Mode A — Procedural Three.js (Gemini)**: High-speed parametric mesh generation returning executable Three.js geometry exported to clean GLTF.
-3. **Mode B — Neural Mesh Synthesis (HuggingFace)**: Text-to-3D or Image-to-3D inference (Hunyuan3D, TripoSR, Shap-E) streaming full `.glb` binaries.
-4. **Optimization Engine (`@gltf-transform`)**: Automatic Draco geometry compression, WebP texture conversion, and strict `<5MB` payload enforcement.
+2. **Multi-Format 3D & Web Exporter**: One-click export supporting 9 industry-standard formats:
+   - 📦 **Standard 3D**: Binary GLTF (`.glb`), JSON GLTF (`.gltf`), Wavefront OBJ (`.obj`), Stereolithography (`.stl`), Polygon Format (`.ply`), Apple USDZ (`.usdz`).
+   - 🌐 **Web & Developer**: Standalone Interactive Web Viewer (`.html` with embedded Three.js and OrbitControls), Procedural Source Script (`.js` / `.ts`), and Scene Object3D JSON (`.json`).
+3. **In-Viewport AI Refinement Bar (Delta Prompting)**: Floating natural language prompt bar to iterate and refine active 3D models with Gemini without rewriting from scratch.
+4. **Interactive Sub-mesh Picking & Transform Gizmos**: Raycasting mesh selector with TransformControls (`[W]` Translate, `[E]` Rotate, `[R]` Scale, `[Esc]` Deselect) and real-time inspector HUD sync.
+5. **Pre-built Realistic Asset Library**: Built-in procedural models (Mountain Terrain & Surfaces, Aquatic Water & Waves, Pine Forest & Trees, Ancient Obelisk, Cyberpunk Energy Core) available on demand with live code inspection.
+6. **Live Auto-Reload & Document Sync**: Real-time hot-reloading as you type in workspace files (`.js`, `.ts`, `.html`) or in the in-viewport script editor with error isolation.
+7. **Mode A — Procedural Three.js (Gemini)**: High-speed parametric mesh generation returning executable Three.js geometry exported to clean GLTF.
+8. **Mode B — Neural Mesh Synthesis (HuggingFace)**: Text-to-3D or Image-to-3D inference (Hunyuan3D, TripoSR, Shap-E) streaming full `.glb` binaries.
+9. **Optimization Engine (`@gltf-transform`)**: Automatic Draco geometry compression, WebP texture conversion, and strict `<5MB` payload enforcement.
 
 --------------------------------------------------------------------------------
 
@@ -28,15 +35,31 @@ SynthoMesh operates across 4 core subsystems:
 When interacting with SynthoMesh programmatically, invoke these MCP tool endpoints:
 
 ### 1. `synthomesh_generate_3d`
-Generate a 3D asset from a text description and save it into the workspace.
+Generate a 3D asset from a text description and save it into the workspace in any supported format.
 - **Parameters**:
   - `prompt` (string, required): Detailed visual description of the 3D model.
   - `pipeline` (string, optional, default `"gemini"`): `"gemini"` (procedural code) or `"huggingface"` (neural mesh).
-  - `model` (string, optional): Model ID (e.g. `"gemini-2.0-flash"`, `"TencentARC/Hunyuan3D-1"`).
+  - `model` (string, optional): Model ID (e.g. `"gemini-3.7-flash"`, `"TencentARC/Hunyuan3D-1"`).
   - `filename` (string, optional): Target output filename (e.g. `"wooden_chest.glb"`).
+  - `format` (string, optional, default `"glb"`): Target format (`"glb"`, `"gltf"`, `"obj"`, `"stl"`, `"ply"`, `"usdz"`, `"html"`, `"js"`, `"json"`).
   - `optimize` (boolean, optional, default `true`): Apply Draco & WebP optimization.
 
-### 2. `synthomesh_optimize_3d`
+### 2. `synthomesh_refine_3d`
+Applies targeted natural language delta modifications to an existing procedural Three.js 3D model using Gemini without rewriting from scratch.
+- **Parameters**:
+  - `prompt` (string, required): Natural language refinement request (e.g. `"Add gold engravings and runic inlays"`).
+  - `originalCode` (string, optional): Source code of existing `createModel(THREE)` script.
+  - `assetPath` (string, optional): Path to existing `.js` procedural script file.
+  - `model` (string, optional): Model variant (`"gemini-3.7-flash"`).
+
+### 3. `synthomesh_export_3d`
+Exports or converts 3D assets to standard 3D or web formats.
+- **Parameters**:
+  - `format` (string, required): One of `"glb"`, `"gltf"`, `"obj"`, `"stl"`, `"ply"`, `"usdz"`, `"html"`, `"js"`, `"json"`.
+  - `inputPath` (string, optional): Path to input model. If omitted, exports the active viewport model.
+  - `outputPath` (string, optional): Custom destination file path.
+
+### 4. `synthomesh_optimize_3d`
 Compress and optimize an existing `.glb` or `.gltf` asset in the workspace.
 - **Parameters**:
   - `inputPath` (string, required): Relative or absolute path to the `.glb`/`.gltf` file.
@@ -45,12 +68,12 @@ Compress and optimize an existing `.glb` or `.gltf` asset in the workspace.
   - `textureFormat` (string, optional, default `"webp"`): Target texture format (`"webp"`, `"png"`, `"jpeg"`).
   - `maxTextureSize` (number, optional, default `1024`): Maximum texture resolution.
 
-### 3. `synthomesh_preview_3d`
+### 5. `synthomesh_preview_3d`
 Open or reveal the 3D Viewport and load the specified model.
 - **Parameters**:
   - `filePath` (string, required): Path to the 3D asset to render in the viewport.
 
-### 4. `synthomesh_list_assets`
+### 6. `synthomesh_list_assets`
 List all 3D assets in the configured workspace assets directory.
 - **Parameters**:
   - `directory` (string, optional): Subdirectory to scan (defaults to configured `3d-assets`).

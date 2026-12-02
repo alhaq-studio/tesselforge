@@ -406,7 +406,7 @@ export class MockVSCode {
   public mockFs = new MockFileSystem();
   public mockConfig = new MockWorkspaceConfiguration({
     geminiApiKey: '',
-    geminiModel: 'gemini-2.0-flash',
+    geminiModel: 'gemini-3.7-flash',
     huggingFaceToken: '',
     huggingFaceEndpoint: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1',
     assetsDirectory: '3d-assets',

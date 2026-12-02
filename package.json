@@ -3,7 +3,17 @@
   "displayName": "SynthoMesh 3D Studio",
   "description": "Interactive 3D viewport, Gemini procedural synthesis, HuggingFace mesh inference, and Draco/WebP web optimization studio for VS Code & Antigravity IDE.",
   "version": "0.1.0",
-  "publisher": "synthomesh",
+  "icon": "media/icon.png",
+  "publisher": "alhaq-studio",
+  "author": {
+    "name": "Al-Haq Studio",
+    "url": "https://alhaq.uk"
+  },
+  "homepage": "https://alhaq.uk",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alhaq-studio/synthomesh"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
@@ -25,13 +35,7 @@
     "mcp"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [
-    "onCommand:synthomesh.openViewport",
-    "onCommand:synthomesh.generateModel",
-    "onCommand:synthomesh.optimizeModel",
-    "onCommand:synthomesh.previewAsset",
-    "onCommand:synthomesh.openSettings"
-  ],
+  "activationEvents": [],
   "contributes": {
     "commands": [
       {
@@ -114,14 +118,14 @@
         },
         "synthomesh.geminiModel": {
           "type": "string",
-          "default": "gemini-2.0-flash",
+          "default": "gemini-3.7-flash",
           "description": "Google Gemini model ID for procedural 3D generation.",
           "enum": [
-            "gemini-2.5-flash",
-            "gemini-2.5-pro",
-            "gemini-2.0-flash",
-            "gemini-1.5-pro",
-            "gemini-1.5-flash"
+            "gemini-3.7-flash",
+            "gemini-3.5-flash",
+            "gemini-3.6-flash",
+            "gemini-3.1-flash-lite",
+            "gemini-flash-latest"
           ]
         },
         "synthomesh.huggingFaceToken": {
@@ -161,7 +165,7 @@
         },
         "synthomesh.maxPayloadMB": {
           "type": "number",
-          "default": 5.0,
+          "default": 5,
           "description": "Maximum target delivery payload size limit in megabytes."
         }
       }
@@ -186,6 +190,14 @@
             "description": "Open the 3D Viewport to inspect a model"
           },
           {
+            "name": "refine",
+            "description": "Apply targeted delta modifications to an existing generated model"
+          },
+          {
+            "name": "export",
+            "description": "Export the active 3D model into standard formats (GLB, OBJ, STL, etc.)"
+          },
+          {
             "name": "help",
             "description": "Show SynthoMesh commands, prompt tips, and MCP tools"
           }
@@ -203,10 +215,10 @@
     "test": "node --experimental-strip-types test/runTest.ts"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.24.0",
     "@gltf-transform/core": "^4.1.1",
     "@gltf-transform/extensions": "^4.1.1",
     "@gltf-transform/functions": "^4.1.1",
+    "@google/generative-ai": "^0.24.0",
     "draco3d": "^1.5.7",
     "three": "^0.170.0"
   },
@@ -216,7 +228,7 @@
     "@types/vscode": "^1.85.0",
     "@typescript-eslint/eslint-plugin": "^7.0.0",
     "@typescript-eslint/parser": "^7.0.0",
-    "@vscode/vsce": "^2.24.0",
+    "@vscode/vsce": "^3.9.2",
     "eslint": "^8.56.0",
     "typescript": "^5.3.3"
   }

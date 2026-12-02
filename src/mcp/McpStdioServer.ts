@@ -87,11 +87,52 @@ async function handleToolCall(
                 pipeline,
                 prompt: prompt.trim(),
                 filename,
+                format: (args['format'] as string) || 'glb',
                 assetsDirectory: assetsDir,
                 instructions: pipeline === 'gemini'
                     ? 'Use the Gemini API to generate a createModel(THREE) function for this prompt. The agent should call the VS Code extension command synthomesh.generateModel for viewport rendering.'
                     : 'Use the HuggingFace Inference API to generate a .glb binary for this prompt. Save the result to the assets directory.',
                 autoOptimize: args['optimize'] !== false
+            };
+        }
+
+        case 'synthomesh_refine_3d': {
+            const prompt = args['prompt'] as string;
+            if (!prompt || prompt.trim().length === 0) {
+                throw new Error('Parameter "prompt" is required and cannot be empty.');
+            }
+
+            let originalCode = (args['originalCode'] as string) || '';
+            const assetPath = args['assetPath'] as string;
+            if (!originalCode && assetPath) {
+                const resolvedAsset = path.isAbsolute(assetPath) ? assetPath : path.resolve(workspaceRoot, assetPath);
+                if (fs.existsSync(resolvedAsset)) {
+                    originalCode = fs.readFileSync(resolvedAsset, 'utf-8');
+                }
+            }
+
+            return {
+                success: true,
+                status: 'ready',
+                prompt: prompt.trim(),
+                originalCodeLength: originalCode.length,
+                instructions: 'Use the Gemini API with the specialized refinement prompt to modify the procedural createModel(THREE) script. Call synthomesh.generateModel or the webview refine API to preview changes live.'
+            };
+        }
+
+        case 'synthomesh_export_3d': {
+            const format = (args['format'] as string) || 'glb';
+            const validFormats = ['glb', 'gltf', 'obj', 'stl', 'ply', 'usdz', 'html', 'js', 'json'];
+            if (!validFormats.includes(format)) {
+                throw new Error(`Parameter "format" must be one of: ${validFormats.join(', ')}`);
+            }
+
+            return {
+                success: true,
+                status: 'ready',
+                format,
+                assetsDirectory: assetsDir,
+                instructions: `Export active 3D model or file into format: .${format}. Supported by SynthoMesh Multi-Format Exporter.`
             };
         }
 

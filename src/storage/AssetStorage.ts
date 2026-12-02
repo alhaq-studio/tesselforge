@@ -18,6 +18,24 @@ export interface AssetInfo {
     extension: string;
 }
 
+export interface CategorizedAsset {
+    id: string;
+    name: string;
+    relativePath: string;
+    fileName: string;
+    extension: string;
+    format: string;
+    type: 'procedural' | 'mesh' | 'scene' | 'model';
+    category: 'Nature & World' | 'Sci-Fi & Tech' | 'Architecture & Props' | 'PBR & Materials' | 'Procedural Code' | 'General 3D';
+    sizeBytes: number;
+    sizeFormatted: string;
+    modifiedTimeMs: number;
+    modifiedFormatted: string;
+    tags: string[];
+    code?: string;
+    isPreset?: boolean;
+}
+
 export class AssetStorage {
     constructor(private readonly configManager: ConfigManager) {}
 
@@ -139,7 +157,7 @@ export class AssetStorage {
 
         const assets: AssetInfo[] = [];
         for (const [name, type] of entries) {
-            if (type === vscode.FileType.File && /\.(glb|gltf)$/i.test(name)) {
+            if (type === vscode.FileType.File && /\.(glb|gltf|js|json|obj|stl|ply|usdz)$/i.test(name) && !/\.(md|txt|map)$/i.test(name)) {
                 const fileUri = vscode.Uri.joinPath(targetDirUri, name);
                 try {
                     const stat = await vscode.workspace.fs.stat(fileUri);
@@ -158,6 +176,107 @@ export class AssetStorage {
         }
 
         return assets.sort((a, b) => b.modifiedTimeMs - a.modifiedTimeMs);
+    }
+
+    /**
+     * Lists and enriches all 3D assets in the assets directory with deep categorization,
+     * tags, formatted sizes, and procedural script contents for instantaneous loading.
+     */
+    public async listCategorizedAssets(subfolder?: string): Promise<CategorizedAsset[]> {
+        const rawAssets = await this.listAssets(subfolder);
+        const categorized: CategorizedAsset[] = [];
+
+        for (const asset of rawAssets) {
+            const ext = asset.extension.toLowerCase();
+            const lowerName = asset.name.toLowerCase();
+
+            // Determine Format & Type
+            let format = ext;
+            let type: CategorizedAsset['type'] = 'mesh';
+
+            if (ext === 'js' || ext === 'ts') {
+                type = 'procedural';
+                format = 'js';
+            } else if (lowerName.endsWith('.scene.json') || ext === 'json') {
+                type = 'scene';
+                format = 'json';
+            } else if (ext === 'glb' || ext === 'gltf') {
+                type = 'mesh';
+                format = ext;
+            }
+
+            // Determine Category
+            let category: CategorizedAsset['category'] = 'General 3D';
+            const tags: string[] = [format.toUpperCase()];
+
+            if (/river|bridge|land|terrain|water|tree|pine|birch|oak|rock|boulder|mountain|sanctuary|island|forest|meadow|grass/i.test(lowerName)) {
+                category = 'Nature & World';
+                tags.push('Nature', 'Environment');
+            } else if (/cyberpunk|energy|core|beacon|robot|drone|thruster|glow|laser|tech|sci_?fi/i.test(lowerName)) {
+                category = 'Sci-Fi & Tech';
+                tags.push('Sci-Fi', 'Hologram');
+            } else if (/obelisk|crate|column|pedestal|building|arch|house|temple|cart|ruins|prop|structure/i.test(lowerName)) {
+                category = 'Architecture & Props';
+                tags.push('Architecture', 'Props');
+            } else if (/showcase|pbr|material|sphere|palette|shader|preview/i.test(lowerName)) {
+                category = 'PBR & Materials';
+                tags.push('PBR', 'Materials');
+            } else if (type === 'procedural') {
+                category = 'Procedural Code';
+                tags.push('Parametric', 'Three.js');
+            }
+
+            // Human readable size
+            const sizeKB = asset.sizeBytes / 1024;
+            const sizeFormatted = sizeKB >= 1024
+                ? `${(sizeKB / 1024).toFixed(2)} MB`
+                : `${sizeKB.toFixed(1)} KB`;
+
+            // Human readable date
+            const date = new Date(asset.modifiedTimeMs);
+            const modifiedFormatted = date.toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            // Read code content for procedural scripts
+            let code: string | undefined;
+            if (type === 'procedural') {
+                try {
+                    const data = await vscode.workspace.fs.readFile(asset.fileUri);
+                    code = Buffer.from(data).toString('utf8');
+                } catch {
+                    // Ignore read errors
+                }
+            }
+
+            // Clean display title
+            const cleanTitle = asset.name
+                .replace(/\.(glb|gltf|js|json|obj|stl)$/i, '')
+                .replace(/_/g, ' ')
+                .replace(/\b\w/g, c => c.toUpperCase());
+
+            categorized.push({
+                id: `asset_${asset.name.replace(/[^a-z0-9_]/gi, '_')}`,
+                name: cleanTitle,
+                fileName: asset.name,
+                relativePath: asset.relativePath,
+                extension: ext,
+                format,
+                type,
+                category,
+                sizeBytes: asset.sizeBytes,
+                sizeFormatted,
+                modifiedTimeMs: asset.modifiedTimeMs,
+                modifiedFormatted,
+                tags,
+                code
+            });
+        }
+
+        return categorized;
     }
 
     /**

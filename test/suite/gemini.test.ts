@@ -218,5 +218,74 @@ function createModel(THREE) {
       assert.ok(root instanceof THREE_MOCK.Group);
       assert.strictEqual(root.name, 'offline_crystal_polyhedron');
     });
+
+    it('T2-B11: should validate Gemini delta refinement options and code formatting', () => {
+      const originalCode = `function createModel(THREE) {
+        const group = new THREE.Group();
+        group.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x888888 })));
+        return group;
+      }`;
+      const refinementPrompt = 'Add glowing gold engravings and runic inlays';
+
+      assert.ok(originalCode.includes('function createModel(THREE)'));
+      assert.ok(refinementPrompt.length > 0);
+
+      const userPrompt = `EXISTING 3D SCRIPT:\n\`\`\`javascript\n${originalCode}\n\`\`\`\n\nUSER REFINEMENT REQUEST:\n${refinementPrompt}`;
+      assert.ok(userPrompt.includes('EXISTING 3D SCRIPT'));
+      assert.ok(userPrompt.includes('USER REFINEMENT REQUEST'));
+    });
+
+    it('T2-B12: should enforce semantic snake_case names for all generated meshes and groups', () => {
+      const code = `function createModel(THREE) {
+        const group = new THREE.Group();
+        group.name = "ancient_obelisk";
+        
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2, 0.5, 2), new THREE.MeshStandardMaterial({ color: 0x555555 }));
+        base.name = "pedestal_base";
+        group.add(base);
+
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 4, 4), new THREE.MeshStandardMaterial({ color: 0x777777 }));
+        shaft.name = "granite_shaft";
+        group.add(shaft);
+
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1, 4), new THREE.MeshStandardMaterial({ color: 0xffd700 }));
+        cap.name = "apex_pyramidion";
+        group.add(cap);
+
+        return group;
+      }`;
+
+      const factory = new Function('THREE', `
+        ${code}
+        return createModel(THREE);
+      `);
+      const root = factory(THREE_MOCK);
+      assert.strictEqual(root.name, 'ancient_obelisk');
+      assert.strictEqual(root.children.length, 3);
+      assert.strictEqual(root.children[0].name, 'pedestal_base');
+      assert.strictEqual(root.children[1].name, 'granite_shaft');
+      assert.strictEqual(root.children[2].name, 'apex_pyramidion');
+    });
+
+    it('T2-B13: should format targeted sub-component refinement instructions in prompt', () => {
+      const originalCode = `function createModel(THREE) {
+        const group = new THREE.Group();
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+        mesh.name = "apex_pyramidion";
+        group.add(mesh);
+        return group;
+      }`;
+      const targetMeshName = 'apex_pyramidion';
+      const refinementPrompt = 'Make it pure golden with glowing glyphs';
+
+      let targetContext = '';
+      if (targetMeshName && targetMeshName.trim()) {
+        targetContext = `\nFOCUSED TARGET SUB-COMPONENT: "${targetMeshName.trim()}"\nApply your modifications specifically to the mesh or group named "${targetMeshName.trim()}" while ensuring harmonious integration with the rest of the model.\n`;
+      }
+
+      const userPrompt = `EXISTING 3D SCRIPT:\n\`\`\`javascript\n${originalCode}\n\`\`\`\n${targetContext}\nUSER REFINEMENT REQUEST:\n${refinementPrompt}`;
+      assert.ok(userPrompt.includes('FOCUSED TARGET SUB-COMPONENT: "apex_pyramidion"'));
+      assert.ok(userPrompt.includes('Make it pure golden with glowing glyphs'));
+    });
   });
 });

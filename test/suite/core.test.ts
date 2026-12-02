@@ -47,7 +47,7 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
     it('T1-F01-03: should contribute configuration settings schema with default values', () => {
       const configProps = {
         'synthomesh.geminiApiKey': { type: 'string', default: '' },
-        'synthomesh.geminiModel': { type: 'string', default: 'gemini-2.0-flash' },
+        'synthomesh.geminiModel': { type: 'string', default: 'gemini-3.7-flash' },
         'synthomesh.huggingFaceToken': { type: 'string', default: '' },
         'synthomesh.huggingFaceEndpoint': { type: 'string', default: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1' },
         'synthomesh.assetsDirectory': { type: 'string', default: '3d-assets' },
@@ -58,6 +58,8 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
       };
       assert.strictEqual(configProps['synthomesh.assetsDirectory'].default, '3d-assets');
       assert.strictEqual(configProps['synthomesh.autoOptimize'].default, true);
+      assert.strictEqual(configProps['synthomesh.dracoCompression'].default, true);
+      assert.strictEqual(configProps['synthomesh.textureFormat'].default, 'webp');
       assert.strictEqual(configProps['synthomesh.maxPayloadMB'].default, 5.0);
     });
 
@@ -175,7 +177,7 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
     it('T1-F04-01: should read default settings when none are configured', () => {
       const cfg = vscode.workspace.getConfiguration('synthomesh');
       assert.strictEqual(cfg.get('geminiApiKey'), '');
-      assert.strictEqual(cfg.get('geminiModel'), 'gemini-2.0-flash');
+      assert.strictEqual(cfg.get('geminiModel'), 'gemini-3.7-flash');
       assert.strictEqual(cfg.get('assetsDirectory'), '3d-assets');
       assert.strictEqual(cfg.get('autoOptimize'), true);
       assert.strictEqual(cfg.get('maxPayloadMB'), 5.0);

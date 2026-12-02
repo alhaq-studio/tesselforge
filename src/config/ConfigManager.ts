@@ -40,7 +40,7 @@ export class ConfigManager implements vscode.Disposable {
 
         return {
             geminiApiKey: wsConfig.get<string>('geminiApiKey', '').trim(),
-            geminiModel: wsConfig.get<string>('geminiModel', 'gemini-2.0-flash').trim(),
+            geminiModel: wsConfig.get<string>('geminiModel', 'gemini-3.7-flash').trim(),
             huggingFaceToken: wsConfig.get<string>('huggingFaceToken', '').trim(),
             huggingFaceEndpoint: wsConfig.get<string>(
                 'huggingFaceEndpoint',

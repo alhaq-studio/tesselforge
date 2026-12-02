@@ -32,6 +32,12 @@ export function registerChatParticipant(
                     case 'generate':
                         await handleChatGenerate(userPrompt, response, context, assetStorage, configManager, token);
                         break;
+                    case 'refine':
+                        await handleChatRefine(userPrompt, response, configManager);
+                        break;
+                    case 'export':
+                        await handleChatExport(userPrompt, response);
+                        break;
                     case 'optimize':
                         await handleChatOptimize(userPrompt, response, assetStorage, configManager, token);
                         break;
@@ -68,7 +74,7 @@ async function handleChatGenerate(
         return;
     }
 
-    response.markdown(`🎨 **SynthoMesh 3D Generation Initiated**\n\nPrompt: _"${prompt}"_\n\nOpening 3D Viewport to render parametric Three.js geometry...`);
+    response.markdown(`$(sparkle) **SynthoMesh 3D Generation Initiated**\n\nPrompt: _"${prompt}"_\n\nOpening 3D Viewport to render parametric Three.js geometry...`);
     
     try {
         const panel = ViewportPanel.render(context.extensionUri, assetStorage, configManager);
@@ -76,10 +82,10 @@ async function handleChatGenerate(
             prompt,
             mode: 'gemini'
         });
-        response.markdown(`\n\n✅ 3D Viewport launched! The model will be automatically optimized with Draco & WebP and saved to \`${configManager.assetsDirectory}/\`.`);
+        response.markdown(`\n\n$(check) 3D Viewport launched! The model will be automatically optimized with Draco & WebP and saved to \`${configManager.assetsDirectory}/\`.`);
     } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
-        response.markdown(`\n\n❌ **Generation Error**: ${errorMsg}`);
+        response.markdown(`\n\n$(error) **Generation Error**: ${errorMsg}`);
     }
 }
 
@@ -90,12 +96,12 @@ async function handleChatOptimize(
     configManager: ConfigManager,
     _token: vscode.CancellationToken
 ): Promise<void> {
-    response.markdown('⚙️ **SynthoMesh Web Optimization**\n\nAnalyzing model geometry, applying Draco compression, and transcoding textures to WebP...');
+    response.markdown('$(zap) **SynthoMesh Web Optimization**\n\nAnalyzing model geometry, applying Draco compression, and transcoding textures to WebP...');
     
     try {
         const assets = await assetStorage.listAssets();
         if (assets.length === 0) {
-            response.markdown('\n\n⚠️ No 3D assets found in the workspace assets directory. Generate or import a `.glb` model first.');
+            response.markdown('\n\n$(warning) No 3D assets found in the workspace assets directory. Generate or import a `.glb` model first.');
             return;
         }
 
@@ -103,7 +109,7 @@ async function handleChatOptimize(
         if (filePath) {
             targetAsset = assets.find(a => a.relativePath.includes(filePath) || a.name.includes(filePath));
             if (!targetAsset) {
-                response.markdown(`\n\n❌ Asset **\`${filePath}\`** not found in workspace.`);
+                response.markdown(`\n\n$(error) Asset **\`${filePath}\`** not found in workspace.`);
                 return;
             }
         } else {
@@ -113,10 +119,10 @@ async function handleChatOptimize(
         response.markdown(`\n\nOptimizing **\`${targetAsset.relativePath}\`** (${(targetAsset.sizeBytes / 1024).toFixed(1)} KB)...`);
         
         await vscode.commands.executeCommand('synthomesh.optimizeModel', targetAsset.fileUri);
-        response.markdown(`\n\n✅ Optimization complete! Target web payload budget: **< ${configManager.maxPayloadMB} MB**.`);
+        response.markdown(`\n\n$(check) Optimization complete! Target web payload budget: **< ${configManager.maxPayloadMB} MB**.`);
     } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
-        response.markdown(`\n\n❌ **Optimization Error**: ${errorMsg}`);
+        response.markdown(`\n\n$(error) **Optimization Error**: ${errorMsg}`);
     }
 }
 
@@ -149,20 +155,95 @@ async function handleChatPreview(
 
         const panel = ViewportPanel.render(context.extensionUri, assetStorage, configManager);
         await panel.loadModelFromUri(targetUri);
-        response.markdown(`👁️ **Previewing 3D Model**: \`${vscode.workspace.asRelativePath(targetUri)}\` in SynthoMesh Viewport.`);
+        response.markdown(`$(eye) **Previewing 3D Model**: \`${vscode.workspace.asRelativePath(targetUri)}\` in SynthoMesh Viewport.`);
     } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
-        response.markdown(`❌ **Preview Error**: ${errorMsg}`);
+        response.markdown(`$(error) **Preview Error**: ${errorMsg}`);
     }
 }
 
+async function handleChatRefine(
+    prompt: string,
+    response: any,
+    configManager: ConfigManager
+): Promise<void> {
+    if (!prompt) {
+        response.markdown('Please specify how you want to refine the 3D model.\n\n*Example*: `@synthomesh /refine Add glowing neon trims`');
+        return;
+    }
+
+    let originalCode = '';
+    const editor = vscode.window.activeTextEditor;
+    if (editor && (editor.document.languageId === 'javascript' || editor.document.languageId === 'typescript')) {
+        originalCode = editor.document.getText();
+    }
+    
+    if (!originalCode) {
+         response.markdown('$(error) **Refinement Error**: Please open the procedural JavaScript file you want to refine in the active editor.');
+         return;
+    }
+    
+    response.markdown(`$(sparkle) **SynthoMesh 3D Refinement**\n\nRefining procedural code with prompt: _"${prompt}"_...`);
+    try {
+        const { refineWithGemini } = await import('../pipeline/GeminiPipeline');
+        const result = await refineWithGemini({
+            originalCode,
+            refinementPrompt: prompt,
+            apiKey: configManager.geminiApiKey,
+            modelName: configManager.geminiModel
+        });
+        
+        if (result.success && result.code) {
+             response.markdown(`\n\n$(check) Refinement generated! Applying to active editor and viewport.`);
+             await editor?.edit(editBuilder => {
+                 const fullRange = new vscode.Range(
+                     editor!.document.positionAt(0),
+                     editor!.document.positionAt(originalCode.length)
+                 );
+                 editBuilder.replace(fullRange, result.code!);
+             });
+             
+             if (ViewportPanel.currentPanel) {
+                 await ViewportPanel.currentPanel.evalProceduralCode(result.code, prompt);
+             }
+        } else {
+             response.markdown(`\n\n$(error) **Refinement Error**: ${result.error}`);
+        }
+    } catch (err: any) {
+        response.markdown(`\n\n$(error) **Refinement Error**: ${err.message}`);
+    }
+}
+
+async function handleChatExport(
+    format: string,
+    response: any
+): Promise<void> {
+    const validFormats = ['glb', 'gltf', 'obj', 'stl', 'ply', 'usdz', 'html', 'js', 'json'];
+    const fmt = format || 'glb';
+    
+    if (!validFormats.includes(fmt)) {
+        response.markdown(`$(error) **Export Error**: Invalid format. Supported formats are: ${validFormats.join(', ')}`);
+        return;
+    }
+    
+    if (!ViewportPanel.currentPanel) {
+        response.markdown('$(error) **Export Error**: No active 3D Viewport found. Open a model to export.');
+        return;
+    }
+    
+    response.markdown(`$(package) **Exporting 3D Scene**\n\nTriggering export to \`${fmt.toUpperCase()}\` format from the active Viewport...`);
+    await ViewportPanel.currentPanel.exportModel(fmt as any);
+}
+
 function handleChatHelp(response: any): void {
-    response.markdown(`### 🌟 SynthoMesh 3D Studio Assistant
+    response.markdown(`### $(star-full) SynthoMesh 3D Studio Assistant
 
 SynthoMesh empowers you to generate, preview, optimize, and inspect lightweight 3D assets directly inside VS Code and Antigravity IDE.
 
 #### Slash Commands
 - **\`/generate <prompt>\`**: Procedurally generate 3D Three.js geometry via Gemini AI or neural mesh synthesis via HuggingFace.
+- **\`/refine <prompt>\`**: Apply targeted delta modifications to the procedural JavaScript in the active editor.
+- **\`/export [format]\`**: Export the active 3D scene (e.g. glb, obj, stl, html).
 - **\`/optimize [path]\`**: Apply Draco geometry compression, prune unused nodes, and transcode textures to WebP (<5MB payload).
 - **\`/preview [path]\`**: Open the 3D Three.js interactive Viewport and inspect polygon, vertex, and texture metrics.
 - **\`/help\`**: Display this command guide and tips.
@@ -170,6 +251,8 @@ SynthoMesh empowers you to generate, preview, optimize, and inspect lightweight 
 #### Antigravity MCP Tools
 Agents can invoke SynthoMesh programmatically via MCP:
 - \`synthomesh_generate_3d\`
+- \`synthomesh_refine_3d\`
+- \`synthomesh_export_3d\`
 - \`synthomesh_optimize_3d\`
 - \`synthomesh_preview_3d\`
 - \`synthomesh_list_assets\`

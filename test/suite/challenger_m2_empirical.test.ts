@@ -615,7 +615,42 @@ describe('Challenger 2 M2 Empirical Verification Suite', () => {
       assert.ok(savedAssets[0].fileName.endsWith('.glb'));
     });
 
-    it('EMP-RPC-07: handles requestGenerate from webview and triggers loading notification', async () => {
+    it('EMP-RPC-07: handles multi-format exports (OBJ, STL, PLY, HTML, JS, JSON) seamlessly', async () => {
+      const extUri = MockUri.file(path.resolve(__dirname, '..', '..'));
+      const configManager = new ConfigManager();
+      const assetStorage = new AssetStorage(configManager);
+      const panel = ViewportPanel.render(extUri, assetStorage);
+
+      const formats = [
+        { format: 'obj', fileName: 'sculpture.obj', textContent: '# OBJ file\nv 0 0 0\nv 1 1 1\nf 1 2 1' },
+        { format: 'stl', fileName: 'gear.stl', dataBase64: Buffer.from('solid gear\nendsolid').toString('base64') },
+        { format: 'ply', fileName: 'cloud.ply', textContent: 'ply\nformat ascii 1.0\nelement vertex 1\nend_header\n0 0 0' },
+        { format: 'html', fileName: 'preview.html', textContent: '<!DOCTYPE html><html><body><canvas></canvas></body></html>' },
+        { format: 'js', fileName: 'model.js', textContent: 'export function createModel(THREE) { return new THREE.Group(); }' },
+        { format: 'json', fileName: 'scene.scene.json', textContent: '{"metadata":{"version":4.5,"type":"Object"}}' }
+      ];
+
+      for (const item of formats) {
+        const msg: any = {
+          type: 'modelExported',
+          format: item.format,
+          fileName: item.fileName,
+          textContent: item.textContent,
+          dataBase64: item.dataBase64
+        };
+        await (panel as any).handleWebviewMessage(msg);
+      }
+
+      const savedAssets = await assetStorage.listAssets();
+      assert.ok(savedAssets.some(a => a.fileName.endsWith('.obj')));
+      assert.ok(savedAssets.some(a => a.fileName.endsWith('.stl')));
+      assert.ok(savedAssets.some(a => a.fileName.endsWith('.ply')));
+      assert.ok(savedAssets.some(a => a.fileName.endsWith('.html')));
+      assert.ok(savedAssets.some(a => a.fileName.endsWith('.js')));
+      assert.ok(savedAssets.some(a => a.fileName.endsWith('.json')));
+    });
+
+    it('EMP-RPC-08: handles requestGenerate from webview and triggers loading notification', async () => {
       const extUri = MockUri.file(path.resolve(__dirname, '..', '..'));
       const panel = ViewportPanel.render(extUri);
       const mockWebview = (panel as any).panel.webview;

@@ -48,6 +48,10 @@ export class McpServer {
         switch (name) {
             case 'synthomesh_generate_3d':
                 return this.handleGenerate3d(args as unknown as McpGenerate3dInput);
+            case 'synthomesh_refine_3d':
+                return this.handleRefine3d(args as unknown as import('./types').McpRefine3dInput);
+            case 'synthomesh_export_3d':
+                return this.handleExport3d(args as unknown as import('./types').McpExport3dInput);
             case 'synthomesh_optimize_3d':
                 return this.handleOptimize3d(args as unknown as McpOptimize3dInput);
             case 'synthomesh_preview_3d':
@@ -143,6 +147,68 @@ export class McpServer {
             reductionPercent,
             dracoApplied,
             underBudget: optimizedBytes <= (this.configManager.maxPayloadMB * 1024 * 1024)
+        };
+    }
+
+    private async handleRefine3d(args: import('./types').McpRefine3dInput): Promise<Record<string, unknown>> {
+        if (!args.prompt || typeof args.prompt !== 'string' || args.prompt.trim().length === 0) {
+            throw new Error('Invalid parameter: "prompt" is required and cannot be empty.');
+        }
+
+        let originalCode = args.originalCode || '';
+        if (!originalCode && args.assetPath) {
+            const assetUri = this.assetStorage.resolveAssetUri(args.assetPath);
+            const rawBytes = await vscode.workspace.fs.readFile(assetUri);
+            originalCode = new TextDecoder().decode(rawBytes);
+        }
+
+        const apiKey = this.configManager.geminiApiKey;
+        const modelName = args.model || this.configManager.geminiModel || 'gemini-3.7-flash';
+
+        const { refineWithGemini } = await import('../pipeline/GeminiPipeline');
+        const result = await refineWithGemini({
+            originalCode,
+            refinementPrompt: args.prompt.trim(),
+            apiKey,
+            modelName
+        });
+
+        if (!result.success || !result.code) {
+            throw new Error(result.error || 'Failed to refine 3D model with Gemini.');
+        }
+
+        if (this.extensionUri && ViewportPanel.currentPanel) {
+            await ViewportPanel.currentPanel.postMessage({
+                type: 'refineCompleted',
+                code: result.code,
+                prompt: args.prompt.trim(),
+                modelName: 'Refined 3D Asset'
+            });
+        }
+
+        return {
+            success: true,
+            status: 'refined',
+            prompt: args.prompt.trim(),
+            model: modelName,
+            refinedCode: result.code
+        };
+    }
+
+    private async handleExport3d(args: import('./types').McpExport3dInput): Promise<Record<string, unknown>> {
+        const validFormats = ['glb', 'gltf', 'obj', 'stl', 'ply', 'usdz', 'html', 'js', 'json'];
+        if (!args.format || !validFormats.includes(args.format)) {
+            throw new Error(`Invalid parameter: "format" must be one of: ${validFormats.join(', ')}`);
+        }
+
+        if (this.extensionUri && ViewportPanel.currentPanel) {
+            await ViewportPanel.currentPanel.exportModel(args.format);
+        }
+
+        return {
+            success: true,
+            format: args.format,
+            status: 'export_triggered'
         };
     }
 

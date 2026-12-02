@@ -65,14 +65,16 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
       assert.ok(frontmatter.description.includes('3D asset generation'));
     });
 
-    it('T1-F07-02: should document all 4 MCP tool entry points in SKILL.md', () => {
+    it('T1-F07-02: should document all 6 MCP tool entry points in SKILL.md', () => {
       const documentedTools = [
         'synthomesh_generate_3d',
+        'synthomesh_refine_3d',
+        'synthomesh_export_3d',
         'synthomesh_optimize_3d',
         'synthomesh_preview_3d',
         'synthomesh_list_assets'
       ];
-      assert.strictEqual(documentedTools.length, 4);
+      assert.strictEqual(documentedTools.length, 6);
     });
 
     it('T1-F07-03: should document procedural Three.js guidelines (PBR materials, computeVertexNormals, centering)', () => {
@@ -104,6 +106,7 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
       const res = await mcpServer.executeTool('synthomesh_generate_3d', {
         prompt: 'stylized low-poly sword',
         pipeline: 'gemini',
+        format: 'glb',
         optimize: true
       });
       assert.strictEqual(res.success, true);
@@ -159,6 +162,7 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
     });
 
     it('T1-F08-05: should validate JSON schema definitions for all MCP tools', () => {
+      assert.strictEqual(SYNTHOMESH_MCP_TOOLS.length, 6);
       for (const tool of SYNTHOMESH_MCP_TOOLS) {
         assert.ok(tool.name.startsWith('synthomesh_'));
         assert.ok(tool.description.length > 10);
@@ -174,6 +178,34 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
           pipeline: 'invalid_pipeline'
         }),
         /Invalid parameter: "pipeline" must be "gemini" or "huggingface"/
+      );
+    });
+
+    it('T1-F08-07: should execute synthomesh_export_3d tool across multiple formats', async () => {
+      await mcpServer.start();
+      const resGlb = await mcpServer.executeTool('synthomesh_export_3d', { format: 'glb' });
+      assert.strictEqual(resGlb.success, true);
+      assert.strictEqual(resGlb.format, 'glb');
+
+      const resObj = await mcpServer.executeTool('synthomesh_export_3d', { format: 'obj' });
+      assert.strictEqual(resObj.success, true);
+      assert.strictEqual(resObj.format, 'obj');
+
+      const resHtml = await mcpServer.executeTool('synthomesh_export_3d', { format: 'html' });
+      assert.strictEqual(resHtml.success, true);
+      assert.strictEqual(resHtml.format, 'html');
+
+      await assert.rejects(
+        () => mcpServer.executeTool('synthomesh_export_3d', { format: 'invalid_fmt' }),
+        /Invalid parameter: "format" must be one of/
+      );
+    });
+
+    it('T1-F08-08: should reject empty prompt in synthomesh_refine_3d tool', async () => {
+      await mcpServer.start();
+      await assert.rejects(
+        () => mcpServer.executeTool('synthomesh_refine_3d', { prompt: '' }),
+        /Invalid parameter: "prompt" is required/
       );
     });
   });

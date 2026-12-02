@@ -152,6 +152,26 @@ export const THREE_MOCK = {
       this.setAttribute('position', new MockBufferAttribute(pos, 3));
       this.setIndex(new MockBufferAttribute(idx, 1));
     }
+  },
+  ConeGeometry: class extends MockBufferGeometry {
+    constructor(r = 1, h = 1, seg = 16) {
+      super();
+      const vertCount = seg + 2;
+      const pos = new Float32Array(vertCount * 3);
+      const idx = new Uint16Array(seg * 3);
+      this.setAttribute('position', new MockBufferAttribute(pos, 3));
+      this.setIndex(new MockBufferAttribute(idx, 1));
+    }
+  },
+  TorusGeometry: class extends MockBufferGeometry {
+    constructor(r = 1, tube = 0.4, radSeg = 8, tubSeg = 16) {
+      super();
+      const vertCount = (radSeg + 1) * (tubSeg + 1);
+      const pos = new Float32Array(vertCount * 3);
+      const idx = new Uint16Array(radSeg * tubSeg * 6);
+      this.setAttribute('position', new MockBufferAttribute(pos, 3));
+      this.setIndex(new MockBufferAttribute(idx, 1));
+    }
   }
 };
 

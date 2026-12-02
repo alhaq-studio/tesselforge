@@ -1,5 +1,5 @@
 import { NodeIO } from '@gltf-transform/core';
-import { KHRDracoMeshCompression } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { draco, prune, dedup, textureCompress } from '@gltf-transform/functions';
 import { OptimizationOptions, OptimizationResult } from './types';
 import { Logger } from '../core/Logger';
@@ -19,9 +19,25 @@ export async function optimizeGlb(
     const originalSizeBytes = glbBuffer.byteLength;
 
     try {
-        // Initialize IO with Draco extension support
-        const io = new NodeIO()
-            .registerExtensions([KHRDracoMeshCompression]);
+        // Initialize IO with all glTF extensions support
+        const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+
+        // Register draco3d encoder & decoder
+        try {
+            // @ts-ignore
+            const draco3d = await import('draco3d');
+            const createEncoder = draco3d.createEncoderModule || (draco3d as any).default?.createEncoderModule;
+            const createDecoder = draco3d.createDecoderModule || (draco3d as any).default?.createDecoderModule;
+            if (createEncoder && createDecoder) {
+                const [encoder, decoder] = await Promise.all([createEncoder(), createDecoder()]);
+                io.registerDependencies({
+                    'draco3d.encoder': encoder,
+                    'draco3d.decoder': decoder
+                });
+            }
+        } catch (dracoLoadErr) {
+            Logger.warn(`OptimizationEngine: Failed to load draco3d modules: ${dracoLoadErr}`);
+        }
 
         // Read GLB binary into a gltf-transform Document
         const document = await io.readBinary(glbBuffer);

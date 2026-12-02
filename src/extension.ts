@@ -54,7 +54,58 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         Logger.warn(`SynthoMesh MCP Server initialization notice: ${errorMsg}`);
     }
 
+    // 7. Register Live Document Sync for real-time hot-reloading as files are edited
+    registerLiveDocumentSync(context);
+
     Logger.info('SynthoMesh 3D Studio activated successfully.');
+}
+
+/**
+ * Automatically syncs active editor code changes to the 3D Viewport in real-time
+ */
+function registerLiveDocumentSync(context: vscode.ExtensionContext): void {
+    let debounceTimer: NodeJS.Timeout | null = null;
+
+    const syncDocument = (document: vscode.TextDocument) => {
+        const panel = ViewportPanel.currentPanel;
+        if (!panel) return;
+
+        const fileName = document.fileName.toLowerCase();
+        const isSupportedExt = fileName.endsWith('.js') || fileName.endsWith('.ts') || fileName.endsWith('.html');
+        if (!isSupportedExt) return;
+
+        const text = document.getText();
+        if (text.includes('THREE') || text.includes('createModel') || text.includes('createMesh') || text.includes('createScene') || text.includes('BufferGeometry')) {
+            const baseName = document.fileName.split(/[/\\]/).pop() || 'live_edit.js';
+            panel.postMessage({
+                type: 'evalProceduralCode',
+                code: text,
+                prompt: baseName
+            });
+            Logger.debug(`[Live Sync] Dispatched live procedural update from: ${baseName}`);
+        }
+    };
+
+    // Live sync as user types in VS Code editor (debounced 350ms)
+    if (typeof vscode.workspace.onDidChangeTextDocument === 'function') {
+        context.subscriptions.push(
+            vscode.workspace.onDidChangeTextDocument((e) => {
+                if (debounceTimer) clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    syncDocument(e.document);
+                }, 350);
+            })
+        );
+    }
+
+    // Immediate sync on document save
+    if (typeof vscode.workspace.onDidSaveTextDocument === 'function') {
+        context.subscriptions.push(
+            vscode.workspace.onDidSaveTextDocument((document) => {
+                syncDocument(document);
+            })
+        );
+    }
 }
 
 export function deactivate(): void {

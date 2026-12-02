@@ -32,7 +32,7 @@ Generate a 3D asset from a text description and save it into the workspace.
 - **Parameters**:
   - `prompt` (string, required): Detailed visual description of the 3D model.
   - `pipeline` (string, optional, default `"gemini"`): `"gemini"` (procedural code) or `"huggingface"` (neural mesh).
-  - `model` (string, optional): Model ID (e.g. `"gemini-2.0-flash"`, `"TencentARC/Hunyuan3D-1"`).
+  - `model` (string, optional): Model ID (e.g. `"gemini-3.7-flash"`, `"TencentARC/Hunyuan3D-1"`).
   - `filename` (string, optional): Target output filename (e.g. `"wooden_chest.glb"`).
   - `optimize` (boolean, optional, default `true`): Apply Draco & WebP optimization.
 
