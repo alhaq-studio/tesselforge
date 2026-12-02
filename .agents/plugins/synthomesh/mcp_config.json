@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "synthomesh": {
+      "command": "node",
+      "args": ["${workspaceFolder}/dist/mcp/McpStdioServer.js"],
+      "env": {
+        "SYNTHOMESH_WORKSPACE": "${workspaceFolder}"
+      }
+    }
+  }
+}

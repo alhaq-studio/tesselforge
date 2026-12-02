@@ -1,0 +1,76 @@
+---
+name: synthomesh-3d
+description: >-
+  Interactive 3D asset generation, viewport inspection, and Draco/WebP web optimization studio.
+  Enables procedural Three.js geometry synthesis via Google Gemini, neural mesh synthesis via HuggingFace,
+  and automated gltf-transform optimization (<5MB delivery payload).
+---
+
+# SynthoMesh 3D Asset Studio Skill
+
+SynthoMesh is the official 3D asset creation and optimization toolkit for VS Code and Antigravity IDE.
+It equips agents to generate, preview, optimize, and inspect WebGL/PBR-ready 3D models (`.glb` / `.gltf`).
+
+--------------------------------------------------------------------------------
+
+## Capabilities & Architecture
+
+SynthoMesh operates across 4 core subsystems:
+1. **Interactive Viewport (`synthomesh.openViewport`)**: Three.js WebGL canvas with OrbitControls, PBR/HDRI lighting, wireframe mode, and live polygon/texture inspector.
+2. **Mode A — Procedural Three.js (Gemini)**: High-speed parametric mesh generation returning executable Three.js geometry exported to clean GLTF.
+3. **Mode B — Neural Mesh Synthesis (HuggingFace)**: Text-to-3D or Image-to-3D inference (Hunyuan3D, TripoSR, Shap-E) streaming full `.glb` binaries.
+4. **Optimization Engine (`@gltf-transform`)**: Automatic Draco geometry compression, WebP texture conversion, and strict `<5MB` payload enforcement.
+
+--------------------------------------------------------------------------------
+
+## Agent MCP Tools
+
+When interacting with SynthoMesh programmatically, invoke these MCP tool endpoints:
+
+### 1. `synthomesh_generate_3d`
+Generate a 3D asset from a text description and save it into the workspace.
+- **Parameters**:
+  - `prompt` (string, required): Detailed visual description of the 3D model.
+  - `pipeline` (string, optional, default `"gemini"`): `"gemini"` (procedural code) or `"huggingface"` (neural mesh).
+  - `model` (string, optional): Model ID (e.g. `"gemini-2.0-flash"`, `"TencentARC/Hunyuan3D-1"`).
+  - `filename` (string, optional): Target output filename (e.g. `"wooden_chest.glb"`).
+  - `optimize` (boolean, optional, default `true`): Apply Draco & WebP optimization.
+
+### 2. `synthomesh_optimize_3d`
+Compress and optimize an existing `.glb` or `.gltf` asset in the workspace.
+- **Parameters**:
+  - `inputPath` (string, required): Relative or absolute path to the `.glb`/`.gltf` file.
+  - `outputPath` (string, optional): Target output path (defaults to in-place replacement or `_optimized.glb`).
+  - `draco` (boolean, optional, default `true`): Enable Draco vertex compression.
+  - `textureFormat` (string, optional, default `"webp"`): Target texture format (`"webp"`, `"png"`, `"jpeg"`).
+  - `maxTextureSize` (number, optional, default `1024`): Maximum texture resolution.
+
+### 3. `synthomesh_preview_3d`
+Open or reveal the 3D Viewport and load the specified model.
+- **Parameters**:
+  - `filePath` (string, required): Path to the 3D asset to render in the viewport.
+
+### 4. `synthomesh_list_assets`
+List all 3D assets in the configured workspace assets directory.
+- **Parameters**:
+  - `directory` (string, optional): Subdirectory to scan (defaults to configured `3d-assets`).
+
+--------------------------------------------------------------------------------
+
+## Procedural Three.js Generation Guidelines (Gemini Mode A)
+
+When prompting or generating procedural code via Gemini:
+- Construct valid Three.js scene graphs using standard geometries (`BoxGeometry`, `CylinderGeometry`, `SphereGeometry`, `ExtrudeGeometry`) or custom `BufferGeometry`.
+- Apply PBR materials (`MeshStandardMaterial`, `MeshPhysicalMaterial`) with roughness (0.2–0.8), metalness (0.0–1.0), and semantic vertex or material colors.
+- Group sub-components under a root `THREE.Group()`.
+- Center the object bounding box at `(0, 0, 0)` with the base resting on the ground plane `y = 0`.
+- Ensure all meshes have computed vertex normals (`geometry.computeVertexNormals()`).
+
+--------------------------------------------------------------------------------
+
+## Web Optimization Standards
+
+All generated assets are filtered through the `@gltf-transform` pipeline:
+- **Draco Compression**: Compresses `POSITION`, `NORMAL`, `TEXCOORD_0`, and index buffers.
+- **Texture Transcoding**: Resizes textures > 1024x1024 and transcodes PNG/JPEG into WebP for optimal browser transfer.
+- **Payload Budget**: Target `< 5 MB` total file size for high-performance web and mobile delivery.

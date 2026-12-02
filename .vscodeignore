@@ -1,0 +1,14 @@
+.vscode/**
+.vscode-test/**
+src/**
+test/**
+scripts/**
+.agents/**
+.git/**
+.gitignore
+tsconfig.json
+**/*.map
+**/*.ts
+node_modules/@types/**
+node_modules/typescript/**
+node_modules/eslint/**

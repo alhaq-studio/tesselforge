@@ -1,0 +1,223 @@
+{
+  "name": "synthomesh",
+  "displayName": "SynthoMesh 3D Studio",
+  "description": "Interactive 3D viewport, Gemini procedural synthesis, HuggingFace mesh inference, and Draco/WebP web optimization studio for VS Code & Antigravity IDE.",
+  "version": "0.1.0",
+  "publisher": "synthomesh",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization",
+    "Machine Learning"
+  ],
+  "keywords": [
+    "3d",
+    "gltf",
+    "glb",
+    "threejs",
+    "gemini",
+    "huggingface",
+    "draco",
+    "optimization",
+    "antigravity",
+    "mcp"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onCommand:synthomesh.openViewport",
+    "onCommand:synthomesh.generateModel",
+    "onCommand:synthomesh.optimizeModel",
+    "onCommand:synthomesh.previewAsset",
+    "onCommand:synthomesh.openSettings"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "synthomesh.openViewport",
+        "title": "SynthoMesh: Open 3D Viewport",
+        "icon": "$(symbol-misc)",
+        "category": "SynthoMesh"
+      },
+      {
+        "command": "synthomesh.generateModel",
+        "title": "SynthoMesh: Generate 3D Model...",
+        "icon": "$(sparkle)",
+        "category": "SynthoMesh"
+      },
+      {
+        "command": "synthomesh.optimizeModel",
+        "title": "SynthoMesh: Optimize 3D Model (Draco & WebP)",
+        "icon": "$(zap)",
+        "category": "SynthoMesh"
+      },
+      {
+        "command": "synthomesh.previewAsset",
+        "title": "SynthoMesh: Preview in 3D Viewport",
+        "icon": "$(eye)",
+        "category": "SynthoMesh"
+      },
+      {
+        "command": "synthomesh.openSettings",
+        "title": "SynthoMesh: Open Settings",
+        "icon": "$(gear)",
+        "category": "SynthoMesh"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "synthomesh.openViewport"
+        },
+        {
+          "command": "synthomesh.generateModel"
+        },
+        {
+          "command": "synthomesh.optimizeModel"
+        },
+        {
+          "command": "synthomesh.openSettings"
+        },
+        {
+          "command": "synthomesh.previewAsset",
+          "when": "false"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "synthomesh.previewAsset",
+          "when": "resourceExtname =~ /\\.(glb|gltf)$/i",
+          "group": "navigation@1"
+        },
+        {
+          "command": "synthomesh.optimizeModel",
+          "when": "resourceExtname =~ /\\.(glb|gltf)$/i",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "synthomesh.openViewport",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "type": "object",
+      "title": "SynthoMesh 3D Studio",
+      "properties": {
+        "synthomesh.geminiApiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Google Gemini API key for procedural Three.js 3D geometry synthesis."
+        },
+        "synthomesh.geminiModel": {
+          "type": "string",
+          "default": "gemini-2.0-flash",
+          "description": "Google Gemini model ID for procedural 3D generation.",
+          "enum": [
+            "gemini-2.5-flash",
+            "gemini-2.5-pro",
+            "gemini-2.0-flash",
+            "gemini-1.5-pro",
+            "gemini-1.5-flash"
+          ]
+        },
+        "synthomesh.huggingFaceToken": {
+          "type": "string",
+          "default": "",
+          "description": "HuggingFace user access token for neural 3D model inference."
+        },
+        "synthomesh.huggingFaceEndpoint": {
+          "type": "string",
+          "default": "https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1",
+          "description": "HuggingFace inference API endpoint or model repository for 3D synthesis."
+        },
+        "synthomesh.assetsDirectory": {
+          "type": "string",
+          "default": "3d-assets",
+          "description": "Workspace directory where generated and optimized 3D assets are saved."
+        },
+        "synthomesh.autoOptimize": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically run Draco compression and texture optimization on generated models."
+        },
+        "synthomesh.dracoCompression": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Draco vertex compression on position, normal, UV, and index buffers."
+        },
+        "synthomesh.textureFormat": {
+          "type": "string",
+          "default": "webp",
+          "enum": [
+            "webp",
+            "png",
+            "jpeg"
+          ],
+          "description": "Target image format for texture optimization and transcoding."
+        },
+        "synthomesh.maxPayloadMB": {
+          "type": "number",
+          "default": 5.0,
+          "description": "Maximum target delivery payload size limit in megabytes."
+        }
+      }
+    },
+    "chatParticipants": [
+      {
+        "id": "synthomesh",
+        "name": "synthomesh",
+        "description": "SynthoMesh 3D Asset Creation & Optimization Assistant",
+        "isSticky": true,
+        "commands": [
+          {
+            "name": "generate",
+            "description": "Generate a 3D model using Gemini procedural code or HuggingFace synthesis"
+          },
+          {
+            "name": "optimize",
+            "description": "Optimize an existing .glb/.gltf model with Draco and WebP compression"
+          },
+          {
+            "name": "preview",
+            "description": "Open the 3D Viewport to inspect a model"
+          },
+          {
+            "name": "help",
+            "description": "Show SynthoMesh commands, prompt tips, and MCP tools"
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./ && node scripts/build-webview.js",
+    "watch": "tsc -watch -p ./",
+    "build:webview": "node scripts/build-webview.js",
+    "lint": "eslint src --ext ts",
+    "package": "vsce package",
+    "test": "node --experimental-strip-types test/runTest.ts"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.0",
+    "@gltf-transform/core": "^4.1.1",
+    "@gltf-transform/extensions": "^4.1.1",
+    "@gltf-transform/functions": "^4.1.1",
+    "draco3d": "^1.5.7",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/three": "^0.170.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^7.0.0",
+    "@typescript-eslint/parser": "^7.0.0",
+    "@vscode/vsce": "^2.24.0",
+    "eslint": "^8.56.0",
+    "typescript": "^5.3.3"
+  }
+}

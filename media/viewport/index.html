@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="{{CSP_POLICY}}">
+    <title>SynthoMesh 3D Viewport</title>
+    <link rel="stylesheet" href="{{CSS_URI}}">
+</head>
+<body>
+    <div id="viewport-root" class="viewport-container">
+        <!-- 3D Canvas -->
+        <canvas id="viewport-canvas"></canvas>
+
+        <!-- Top Header & Action Toolbar -->
+        <header id="viewport-toolbar" class="glass-panel toolbar">
+            <div class="brand-group">
+                <div class="brand-logo">🔷</div>
+                <div class="brand-text">
+                    <span class="brand-name">SynthoMesh</span>
+                    <span class="brand-badge">3D Studio</span>
+                </div>
+            </div>
+
+            <div class="toolbar-divider"></div>
+
+            <div class="tool-actions">
+                <button id="btn-wireframe" class="btn btn-icon" title="Toggle Wireframe Mode (W)">
+                    <span class="icon">🕸️</span>
+                    <span class="btn-label">Wireframe</span>
+                </button>
+                <button id="btn-reset-camera" class="btn btn-icon" title="Reset Camera View (R)">
+                    <span class="icon">🎯</span>
+                    <span class="btn-label">Fit / Reset</span>
+                </button>
+                <button id="btn-grid" class="btn btn-icon active" title="Toggle Ground Grid (G)">
+                    <span class="icon">📐</span>
+                    <span class="btn-label">Grid</span>
+                </button>
+                <button id="btn-axes" class="btn btn-icon active" title="Toggle XYZ Coordinate Axes">
+                    <span class="icon">🧭</span>
+                    <span class="btn-label">Axes</span>
+                </button>
+                <button id="btn-auto-rotate" class="btn btn-icon" title="Toggle Turntable Rotation">
+                    <span class="icon">🔄</span>
+                    <span class="btn-label">Turntable</span>
+                </button>
+                <button id="btn-export" class="btn btn-icon" title="Export Scene to GLB / GLTF">
+                    <span class="icon">💾</span>
+                    <span class="btn-label">Export GLB</span>
+                </button>
+            </div>
+
+            <div class="toolbar-spacer"></div>
+
+            <div class="action-group">
+                <button id="btn-open-generate" class="btn btn-primary" title="Open AI 3D Generation Dialog">
+                    <span class="icon">✨</span>
+                    <span>AI Generate...</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Live Model Inspector HUD Card -->
+        <aside id="inspector-hud" class="glass-panel inspector-card">
+            <div class="inspector-header">
+                <div class="inspector-title">
+                    <span class="icon">📊</span>
+                    <span>Live Mesh Inspector</span>
+                </div>
+                <button id="btn-toggle-hud" class="btn-minimize" title="Collapse / Expand HUD">_</button>
+            </div>
+
+            <div id="inspector-content" class="inspector-body">
+                <div class="metric-row">
+                    <span class="metric-label">Model Name:</span>
+                    <span id="metric-model-name" class="metric-value truncate" title="Default PBR Showcase">Showcase</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Triangles:</span>
+                    <span id="metric-triangles" class="metric-value font-mono">0</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Vertices:</span>
+                    <span id="metric-vertices" class="metric-value font-mono">0</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Meshes / Parts:</span>
+                    <span id="metric-meshes" class="metric-value font-mono">0</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Materials:</span>
+                    <span id="metric-materials" class="metric-value font-mono">0</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Textures:</span>
+                    <span id="metric-textures" class="metric-value font-mono">0</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Dimensions:</span>
+                    <span id="metric-dimensions" class="metric-value font-mono">0.00 × 0.00 × 0.00 m</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">Draw Calls:</span>
+                    <span id="metric-drawcalls" class="metric-value font-mono">0</span>
+                </div>
+                <div class="metric-divider"></div>
+                <div class="metric-row metric-highlight">
+                    <span class="metric-label">Est. File Size:</span>
+                    <span id="metric-filesize" class="metric-badge">0 KB</span>
+                </div>
+                <div class="metric-row">
+                    <span class="metric-label">GPU Memory:</span>
+                    <span id="metric-memory" class="metric-value font-mono text-muted">0 KB</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Generation Modal Overlay -->
+        <div id="generate-modal" class="modal-backdrop hidden">
+            <div class="glass-panel modal-card">
+                <div class="modal-header">
+                    <div class="modal-title">
+                        <span class="icon">✨</span>
+                        <span>Generate 3D Asset</span>
+                    </div>
+                    <button id="btn-close-modal" class="btn-close" title="Close Dialog">✕</button>
+                </div>
+
+                <!-- Tabs -->
+                <div class="modal-tabs">
+                    <button id="tab-mode-a" class="tab-btn active" data-tab="mode-a">
+                        <span class="tab-badge">Mode A</span>
+                        <span>Gemini Procedural</span>
+                    </button>
+                    <button id="tab-mode-b" class="tab-btn" data-tab="mode-b">
+                        <span class="tab-badge">Mode B</span>
+                        <span>HuggingFace Mesh</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <!-- Mode A Content -->
+                    <div id="panel-mode-a" class="tab-panel active">
+                        <p class="tab-description">
+                            Synthesizes parametric Three.js geometry and PBR materials directly from prompt specifications.
+                        </p>
+                        <div class="form-group">
+                            <label for="prompt-mode-a">Text Prompt:</label>
+                            <textarea id="prompt-mode-a" rows="4" placeholder="e.g. A low-poly medieval wooden cart with iron wheel rims and cargo crates" class="input-textarea"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button id="btn-generate-a" class="btn btn-primary">
+                                <span>Generate Procedural Model</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Mode B Content -->
+                    <div id="panel-mode-b" class="tab-panel hidden">
+                        <p class="tab-description">
+                            Queries neural 3D synthesis models hosted on HuggingFace and loads binary .glb meshes.
+                        </p>
+                        <div class="form-group">
+                            <label for="select-endpoint-b">Inference Endpoint / Model:</label>
+                            <select id="select-endpoint-b" class="input-select">
+                                <option value="https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1">Hunyuan3D-1 (TencentARC)</option>
+                                <option value="https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-2">Hunyuan3D-2 (High Quality)</option>
+                                <option value="https://api-inference.huggingface.co/models/stabilityai/TripoSR">TripoSR (StabilityAI Fast Mesh)</option>
+                                <option value="https://api-inference.huggingface.co/models/openai/shap-e">Shap-E (OpenAI Neural Radiance)</option>
+                                <option value="https://api-inference.huggingface.co/models/openai/point-e">Point-E (OpenAI Point Cloud)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="prompt-mode-b">Text Prompt:</label>
+                            <textarea id="prompt-mode-b" rows="3" placeholder="e.g. A realistic sci-fi robotic drone with glowing thrusters" class="input-textarea"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button id="btn-generate-b" class="btn btn-primary">
+                                <span>Synthesize Neural Model</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loading-overlay" class="loading-overlay hidden">
+            <div class="loading-card glass-panel">
+                <div class="spinner"></div>
+                <div id="loading-message" class="loading-text">Generating 3D asset...</div>
+            </div>
+        </div>
+
+        <!-- Notification / Error Banner -->
+        <div id="notification-banner" class="notification-banner hidden">
+            <span id="notification-icon" class="notification-icon">⚠️</span>
+            <div id="notification-text" class="notification-text"></div>
+            <button id="btn-dismiss-notification" class="btn-dismiss">✕</button>
+        </div>
+    </div>
+
+    <script nonce="{{NONCE}}" src="{{JS_URI}}"></script>
+</body>
+</html>

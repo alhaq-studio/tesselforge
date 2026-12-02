@@ -1,0 +1,42 @@
+export interface McpToolProperty {
+    type: string;
+    description: string;
+    enum?: string[];
+    default?: unknown;
+}
+
+export interface McpToolInputSchema {
+    type: 'object';
+    properties: Record<string, McpToolProperty>;
+    required?: string[];
+}
+
+export interface McpToolDefinition {
+    name: string;
+    description: string;
+    inputSchema: McpToolInputSchema;
+}
+
+export interface McpGenerate3dInput {
+    prompt: string;
+    pipeline?: 'gemini' | 'huggingface';
+    model?: string;
+    filename?: string;
+    optimize?: boolean;
+}
+
+export interface McpOptimize3dInput {
+    inputPath: string;
+    outputPath?: string;
+    draco?: boolean;
+    textureFormat?: 'webp' | 'png' | 'jpeg';
+    maxTextureSize?: number;
+}
+
+export interface McpPreview3dInput {
+    filePath: string;
+}
+
+export interface McpListAssetsInput {
+    directory?: string;
+}
