@@ -3,7 +3,7 @@ import { AssetStorage } from '../storage/AssetStorage';
 import { ConfigManager } from '../config/ConfigManager';
 import { ViewportPanel } from '../panels/ViewportPanel';
 import { Logger } from '../core/Logger';
-import { SYNTHOMESH_MCP_TOOLS } from './tools';
+import { TESSELFORGE_MCP_TOOLS } from './tools';
 import {
     McpToolDefinition,
     McpGenerate3dInput,
@@ -24,42 +24,42 @@ export class McpServer {
     public async start(): Promise<void> {
         this.isRunning = true;
         Logger.info(
-            'SynthoMesh MCP Server started. Available tools: ' +
-            SYNTHOMESH_MCP_TOOLS.map(t => t.name).join(', ')
+            'TesselForge MCP Server started. Available tools: ' +
+            TESSELFORGE_MCP_TOOLS.map(t => t.name).join(', ')
         );
     }
 
     public stop(): void {
         this.isRunning = false;
-        Logger.info('SynthoMesh MCP Server stopped.');
+        Logger.info('TesselForge MCP Server stopped.');
     }
 
     public getTools(): McpToolDefinition[] {
-        return SYNTHOMESH_MCP_TOOLS;
+        return TESSELFORGE_MCP_TOOLS;
     }
 
     public async executeTool(name: string, args: Record<string, unknown>): Promise<unknown> {
         if (!this.isRunning) {
-            throw new Error('SynthoMesh MCP Server is not running.');
+            throw new Error('TesselForge MCP Server is not running.');
         }
 
         Logger.info(`MCP executing tool: ${name}`, args);
 
         switch (name) {
-            case 'synthomesh_generate_3d':
+            case 'tesselforge_generate_3d':
                 return this.handleGenerate3d(args as unknown as McpGenerate3dInput);
-            case 'synthomesh_refine_3d':
+            case 'tesselforge_refine_3d':
                 return this.handleRefine3d(args as unknown as import('./types').McpRefine3dInput);
-            case 'synthomesh_export_3d':
+            case 'tesselforge_export_3d':
                 return this.handleExport3d(args as unknown as import('./types').McpExport3dInput);
-            case 'synthomesh_optimize_3d':
+            case 'tesselforge_optimize_3d':
                 return this.handleOptimize3d(args as unknown as McpOptimize3dInput);
-            case 'synthomesh_preview_3d':
+            case 'tesselforge_preview_3d':
                 return this.handlePreview3d(args as unknown as McpPreview3dInput);
-            case 'synthomesh_list_assets':
+            case 'tesselforge_list_assets':
                 return this.handleListAssets(args as unknown as McpListAssetsInput);
             default:
-                throw new Error(`Unknown SynthoMesh MCP Tool: "${name}"`);
+                throw new Error(`Unknown TesselForge MCP Tool: "${name}"`);
         }
     }
 
@@ -75,7 +75,7 @@ export class McpServer {
         }
         const filename = args.filename || await this.assetStorage.generateUniqueFilename(prompt, 'glb');
 
-        Logger.info(`MCP [synthomesh_generate_3d]: Pipeline=${pipeline}, Prompt="${prompt}"`);
+        Logger.info(`MCP [tesselforge_generate_3d]: Pipeline=${pipeline}, Prompt="${prompt}"`);
 
         // If extensionUri is available, reveal the viewport for the agent
         if (this.extensionUri) {

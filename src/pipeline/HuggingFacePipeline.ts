@@ -52,7 +52,7 @@ export async function generateWithHuggingFace(
         return {
             success: false,
             mode: 'huggingface',
-            error: 'HuggingFace access token is not configured. Set "synthomesh.huggingFaceToken" in VS Code settings.'
+            error: 'HuggingFace access token is not configured. Set "tesselforge.huggingFaceToken" in VS Code settings.'
         };
     }
 

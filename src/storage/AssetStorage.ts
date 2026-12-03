@@ -84,7 +84,7 @@ export class AssetStorage {
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '_')
             .replace(/^_+|_+$/g, '')
-            .substring(0, 40) || 'synthomesh_model';
+            .substring(0, 40) || 'tesselforge_model';
 
         const dirUri = await this.getAssetsDirectoryUri();
         let candidateName = `${sanitizedSlug}.${ext}`;

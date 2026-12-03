@@ -44,8 +44,8 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
   describe('F10: ViewportPanel Webview Manager', () => {
     it('T1-F10-01: should create webview panel in ViewColumn.Beside with scripts enabled', () => {
       const panel = vscode.window.createWebviewPanel(
-        'synthomesh.viewport',
-        'SynthoMesh 3D Viewport',
+        'tesselforge.viewport',
+        'TesselForge 3D Viewport',
         ViewColumn.Beside,
         {
           enableScripts: true,
@@ -53,7 +53,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
           localResourceRoots: [MockUri.file('/mock/extension/dist')]
         }
       );
-      assert.strictEqual(panel.viewType, 'synthomesh.viewport');
+      assert.strictEqual(panel.viewType, 'tesselforge.viewport');
       assert.strictEqual(panel.viewColumn, ViewColumn.Beside);
       assert.strictEqual(panel.options.enableScripts, true);
       assert.strictEqual(panel.options.retainContextWhenHidden, true);
@@ -75,8 +75,8 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
           return currentPanel;
         }
         currentPanel = vscode.window.createWebviewPanel(
-          'synthomesh.viewport',
-          'SynthoMesh 3D Viewport',
+          'tesselforge.viewport',
+          'TesselForge 3D Viewport',
           ViewColumn.Beside,
           { enableScripts: true }
         );
@@ -91,8 +91,8 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
 
     it('T1-F10-04: should clear singleton reference when panel is disposed by user', () => {
       let currentPanel: any = vscode.window.createWebviewPanel(
-        'synthomesh.viewport',
-        'SynthoMesh 3D Viewport',
+        'tesselforge.viewport',
+        'TesselForge 3D Viewport',
         ViewColumn.Beside,
         {}
       );
@@ -104,7 +104,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
     });
 
     it('T1-F10-05: should convert local asset URIs to webview-safe URIs via asWebviewUri', () => {
-      const panel = vscode.window.createWebviewPanel('synthomesh.viewport', 'Title', ViewColumn.One, {});
+      const panel = vscode.window.createWebviewPanel('tesselforge.viewport', 'Title', ViewColumn.One, {});
       const localScript = MockUri.file('/mock/extension/media/viewport.js');
       const webviewUri = panel.webview.asWebviewUri(localScript);
       assert.strictEqual(webviewUri.scheme, 'vscode-webview-resource');
@@ -344,7 +344,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
   // Feature 16: Host-Webview RPC Bridge
   describe('F16: Host-Webview RPC Bridge', () => {
     it('T1-F16-01: should post loadModel message to webview with glbBase64 data', async () => {
-      const panel = vscode.window.createWebviewPanel('synthomesh.viewport', 'Title', ViewColumn.One, {});
+      const panel = vscode.window.createWebviewPanel('tesselforge.viewport', 'Title', ViewColumn.One, {});
       const fakeGlb = createSyntheticGlb();
       const base64 = Buffer.from(fakeGlb).toString('base64');
 
@@ -361,7 +361,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
     });
 
     it('T1-F16-02: should post evalProceduralCode message for Mode A hot-reload', async () => {
-      const panel = vscode.window.createWebviewPanel('synthomesh.viewport', 'Title', ViewColumn.One, {});
+      const panel = vscode.window.createWebviewPanel('tesselforge.viewport', 'Title', ViewColumn.One, {});
       const code = 'function createModel(THREE) { return new THREE.Group(); }';
 
       await panel.webview.postMessage({
@@ -375,7 +375,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
     });
 
     it('T1-F16-03: should receive modelMetricsUpdated message from webview', (t, done) => {
-      const panel = vscode.window.createWebviewPanel('synthomesh.viewport', 'Title', ViewColumn.One, {});
+      const panel = vscode.window.createWebviewPanel('tesselforge.viewport', 'Title', ViewColumn.One, {});
       panel.webview.onDidReceiveMessage((msg) => {
         if (msg.type === 'modelMetricsUpdated') {
           assert.strictEqual(msg.metrics.triangles, 240);
@@ -399,7 +399,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
     });
 
     it('T1-F16-04: should receive requestGenerate message from webview toolbar UI', (t, done) => {
-      const panel = vscode.window.createWebviewPanel('synthomesh.viewport', 'Title', ViewColumn.One, {});
+      const panel = vscode.window.createWebviewPanel('tesselforge.viewport', 'Title', ViewColumn.One, {});
       panel.webview.onDidReceiveMessage((msg) => {
         if (msg.type === 'requestGenerate') {
           assert.strictEqual(msg.mode, 'gemini');
@@ -416,7 +416,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
     });
 
     it('T1-F16-05: should receive and log webview diagnostic log messages', (t, done) => {
-      const panel = vscode.window.createWebviewPanel('synthomesh.viewport', 'Title', ViewColumn.One, {});
+      const panel = vscode.window.createWebviewPanel('tesselforge.viewport', 'Title', ViewColumn.One, {});
       panel.webview.onDidReceiveMessage((msg) => {
         if (msg.type === 'log') {
           assert.strictEqual(msg.level, 'info');
@@ -501,7 +501,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
     });
 
     it('T2-B24: should gracefully handle webview messages with missing payload fields', () => {
-      const panel = vscode.window.createWebviewPanel('synthomesh.viewport', 'Title', ViewColumn.One, {});
+      const panel = vscode.window.createWebviewPanel('tesselforge.viewport', 'Title', ViewColumn.One, {});
       let handled = false;
       panel.webview.onDidReceiveMessage((msg) => {
         if (!msg.type) {
@@ -546,7 +546,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
       assert.strictEqual(ViewportPanel.currentPanel, panel);
 
       const html = panel.panel.webview.html;
-      assert.ok(html.includes('SynthoMesh 3D Viewport'));
+      assert.ok(html.includes('TesselForge 3D Viewport'));
       assert.ok(html.includes('viewport-canvas'));
       assert.ok(html.includes('Content-Security-Policy'));
       assert.ok(html.includes('nonce-'));
@@ -1759,7 +1759,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
     it('VP-51: should verify Help & User Guide Center modal structure and FAQ search filtering', () => {
       const faqList = [
         { question: 'How do I select, inspect, and transform individual sub-meshes?', answer: 'Click directly on any sub-mesh...' },
-        { question: 'How does the AI Procedural Generator work with AST Reverse-Sync?', answer: 'SynthoMesh uses a dual-engine pipeline...' },
+        { question: 'How does the AI Procedural Generator work with AST Reverse-Sync?', answer: 'TesselForge uses a dual-engine pipeline...' },
         { question: 'How do I tune PBR materials, clearcoat, and textures?', answer: 'Open the Material tab...' }
       ];
 
@@ -1772,12 +1772,12 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
       assert.ok(filtered[0].question.includes('Reverse-Sync'));
     });
 
-    it('VP-52: should verify generateUserManual handler creates 3d-assets/SYNTHOMESH_USER_MANUAL.md in workspace', async () => {
+    it('VP-52: should verify generateUserManual handler creates 3d-assets/TESSELFORGE_USER_MANUAL.md in workspace', async () => {
       const panel = ViewportPanel.render(extensionUri, assetStorage, configManager);
       assert.ok(panel);
 
       const rootUri = vscode.workspace.workspaceFolders[0].uri;
-      const manualUri = MockUri.joinPath(rootUri, '3d-assets', 'SYNTHOMESH_USER_MANUAL.md');
+      const manualUri = MockUri.joinPath(rootUri, '3d-assets', 'TESSELFORGE_USER_MANUAL.md');
 
       // Dispatch generateUserManual message
       panel.panel.webview.simulateMessageFromWebview({ type: 'generateUserManual' });
@@ -1790,7 +1790,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
 
       const fileData = await vscode.workspace.fs.readFile(manualUri);
       const text = Buffer.from(fileData).toString('utf8');
-      assert.ok(text.includes('# 🚀 SynthoMesh: Universal 3D Asset Authoring'));
+      assert.ok(text.includes('# 🚀 TesselForge: Universal 3D Asset Authoring'));
       assert.ok(text.includes('TransformControls'));
       assert.ok(text.includes('Keyboard Shortcuts'));
     });

@@ -59,7 +59,7 @@ describe('Tier 3: Cross-Feature Combinations (Pairwise Interactions)', () => {
     assert.strictEqual(savedFile.byteLength, optResult.optimizedGlb.byteLength);
 
     // 6. Viewport receives loadModel message and updates live HUD
-    const panel = vscode.window.createWebviewPanel('synthomesh.viewport', 'SynthoMesh', ViewColumn.Beside, {});
+    const panel = vscode.window.createWebviewPanel('tesselforge.viewport', 'TesselForge', ViewColumn.Beside, {});
     await panel.webview.postMessage({
       type: 'loadModel',
       glbBase64: Buffer.from(optResult.optimizedGlb).toString('base64'),
@@ -128,12 +128,12 @@ describe('Tier 3: Cross-Feature Combinations (Pairwise Interactions)', () => {
     await vscode.workspace.fs.writeFile(modelUri, createSyntheticGlb());
 
     let commandExecuted = false;
-    vscode.commands.registerCommand('synthomesh.previewAsset', (uri: MockUri) => {
+    vscode.commands.registerCommand('tesselforge.previewAsset', (uri: MockUri) => {
       commandExecuted = true;
       assert.strictEqual(uri.fsPath, modelUri.fsPath);
     });
 
-    await vscode.commands.executeCommand('synthomesh.previewAsset', modelUri);
+    await vscode.commands.executeCommand('tesselforge.previewAsset', modelUri);
     assert.strictEqual(commandExecuted, true);
   });
 
@@ -195,7 +195,7 @@ describe('Tier 3: Cross-Feature Combinations (Pairwise Interactions)', () => {
     assert.ok(result.error?.includes('Invalid GLB binary header'));
 
     // Output channel logs the error without crashing the extension
-    const ch = vscode.window.createOutputChannel('SynthoMesh');
+    const ch = vscode.window.createOutputChannel('TesselForge');
     ch.appendLine(`[ERROR] Optimization failed: ${result.error}`);
     assert.ok(ch.lines.some(l => l.includes('Invalid GLB binary header')));
   });
@@ -286,7 +286,7 @@ describe('Tier 4: Real-World Application Scenarios', () => {
     assert.ok(optResult.stats.optimizedSizeBytes < 5 * 1024 * 1024);
   });
 
-  it('Scenario 4: Interactive Chat Workflow (@synthomesh /generate)', async () => {
+  it('Scenario 4: Interactive Chat Workflow (@tesselforge /generate)', async () => {
     let chatOutput = '';
     const chatStream = {
       progress: (msg: string) => {},

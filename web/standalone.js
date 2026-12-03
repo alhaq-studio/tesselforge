@@ -1,13 +1,13 @@
 
 /**
- * SynthoMesh Web App Standalone Polyfill
+ * TesselForge Web App Standalone Polyfill
  * Mocks the VS Code API so the viewport operates purely in the browser.
  */
 window.acquireVsCodeApi = function() {
-    console.log('[SynthoMesh Web] Mapped VS Code API to Standalone Browser Context');
+    console.log('[TesselForge Web] Mapped VS Code API to Standalone Browser Context');
     
     // Check if user set an API key in localStorage
-    let geminiApiKey = localStorage.getItem('synthomesh_gemini_api_key') || '';
+    let geminiApiKey = localStorage.getItem('tesselforge_gemini_api_key') || '';
     
     return {
         postMessage: function(message) {
@@ -15,10 +15,10 @@ window.acquireVsCodeApi = function() {
             
             if (message.type === 'requestGeneration') {
                 if (!geminiApiKey) {
-                    const key = prompt('SynthoMesh Web App\n\nEnter your Gemini API Key to generate procedural 3D models:\n(Key is stored locally in your browser)');
+                    const key = prompt('TesselForge Web App\n\nEnter your Gemini API Key to generate procedural 3D models:\n(Key is stored locally in your browser)');
                     if (key) {
                         geminiApiKey = key.trim();
-                        localStorage.setItem('synthomesh_gemini_api_key', geminiApiKey);
+                        localStorage.setItem('tesselforge_gemini_api_key', geminiApiKey);
                     } else {
                         window.postMessage({ type: 'generationError', error: 'Gemini API Key is required for standalone generation.' }, '*');
                         return;
@@ -59,11 +59,11 @@ window.acquireVsCodeApi = function() {
             }
         },
         setState: function(state) {
-            localStorage.setItem('synthomesh_state', JSON.stringify(state));
+            localStorage.setItem('tesselforge_state', JSON.stringify(state));
         },
         getState: function() {
             try {
-                return JSON.parse(localStorage.getItem('synthomesh_state'));
+                return JSON.parse(localStorage.getItem('tesselforge_state'));
             } catch (e) {
                 return undefined;
             }

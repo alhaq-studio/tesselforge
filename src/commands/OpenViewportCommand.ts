@@ -9,12 +9,12 @@ export async function executeOpenViewport(
     assetStorage: AssetStorage,
     configManager: ConfigManager
 ): Promise<void> {
-    Logger.info('Executing synthomesh.openViewport');
+    Logger.info('Executing tesselforge.openViewport');
     try {
         ViewportPanel.render(context.extensionUri, assetStorage, configManager);
     } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         Logger.error(`Failed to open 3D Viewport: ${errorMsg}`);
-        vscode.window.showErrorMessage(`Failed to open SynthoMesh 3D Viewport: ${errorMsg}`);
+        vscode.window.showErrorMessage(`Failed to open TesselForge 3D Viewport: ${errorMsg}`);
     }
 }

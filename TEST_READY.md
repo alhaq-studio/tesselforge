@@ -1,14 +1,14 @@
-# SynthoMesh Test Readiness & Execution Manifest (TEST_READY.md)
+# TesselForge Test Readiness & Execution Manifest (TEST_READY.md)
 
 **Document Version**: 1.0.0  
-**Project**: SynthoMesh (VS Code & Antigravity IDE 3D Studio Extension)  
+**Project**: TesselForge (VS Code & Antigravity IDE 3D Studio Extension)  
 **Status**: TEST_READY (All 7 Test Suites Implemented, Headlessly Verified, 157 Tests Passing)  
 
 ---
 
 ## 1. Executive Summary
 
-The automated testing infrastructure and 4-tier test suites for SynthoMesh are fully designed, implemented, and verified. The test suite executes in a zero-network, headless mock harness ensuring 100% deterministic test runs without external network flakiness.
+The automated testing infrastructure and 4-tier test suites for TesselForge are fully designed, implemented, and verified. The test suite executes in a zero-network, headless mock harness ensuring 100% deterministic test runs without external network flakiness.
 
 ### Test Execution Summary
 - **Total Test Suites**: 7 suites
@@ -28,7 +28,7 @@ The automated testing infrastructure and 4-tier test suites for SynthoMesh are f
 | `test/suite/gemini.test.ts` | Google Gemini generator (`@google/generative-ai`), model variants (`gemini-2.0-flash`, `gemini-1.5-pro`), system prompt engineering, markdown code fence stripping (`sanitizeProceduralCode`), sandboxed Webview evaluation (`createModel(THREE)`), rate limit 429 errors, syntax error catch, and offline fallback generator. | 20 | PASS |
 | `test/suite/huggingface.test.ts` | HuggingFace Inference API client, curated 3D endpoint catalog (`TripoSR`, `Hunyuan3D-1`, `Hunyuan3D-2`, `Shap-E`, `Point-E`, custom), binary GLB stream ingestion, base64 JSON payload parsing, 401 Unauthorized, 503 Model Warm-up countdown, rate limits, and timeouts. | 15 | PASS |
 | `test/suite/optimization.test.ts` | `@gltf-transform` Web Optimization Engine, Draco geometric vertex attribute compression (`KHR_draco_mesh_compression`), texture downscaling (1024/2048), WebP format conversion, `prune()`, `dedup()`, `weld()`, `resample()`, <5MB payload gating, adaptive secondary compression pass, and corrupted GLB rejection. | 22 | PASS |
-| `test/suite/mcp.test.ts` | Antigravity `SKILL.md` specification validation, Model Context Protocol MCP tools (`synthomesh_generate_3d`, `synthomesh_optimize_3d`, `synthomesh_preview_3d`, `synthomesh_list_assets`), schema validation, `@synthomesh` Chat Participant, and slash commands (`/generate`, `/optimize`, `/preview`, `/help`). | 21 | PASS |
+| `test/suite/mcp.test.ts` | Antigravity `SKILL.md` specification validation, Model Context Protocol MCP tools (`tesselforge_generate_3d`, `tesselforge_optimize_3d`, `tesselforge_preview_3d`, `tesselforge_list_assets`), schema validation, `@tesselforge` Chat Participant, and slash commands (`/generate`, `/optimize`, `/preview`, `/help`). | 21 | PASS |
 | `test/suite/e2e.test.ts` | Tier 3 Cross-Feature Combinations (Pairwise interactions) and Tier 4 Real-World Application Scenarios (Indie Game Dev, Antigravity AI Agent, Technical 3D Artist, Interactive Chat, and Offline Air-Gapped Developer). | 13 | PASS |
 
 ---

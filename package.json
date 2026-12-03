@@ -1,6 +1,6 @@
 {
-  "name": "synthomesh",
-  "displayName": "SynthoMesh 3D Studio",
+  "name": "tesselforge",
+  "displayName": "TesselForge 3D Studio",
   "description": "Interactive 3D viewport, Gemini procedural synthesis, HuggingFace mesh inference, and Draco/WebP web optimization studio for VS Code & Antigravity IDE.",
   "version": "0.1.0",
   "icon": "media/icon.png",
@@ -12,7 +12,7 @@
   "homepage": "https://alhaq.uk",
   "repository": {
     "type": "git",
-    "url": "https://github.com/alhaq-studio/synthomesh"
+    "url": "https://github.com/alhaq-studio/tesselforge"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -39,84 +39,84 @@
   "contributes": {
     "commands": [
       {
-        "command": "synthomesh.openViewport",
-        "title": "SynthoMesh: Open 3D Viewport",
+        "command": "tesselforge.openViewport",
+        "title": "TesselForge: Open 3D Viewport",
         "icon": "$(symbol-misc)",
-        "category": "SynthoMesh"
+        "category": "TesselForge"
       },
       {
-        "command": "synthomesh.generateModel",
-        "title": "SynthoMesh: Generate 3D Model...",
+        "command": "tesselforge.generateModel",
+        "title": "TesselForge: Generate 3D Model...",
         "icon": "$(sparkle)",
-        "category": "SynthoMesh"
+        "category": "TesselForge"
       },
       {
-        "command": "synthomesh.optimizeModel",
-        "title": "SynthoMesh: Optimize 3D Model (Draco & WebP)",
+        "command": "tesselforge.optimizeModel",
+        "title": "TesselForge: Optimize 3D Model (Draco & WebP)",
         "icon": "$(zap)",
-        "category": "SynthoMesh"
+        "category": "TesselForge"
       },
       {
-        "command": "synthomesh.previewAsset",
-        "title": "SynthoMesh: Preview in 3D Viewport",
+        "command": "tesselforge.previewAsset",
+        "title": "TesselForge: Preview in 3D Viewport",
         "icon": "$(eye)",
-        "category": "SynthoMesh"
+        "category": "TesselForge"
       },
       {
-        "command": "synthomesh.openSettings",
-        "title": "SynthoMesh: Open Settings",
+        "command": "tesselforge.openSettings",
+        "title": "TesselForge: Open Settings",
         "icon": "$(gear)",
-        "category": "SynthoMesh"
+        "category": "TesselForge"
       }
     ],
     "menus": {
       "commandPalette": [
         {
-          "command": "synthomesh.openViewport"
+          "command": "tesselforge.openViewport"
         },
         {
-          "command": "synthomesh.generateModel"
+          "command": "tesselforge.generateModel"
         },
         {
-          "command": "synthomesh.optimizeModel"
+          "command": "tesselforge.optimizeModel"
         },
         {
-          "command": "synthomesh.openSettings"
+          "command": "tesselforge.openSettings"
         },
         {
-          "command": "synthomesh.previewAsset",
+          "command": "tesselforge.previewAsset",
           "when": "false"
         }
       ],
       "explorer/context": [
         {
-          "command": "synthomesh.previewAsset",
+          "command": "tesselforge.previewAsset",
           "when": "resourceExtname =~ /\\.(glb|gltf)$/i",
           "group": "navigation@1"
         },
         {
-          "command": "synthomesh.optimizeModel",
+          "command": "tesselforge.optimizeModel",
           "when": "resourceExtname =~ /\\.(glb|gltf)$/i",
           "group": "navigation@2"
         }
       ],
       "editor/title": [
         {
-          "command": "synthomesh.openViewport",
+          "command": "tesselforge.openViewport",
           "group": "navigation"
         }
       ]
     },
     "configuration": {
       "type": "object",
-      "title": "SynthoMesh 3D Studio",
+      "title": "TesselForge 3D Studio",
       "properties": {
-        "synthomesh.geminiApiKey": {
+        "tesselforge.geminiApiKey": {
           "type": "string",
           "default": "",
           "description": "Google Gemini API key for procedural Three.js 3D geometry synthesis."
         },
-        "synthomesh.geminiModel": {
+        "tesselforge.geminiModel": {
           "type": "string",
           "default": "gemini-3.7-flash",
           "description": "Google Gemini model ID for procedural 3D generation.",
@@ -128,32 +128,32 @@
             "gemini-flash-latest"
           ]
         },
-        "synthomesh.huggingFaceToken": {
+        "tesselforge.huggingFaceToken": {
           "type": "string",
           "default": "",
           "description": "HuggingFace user access token for neural 3D model inference."
         },
-        "synthomesh.huggingFaceEndpoint": {
+        "tesselforge.huggingFaceEndpoint": {
           "type": "string",
           "default": "https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1",
           "description": "HuggingFace inference API endpoint or model repository for 3D synthesis."
         },
-        "synthomesh.assetsDirectory": {
+        "tesselforge.assetsDirectory": {
           "type": "string",
           "default": "3d-assets",
           "description": "Workspace directory where generated and optimized 3D assets are saved."
         },
-        "synthomesh.autoOptimize": {
+        "tesselforge.autoOptimize": {
           "type": "boolean",
           "default": true,
           "description": "Automatically run Draco compression and texture optimization on generated models."
         },
-        "synthomesh.dracoCompression": {
+        "tesselforge.dracoCompression": {
           "type": "boolean",
           "default": true,
           "description": "Enable Draco vertex compression on position, normal, UV, and index buffers."
         },
-        "synthomesh.textureFormat": {
+        "tesselforge.textureFormat": {
           "type": "string",
           "default": "webp",
           "enum": [
@@ -163,7 +163,7 @@
           ],
           "description": "Target image format for texture optimization and transcoding."
         },
-        "synthomesh.maxPayloadMB": {
+        "tesselforge.maxPayloadMB": {
           "type": "number",
           "default": 5,
           "description": "Maximum target delivery payload size limit in megabytes."
@@ -172,9 +172,9 @@
     },
     "chatParticipants": [
       {
-        "id": "synthomesh",
-        "name": "synthomesh",
-        "description": "SynthoMesh 3D Asset Creation & Optimization Assistant",
+        "id": "tesselforge",
+        "name": "tesselforge",
+        "description": "TesselForge 3D Asset Creation & Optimization Assistant",
         "isSticky": true,
         "commands": [
           {
@@ -199,7 +199,7 @@
           },
           {
             "name": "help",
-            "description": "Show SynthoMesh commands, prompt tips, and MCP tools"
+            "description": "Show TesselForge commands, prompt tips, and MCP tools"
           }
         ]
       }

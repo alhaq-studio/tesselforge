@@ -1,6 +1,6 @@
 /**
  * test/runTest.ts
- * Master automated test runner for SynthoMesh.
+ * Master automated test runner for TesselForge.
  * Executes all test suites across Tiers 1-4 and reports structured pass/fail metrics.
  */
 import { run } from 'node:test';
@@ -13,7 +13,7 @@ const __dirname = path.dirname(__filename);
 
 async function main() {
   console.log('===============================================================');
-  console.log('   SynthoMesh 3D Studio — Automated Test Runner (Tiers 1-4)    ');
+  console.log('   TesselForge 3D Studio — Automated Test Runner (Tiers 1-4)    ');
   console.log('===============================================================\n');
 
   const suiteFiles = [

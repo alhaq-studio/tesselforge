@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src * data: blob:; media-src * data: blob:; font-src * data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:; connect-src *;">
-    <title>SynthoMesh 3D Viewport</title>
+    <title>TesselForge 3D Viewport</title>
     <link rel="stylesheet" href="viewport.css">
     <script  src="lucide.min.js"></script>
 </head>
@@ -22,7 +22,7 @@
                 <div class="brand-group">
                     <div class="brand-logo"><i data-lucide="hexagon" class="brand-icon"></i></div>
                     <div class="brand-text">
-                        <span class="brand-name">SynthoMesh</span>
+                        <span class="brand-name">TesselForge</span>
                     </div>
                 </div>
 
@@ -897,7 +897,7 @@
                 <div class="modal-header">
                     <div class="modal-title">
                         <span class="icon"><i data-lucide="help-circle"></i></span>
-                        <span>SynthoMesh Help & User Guide</span>
+                        <span>TesselForge Help & User Guide</span>
                     </div>
                     <button id="btn-close-help-modal" class="btn-close" title="Close Help Dialog"><i data-lucide="x"></i></button>
                 </div>
@@ -912,7 +912,7 @@
                         <span>Interactive FAQ</span>
                     </button>
                     <div class="help-header-actions">
-                        <button id="btn-generate-user-manual" class="btn btn-micro btn-manual-export" title="Export complete user manual to workspace 3d-assets/SYNTHOMESH_USER_MANUAL.md">
+                        <button id="btn-generate-user-manual" class="btn btn-micro btn-manual-export" title="Export complete user manual to workspace 3d-assets/TESSELFORGE_USER_MANUAL.md">
                             <span class="icon">📖</span>
                             <span>Create User Manual in Workspace</span>
                         </button>
@@ -995,11 +995,11 @@
                             <details class="faq-item" open>
                                 <summary class="faq-question">
                                     <span class="faq-icon"><i data-lucide="globe"></i></span>
-                                    <span>Can I use SynthoMesh directly in any browser as a standalone Web App?</span>
+                                    <span>Can I use TesselForge directly in any browser as a standalone Web App?</span>
                                     <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
                                 </summary>
                                 <div class="faq-answer">
-                                    <p><strong>Yes!</strong> SynthoMesh features a fully self-contained Standalone Web App. Open <code>web/index.html</code> in any modern browser (Chrome, Firefox, Safari, Edge) or visit <a href="https://alhaq.uk" target="_blank" rel="noopener noreferrer"><strong>alhaq.uk</strong></a>. All features—including 3D file import, scene outliner, sub-mesh transform gizmos, PBR material editing, lighting/background presets, physics drop simulation, and 10-format multi-export—run 100% client-side without needing an IDE or build step.</p>
+                                    <p><strong>Yes!</strong> TesselForge features a fully self-contained Standalone Web App. Open <code>web/index.html</code> in any modern browser (Chrome, Firefox, Safari, Edge) or visit <a href="https://alhaq.uk" target="_blank" rel="noopener noreferrer"><strong>alhaq.uk</strong></a>. All features—including 3D file import, scene outliner, sub-mesh transform gizmos, PBR material editing, lighting/background presets, physics drop simulation, and 10-format multi-export—run 100% client-side without needing an IDE or build step.</p>
                                 </div>
                             </details>
 
@@ -1021,8 +1021,8 @@
                                     <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
                                 </summary>
                                 <div class="faq-answer">
-                                    <p><strong>1. Google Gemini (Procedural 3D Mode A):</strong> Get a free API key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/app/apikey</a>. In VS Code, open Settings (<kbd>Ctrl+,</kbd>), search for <code>synthomesh.geminiApiKey</code>, and paste your key (or set <code>GEMINI_API_KEY</code> in your environment).</p>
-                                    <p style="margin-top: 6px;"><strong>2. HuggingFace (Neural Mesh Mode B):</strong> Get a free User Access Token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">huggingface.co/settings/tokens</a>. In VS Code Settings, configure <code>synthomesh.huggingFaceToken</code> (or set <code>HUGGINGFACE_TOKEN</code> in your environment).</p>
+                                    <p><strong>1. Google Gemini (Procedural 3D Mode A):</strong> Get a free API key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/app/apikey</a>. In VS Code, open Settings (<kbd>Ctrl+,</kbd>), search for <code>tesselforge.geminiApiKey</code>, and paste your key (or set <code>GEMINI_API_KEY</code> in your environment).</p>
+                                    <p style="margin-top: 6px;"><strong>2. HuggingFace (Neural Mesh Mode B):</strong> Get a free User Access Token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">huggingface.co/settings/tokens</a>. In VS Code Settings, configure <code>tesselforge.huggingFaceToken</code> (or set <code>HUGGINGFACE_TOKEN</code> in your environment).</p>
                                     <p style="margin-top: 6px;"><strong>3. Standalone Web App:</strong> Input your keys directly in the AI Generate dialog where they are stored locally in your browser's secure <code>localStorage</code>.</p>
                                     <p style="margin-top: 6px;"><strong>4. Offline Mode:</strong> Core 3D viewport viewing, transform gizmos, primitive building, PBR material editing, physics, and multi-format exports require <em>zero</em> API keys and work 100% offline!</p>
                                 </div>
@@ -1035,7 +1035,7 @@
                                     <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
                                 </summary>
                                 <div class="faq-answer">
-                                    <p>SynthoMesh uses a dual-engine pipeline. <strong>Mode A</strong> generates clean, procedural Three.js JavaScript code with Gemini AI. Every adjustment you make in the viewport—spawning primitives, moving gizmos, changing shapes, or adjusting PBR roughness—automatically reverse-synchronizes into structured JavaScript code in real time.</p>
+                                    <p>TesselForge uses a dual-engine pipeline. <strong>Mode A</strong> generates clean, procedural Three.js JavaScript code with Gemini AI. Every adjustment you make in the viewport—spawning primitives, moving gizmos, changing shapes, or adjusting PBR roughness—automatically reverse-synchronizes into structured JavaScript code in real time.</p>
                                 </div>
                             </details>
 

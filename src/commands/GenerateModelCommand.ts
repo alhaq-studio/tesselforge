@@ -13,7 +13,7 @@ export async function executeGenerateModel(
     assetStorage: AssetStorage,
     configManager: ConfigManager
 ): Promise<void> {
-    Logger.info('Executing synthomesh.generateModel');
+    Logger.info('Executing tesselforge.generateModel');
 
     // 1. Select Pipeline Mode
     const items: PipelineQuickPickItem[] = [
@@ -42,12 +42,12 @@ export async function executeGenerateModel(
         const apiKey = configManager.geminiApiKey;
         if (!apiKey) {
             const action = await vscode.window.showErrorMessage(
-                'Google Gemini API key is not configured. Please set "synthomesh.geminiApiKey" in settings.',
+                'Google Gemini API key is not configured. Please set "tesselforge.geminiApiKey" in settings.',
                 'Open Settings',
                 'Get API Key'
             );
             if (action === 'Open Settings') {
-                vscode.commands.executeCommand('workbench.action.openSettings', 'synthomesh.geminiApiKey');
+                vscode.commands.executeCommand('workbench.action.openSettings', 'tesselforge.geminiApiKey');
             } else if (action === 'Get API Key') {
                 vscode.env.openExternal(vscode.Uri.parse('https://aistudio.google.com/app/apikey'));
             }
@@ -57,12 +57,12 @@ export async function executeGenerateModel(
         const token = configManager.huggingFaceToken;
         if (!token) {
             const action = await vscode.window.showErrorMessage(
-                'HuggingFace Access Token is not configured. Please set "synthomesh.huggingFaceToken" in settings.',
+                'HuggingFace Access Token is not configured. Please set "tesselforge.huggingFaceToken" in settings.',
                 'Open Settings',
                 'Create Token'
             );
             if (action === 'Open Settings') {
-                vscode.commands.executeCommand('workbench.action.openSettings', 'synthomesh.huggingFaceToken');
+                vscode.commands.executeCommand('workbench.action.openSettings', 'tesselforge.huggingFaceToken');
             } else if (action === 'Create Token') {
                 vscode.env.openExternal(vscode.Uri.parse('https://huggingface.co/settings/tokens'));
             }
@@ -72,7 +72,7 @@ export async function executeGenerateModel(
 
     // 3. Prompt user for 3D description
     const prompt = await vscode.window.showInputBox({
-        title: `SynthoMesh: Generate 3D Model (${selectedPipeline.mode === 'gemini' ? 'Gemini' : 'HuggingFace'})`,
+        title: `TesselForge: Generate 3D Model (${selectedPipeline.mode === 'gemini' ? 'Gemini' : 'HuggingFace'})`,
         prompt: 'Describe the 3D model you want to generate',
         placeHolder: 'e.g. a low-poly stylized wooden treasure chest with brass latches and gems',
         validateInput: (value: string) => {

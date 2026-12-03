@@ -22,7 +22,7 @@ export class MockHuggingFaceClient {
     timeoutMs?: number;
   }): Promise<Uint8Array> {
     if (!options.token || options.token.trim() === '') {
-      throw new Error('Hugging Face API token is not configured. Please set synthomesh.huggingFaceToken in VS Code Settings.');
+      throw new Error('Hugging Face API token is not configured. Please set tesselforge.huggingFaceToken in VS Code Settings.');
     }
 
     if (!options.prompt || options.prompt.trim() === '') {

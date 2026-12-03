@@ -1,4 +1,4 @@
-# 🚀 SynthoMesh: Universal 3D Asset Authoring & Procedural Synthesis Engine
+# 🚀 TesselForge: Universal 3D Asset Authoring & Procedural Synthesis Engine
 ## Comprehensive User Manual & Operational Guide
 
 ---
@@ -17,12 +17,12 @@
 ---
 
 ### 1. Introduction & Overview
-**SynthoMesh** is an integrated 3D Asset Authoring and Procedural Synthesis Suite designed directly inside VS Code. It bridges real-time WebGL interactive manipulation with AI-assisted procedural JavaScript code and standard binary GLB exports.
+**TesselForge** is an integrated 3D Asset Authoring and Procedural Synthesis Suite designed directly inside VS Code. It bridges real-time WebGL interactive manipulation with AI-assisted procedural JavaScript code and standard binary GLB exports.
 
 ---
 
 ### 2. Viewport Modes & Navigation
-SynthoMesh provides 3 primary viewport modes:
+TesselForge provides 3 primary viewport modes:
 - **Preview Mode (`1`):** Clean inspection mode with solid PBR shading, ground grid, and subtle lighting without manipulator overlays.
 - **Studio Mode (`2`):** Full authoring suite with high-visibility **X-Ray TransformControls**, sub-mesh raycasting, selection outlines, and instant code synchronization.
 - **Wireframe Mode (`3`):** Structural topology inspection mode rendering geometry wireframes across all meshes.
@@ -131,4 +131,4 @@ Click **Export ▾** in the top toolbar to export in:
 | `Numpad 7 / 1 / 3` | Top / Front / Right Camera View |
 
 ---
-*Generated automatically by SynthoMesh 3D Engine for VS Code.*
+*Generated automatically by TesselForge 3D Engine for VS Code.*

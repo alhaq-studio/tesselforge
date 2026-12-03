@@ -9,7 +9,7 @@ export async function executeOptimizeModel(
     configManager: ConfigManager,
     uri?: vscode.Uri
 ): Promise<void> {
-    Logger.info('Executing synthomesh.optimizeModel', { uri: uri?.fsPath });
+    Logger.info('Executing tesselforge.optimizeModel', { uri: uri?.fsPath });
 
     let targetUri = uri;
     if (!targetUri) {
@@ -33,7 +33,7 @@ export async function executeOptimizeModel(
     await vscode.window.withProgress(
         {
             location: vscode.ProgressLocation.Notification,
-            title: 'SynthoMesh: Optimizing 3D Model...',
+            title: 'TesselForge: Optimizing 3D Model...',
             cancellable: false
         },
         async (progress: vscode.Progress<{ message?: string; increment?: number }>) => {
@@ -87,7 +87,7 @@ export async function executeOptimizeModel(
                 Logger.info(`Optimization completed: ${origKb} KB -> ${optKb} KB (${reductionPercent}% reduction)`);
 
                 vscode.window.showInformationMessage(
-                    `SynthoMesh: Optimized model saved to ${vscode.workspace.asRelativePath(outputUri)} (${optKb} KB, -${reductionPercent}%, Draco: ${dracoApplied ? 'enabled' : 'ready'}).`
+                    `TesselForge: Optimized model saved to ${vscode.workspace.asRelativePath(outputUri)} (${optKb} KB, -${reductionPercent}%, Draco: ${dracoApplied ? 'enabled' : 'ready'}).`
                 );
             } catch (err: unknown) {
                 const errorMsg = err instanceof Error ? err.message : String(err);

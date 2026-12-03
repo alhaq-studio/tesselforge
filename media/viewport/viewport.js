@@ -13,7 +13,7 @@
             vscode = acquireVsCodeApi();
         }
     } catch (e) {
-        console.warn('[SynthoMesh] acquireVsCodeApi not available in standalone mode');
+        console.warn('[TesselForge] acquireVsCodeApi not available in standalone mode');
     }
 
     function postMessage(msg) {
@@ -583,7 +583,7 @@
         setupUIEvents();
         postMessage({ type: 'webviewReady' });
         postMessage({ type: 'ready' });
-        log('info', 'SynthoMesh 3D Viewport initialized successfully.');
+        log('info', 'TesselForge 3D Viewport initialized successfully.');
     }
 
     /**
@@ -602,7 +602,7 @@
                 roomEnv.dispose();
                 pmremGenerator.dispose();
             } catch (e) {
-                console.warn('[SynthoMesh] RoomEnvironment setup skipped:', e);
+                console.warn('[TesselForge] RoomEnvironment setup skipped:', e);
             }
         }
 
@@ -1359,7 +1359,7 @@
                 dracoLoader.setDecoderConfig({ type: 'js' });
                 loader.setDRACOLoader(dracoLoader);
             } catch (dErr) {
-                console.warn('[SynthoMesh] DRACOLoader setup warning:', dErr);
+                console.warn('[TesselForge] DRACOLoader setup warning:', dErr);
             }
         }
 
@@ -1570,7 +1570,7 @@
             try {
                 factoryFn = new Function('THREE', 'scene', sandboxScript);
             } catch (compileErr) {
-                console.error('[SynthoMesh] Compilation error:', compileErr, '\nSource Code:\n', cleanCode);
+                console.error('[TesselForge] Compilation error:', compileErr, '\nSource Code:\n', cleanCode);
                 throw compileErr;
             }
 
@@ -1583,7 +1583,7 @@
             generatedGroup = procGroup;
         } catch (err) {
             evalError = err.message || String(err);
-            console.error('[SynthoMesh] Procedural execution error:', err);
+            console.error('[TesselForge] Procedural execution error:', err);
         }
 
         // Save to Asset Library regardless of error status
@@ -1870,7 +1870,7 @@
     // Thumbnail storage cache
     function getThumbnailsCache() {
         try {
-            return JSON.parse(localStorage.getItem('synthomesh_thumbnails_v1') || '{}');
+            return JSON.parse(localStorage.getItem('tesselforge_thumbnails_v1') || '{}');
         } catch (e) {
             return {};
         }
@@ -1880,7 +1880,7 @@
         try {
             const cache = getThumbnailsCache();
             cache[id] = dataUrl;
-            localStorage.setItem('synthomesh_thumbnails_v1', JSON.stringify(cache));
+            localStorage.setItem('tesselforge_thumbnails_v1', JSON.stringify(cache));
         } catch (e) {
             // Storage quota
         }
@@ -1907,7 +1907,7 @@
                 return dataUrl;
             }
         } catch (err) {
-            console.warn('[SynthoMesh] Failed to capture thumbnail:', err);
+            console.warn('[TesselForge] Failed to capture thumbnail:', err);
         }
         return null;
     }
@@ -2390,7 +2390,7 @@
                     }, 1000);
                 }
             } catch (dlErr) {
-                console.warn('[SynthoMesh] Browser direct download warning:', dlErr);
+                console.warn('[TesselForge] Browser direct download warning:', dlErr);
             }
         }
 
@@ -2544,7 +2544,7 @@
         if (isTS) {
             return `/**
  * ${modelName} - Procedural TypeScript Three.js Model
- * Exported by SynthoMesh Studio on ${timestamp}
+ * Exported by TesselForge Studio on ${timestamp}
  *
  * Usage:
  *   import * as THREE from 'three';
@@ -2569,7 +2569,7 @@ export default createModel;
 
         return `/**
  * ${modelName} - Procedural Three.js Model
- * Exported by SynthoMesh Studio on ${timestamp}
+ * Exported by TesselForge Studio on ${timestamp}
  *
  * Usage:
  *   import * as THREE from 'three';
@@ -2695,7 +2695,7 @@ export default createModel;
 
         return `/**
  * ${rawName} - React Three Fiber (R3F) Component
- * Exported by SynthoMesh Studio on ${timestamp}
+ * Exported by TesselForge Studio on ${timestamp}
  *
  * Usage:
  *   import { Canvas } from '@react-three/fiber';
@@ -2751,7 +2751,7 @@ export default ${componentName};
             (result) => {
                 hideLoading();
                 const glbBase64 = arrayBufferToBase64(result);
-                const rawName = state.currentModelName || 'SynthoMesh 3D Model';
+                const rawName = state.currentModelName || 'TesselForge 3D Model';
                 const safeName = rawName.replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 const triangles = state.metrics.triangleCount.toLocaleString();
                 const vertices = state.metrics.vertexCount.toLocaleString();
@@ -2762,7 +2762,7 @@ export default ${componentName};
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${safeName} - SynthoMesh 3D Viewer</title>
+    <title>${safeName} - TesselForge 3D Viewer</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
         body {
@@ -2870,7 +2870,7 @@ export default ${componentName};
     <div id="canvas-container"></div>
     <div class="hud-header">
         <div class="hud-title">⚡ ${safeName}</div>
-        <div class="hud-subtitle">Exported from SynthoMesh 3D Studio</div>
+        <div class="hud-subtitle">Exported from TesselForge 3D Studio</div>
     </div>
     <div class="stats-badge">
         Triangles: <span>${triangles}</span><br>
@@ -3043,7 +3043,7 @@ export default ${componentName};
         if (scriptCode) {
             outputContent = `/**
  * ${modelName} - Procedural Three.js 3D Model
- * Exported by SynthoMesh Studio on ${timestamp}
+ * Exported by TesselForge Studio on ${timestamp}
  *
  * Usage:
  *   import * as THREE from 'three';
@@ -3084,7 +3084,7 @@ export default createModel;
         if (scriptCode) {
             outputContent = `/**
  * ${modelName} - Procedural TypeScript Three.js Model
- * Exported by SynthoMesh Studio on ${timestamp}
+ * Exported by TesselForge Studio on ${timestamp}
  *
  * Usage:
  *   import * as THREE from 'three';
@@ -3127,8 +3127,8 @@ export default createModel;
             return;
         }
 
-        const rawName = state.currentModelName || 'synthomesh_model';
-        const baseSlug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'synthomesh_model';
+        const rawName = state.currentModelName || 'tesselforge_model';
+        const baseSlug = rawName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'tesselforge_model';
         const fmt = (format || 'glb').toLowerCase();
 
         switch (fmt) {
@@ -4451,11 +4451,11 @@ export default createModel;
      */
     function generateProceduralScriptFromScene() {
         if (!state.currentModel) {
-            return `// SynthoMesh Procedural 3D Scene\nfunction createModel(THREE) {\n    const group = new THREE.Group();\n    return group;\n}`;
+            return `// TesselForge Procedural 3D Scene\nfunction createModel(THREE) {\n    const group = new THREE.Group();\n    return group;\n}`;
         }
 
         const lines = [
-            '// SynthoMesh Live Procedural 3D Scene',
+            '// TesselForge Live Procedural 3D Scene',
             '// Generated with Bi-directional AST Code Reverse-Sync',
             'function createModel(THREE) {',
             '    const group = new THREE.Group();',
@@ -6246,7 +6246,7 @@ export default createModel;
         if (btnGenerateManual) {
             btnGenerateManual.addEventListener('click', () => {
                 postMessage({ type: 'generateUserManual' });
-                showNotification('Generating SynthoMesh User Manual...', 'info');
+                showNotification('Generating TesselForge User Manual...', 'info');
             });
         }
     }

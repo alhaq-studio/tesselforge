@@ -1,22 +1,22 @@
 ---
-name: synthomesh-3d
+name: tesselforge-3d
 description: >-
   Interactive 3D asset generation, viewport inspection, and Draco/WebP web optimization studio.
   Enables procedural Three.js geometry synthesis via Google Gemini, neural mesh synthesis via HuggingFace,
   and automated gltf-transform optimization (<5MB delivery payload).
 ---
 
-# SynthoMesh 3D Asset Studio Skill
+# TesselForge 3D Asset Studio Skill
 
-SynthoMesh is the official 3D asset creation and optimization toolkit for VS Code and Antigravity IDE.
+TesselForge is the official 3D asset creation and optimization toolkit for VS Code and Antigravity IDE.
 It equips agents to generate, preview, optimize, and inspect WebGL/PBR-ready 3D models (`.glb` / `.gltf`).
 
 --------------------------------------------------------------------------------
 
 ## Capabilities & Architecture
 
-SynthoMesh operates across 4 core subsystems:
-1. **Interactive Viewport (`synthomesh.openViewport`)**: Three.js WebGL canvas with OrbitControls, PBR/HDRI lighting, wireframe mode, and live polygon/texture inspector.
+TesselForge operates across 4 core subsystems:
+1. **Interactive Viewport (`tesselforge.openViewport`)**: Three.js WebGL canvas with OrbitControls, PBR/HDRI lighting, wireframe mode, and live polygon/texture inspector.
 2. **Mode A — Procedural Three.js (Gemini)**: High-speed parametric mesh generation returning executable Three.js geometry exported to clean GLTF.
 3. **Mode B — Neural Mesh Synthesis (HuggingFace)**: Text-to-3D or Image-to-3D inference (Hunyuan3D, TripoSR, Shap-E) streaming full `.glb` binaries.
 4. **Optimization Engine (`@gltf-transform`)**: Automatic Draco geometry compression, WebP texture conversion, and strict `<5MB` payload enforcement.
@@ -25,9 +25,9 @@ SynthoMesh operates across 4 core subsystems:
 
 ## Agent MCP Tools
 
-When interacting with SynthoMesh programmatically, invoke these MCP tool endpoints:
+When interacting with TesselForge programmatically, invoke these MCP tool endpoints:
 
-### 1. `synthomesh_generate_3d`
+### 1. `tesselforge_generate_3d`
 Generate a 3D asset from a text description and save it into the workspace.
 - **Parameters**:
   - `prompt` (string, required): Detailed visual description of the 3D model.
@@ -36,7 +36,7 @@ Generate a 3D asset from a text description and save it into the workspace.
   - `filename` (string, optional): Target output filename (e.g. `"wooden_chest.glb"`).
   - `optimize` (boolean, optional, default `true`): Apply Draco & WebP optimization.
 
-### 2. `synthomesh_optimize_3d`
+### 2. `tesselforge_optimize_3d`
 Compress and optimize an existing `.glb` or `.gltf` asset in the workspace.
 - **Parameters**:
   - `inputPath` (string, required): Relative or absolute path to the `.glb`/`.gltf` file.
@@ -45,12 +45,12 @@ Compress and optimize an existing `.glb` or `.gltf` asset in the workspace.
   - `textureFormat` (string, optional, default `"webp"`): Target texture format (`"webp"`, `"png"`, `"jpeg"`).
   - `maxTextureSize` (number, optional, default `1024`): Maximum texture resolution.
 
-### 3. `synthomesh_preview_3d`
+### 3. `tesselforge_preview_3d`
 Open or reveal the 3D Viewport and load the specified model.
 - **Parameters**:
   - `filePath` (string, required): Path to the 3D asset to render in the viewport.
 
-### 4. `synthomesh_list_assets`
+### 4. `tesselforge_list_assets`
 List all 3D assets in the configured workspace assets directory.
 - **Parameters**:
   - `directory` (string, optional): Subdirectory to scan (defaults to configured `3d-assets`).

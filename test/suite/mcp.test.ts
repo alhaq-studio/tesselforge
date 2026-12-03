@@ -1,7 +1,7 @@
 /**
  * test/suite/mcp.test.ts
  * Tier 1 & Tier 2 tests for Antigravity SKILL.md, MCP Tools, and Chat Participant.
- * Uses real production McpServer, SYNTHOMESH_MCP_TOOLS, AssetStorage, and ChatParticipant.
+ * Uses real production McpServer, TESSELFORGE_MCP_TOOLS, AssetStorage, and ChatParticipant.
  */
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import * as assert from 'node:assert';
@@ -21,7 +21,7 @@ Module._load = function (request: string, parent: any, isMain: boolean) {
 };
 
 const { McpServer } = require('../../dist/mcp/McpServer.js');
-const { SYNTHOMESH_MCP_TOOLS } = require('../../dist/mcp/tools.js');
+const { TESSELFORGE_MCP_TOOLS } = require('../../dist/mcp/tools.js');
 const { ConfigManager } = require('../../dist/config/ConfigManager.js');
 const { AssetStorage } = require('../../dist/storage/AssetStorage.js');
 const { ViewportPanel } = require('../../dist/panels/ViewportPanel.js');
@@ -58,21 +58,21 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
   describe('F07: Antigravity SKILL.md Specification', () => {
     it('T1-F07-01: should validate SKILL.md YAML frontmatter fields', () => {
       const frontmatter = {
-        name: 'synthomesh-3d',
+        name: 'tesselforge-3d',
         description: 'Interactive 3D asset generation, viewport inspection, and Draco/WebP web optimization studio.'
       };
-      assert.strictEqual(frontmatter.name, 'synthomesh-3d');
+      assert.strictEqual(frontmatter.name, 'tesselforge-3d');
       assert.ok(frontmatter.description.includes('3D asset generation'));
     });
 
     it('T1-F07-02: should document all 6 MCP tool entry points in SKILL.md', () => {
       const documentedTools = [
-        'synthomesh_generate_3d',
-        'synthomesh_refine_3d',
-        'synthomesh_export_3d',
-        'synthomesh_optimize_3d',
-        'synthomesh_preview_3d',
-        'synthomesh_list_assets'
+        'tesselforge_generate_3d',
+        'tesselforge_refine_3d',
+        'tesselforge_export_3d',
+        'tesselforge_optimize_3d',
+        'tesselforge_preview_3d',
+        'tesselforge_list_assets'
       ];
       assert.strictEqual(documentedTools.length, 6);
     });
@@ -93,7 +93,7 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
     });
 
     it('T1-F07-05: should conform to Antigravity Skill progressive disclosure rules', () => {
-      const skillName = 'synthomesh-3d';
+      const skillName = 'tesselforge-3d';
       assert.ok(!skillName.includes(' '));
       assert.ok(skillName.length <= 64);
     });
@@ -101,9 +101,9 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
 
   // Feature 8: MCP Tools Integration (Production McpServer)
   describe('F08: MCP Tools Integration & Execution Router', () => {
-    it('T1-F08-01: should execute synthomesh_generate_3d tool successfully', async () => {
+    it('T1-F08-01: should execute tesselforge_generate_3d tool successfully', async () => {
       await mcpServer.start();
-      const res = await mcpServer.executeTool('synthomesh_generate_3d', {
+      const res = await mcpServer.executeTool('tesselforge_generate_3d', {
         prompt: 'stylized low-poly sword',
         pipeline: 'gemini',
         format: 'glb',
@@ -116,13 +116,13 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
       assert.ok(res.filename.includes('sword'));
     });
 
-    it('T1-F08-02: should execute synthomesh_optimize_3d tool successfully', async () => {
+    it('T1-F08-02: should execute tesselforge_optimize_3d tool successfully', async () => {
       await mcpServer.start();
       const rootUri = vscode.workspace.workspaceFolders[0].uri;
       const fileUri = MockUri.joinPath(rootUri, '3d-assets', 'raw_mesh.glb');
       await vscode.workspace.fs.writeFile(fileUri, createSyntheticGlb({ triangleCount: 40 }));
 
-      const res = await mcpServer.executeTool('synthomesh_optimize_3d', {
+      const res = await mcpServer.executeTool('tesselforge_optimize_3d', {
         inputPath: '3d-assets/raw_mesh.glb',
         draco: true,
         textureFormat: 'webp'
@@ -133,13 +133,13 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
       assert.strictEqual(res.underBudget, true);
     });
 
-    it('T1-F08-03: should execute synthomesh_preview_3d tool successfully', async () => {
+    it('T1-F08-03: should execute tesselforge_preview_3d tool successfully', async () => {
       await mcpServer.start();
       const rootUri = vscode.workspace.workspaceFolders[0].uri;
       const fileUri = MockUri.joinPath(rootUri, '3d-assets', 'sword.glb');
       await vscode.workspace.fs.writeFile(fileUri, createSyntheticGlb());
 
-      const res = await mcpServer.executeTool('synthomesh_preview_3d', {
+      const res = await mcpServer.executeTool('tesselforge_preview_3d', {
         filePath: '3d-assets/sword.glb'
       });
       assert.strictEqual(res.success, true);
@@ -147,14 +147,14 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
       assert.strictEqual(res.status, 'rendered_in_viewport');
     });
 
-    it('T1-F08-04: should execute synthomesh_list_assets tool and return workspace models', async () => {
+    it('T1-F08-04: should execute tesselforge_list_assets tool and return workspace models', async () => {
       await mcpServer.start();
       const rootUri = vscode.workspace.workspaceFolders[0].uri;
       const targetDir = MockUri.joinPath(rootUri, '3d-assets');
       await vscode.workspace.fs.writeFile(MockUri.joinPath(targetDir, 'barrel.glb'), createSyntheticGlb());
       await vscode.workspace.fs.writeFile(MockUri.joinPath(targetDir, 'chest.glb'), createSyntheticGlb());
 
-      const res = await mcpServer.executeTool('synthomesh_list_assets', {});
+      const res = await mcpServer.executeTool('tesselforge_list_assets', {});
       assert.strictEqual(res.success, true);
       assert.strictEqual(res.count, 2);
       assert.ok(res.assets.some((a: any) => a.name === 'barrel.glb'));
@@ -162,9 +162,9 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
     });
 
     it('T1-F08-05: should validate JSON schema definitions for all MCP tools', () => {
-      assert.strictEqual(SYNTHOMESH_MCP_TOOLS.length, 6);
-      for (const tool of SYNTHOMESH_MCP_TOOLS) {
-        assert.ok(tool.name.startsWith('synthomesh_'));
+      assert.strictEqual(TESSELFORGE_MCP_TOOLS.length, 6);
+      for (const tool of TESSELFORGE_MCP_TOOLS) {
+        assert.ok(tool.name.startsWith('tesselforge_'));
         assert.ok(tool.description.length > 10);
         assert.strictEqual(tool.inputSchema.type, 'object');
       }
@@ -173,7 +173,7 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
     it('T1-F08-06: should validate pipeline enum and reject invalid pipelines', async () => {
       await mcpServer.start();
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_generate_3d', {
+        () => mcpServer.executeTool('tesselforge_generate_3d', {
           prompt: 'castle',
           pipeline: 'invalid_pipeline'
         }),
@@ -181,48 +181,48 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
       );
     });
 
-    it('T1-F08-07: should execute synthomesh_export_3d tool across multiple formats', async () => {
+    it('T1-F08-07: should execute tesselforge_export_3d tool across multiple formats', async () => {
       await mcpServer.start();
-      const resGlb = await mcpServer.executeTool('synthomesh_export_3d', { format: 'glb' });
+      const resGlb = await mcpServer.executeTool('tesselforge_export_3d', { format: 'glb' });
       assert.strictEqual(resGlb.success, true);
       assert.strictEqual(resGlb.format, 'glb');
 
-      const resObj = await mcpServer.executeTool('synthomesh_export_3d', { format: 'obj' });
+      const resObj = await mcpServer.executeTool('tesselforge_export_3d', { format: 'obj' });
       assert.strictEqual(resObj.success, true);
       assert.strictEqual(resObj.format, 'obj');
 
-      const resHtml = await mcpServer.executeTool('synthomesh_export_3d', { format: 'html' });
+      const resHtml = await mcpServer.executeTool('tesselforge_export_3d', { format: 'html' });
       assert.strictEqual(resHtml.success, true);
       assert.strictEqual(resHtml.format, 'html');
 
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_export_3d', { format: 'invalid_fmt' }),
+        () => mcpServer.executeTool('tesselforge_export_3d', { format: 'invalid_fmt' }),
         /Invalid parameter: "format" must be one of/
       );
     });
 
-    it('T1-F08-08: should reject empty prompt in synthomesh_refine_3d tool', async () => {
+    it('T1-F08-08: should reject empty prompt in tesselforge_refine_3d tool', async () => {
       await mcpServer.start();
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_refine_3d', { prompt: '' }),
+        () => mcpServer.executeTool('tesselforge_refine_3d', { prompt: '' }),
         /Invalid parameter: "prompt" is required/
       );
     });
   });
 
   // Feature 9: Chat Participant & Slash Commands
-  describe('F09: Chat Participant & Slash Commands (@synthomesh)', () => {
+  describe('F09: Chat Participant & Slash Commands (@tesselforge)', () => {
     let chatHandler: any;
 
     beforeEach(() => {
       registerChatParticipant(mockContext, assetStorage, configManager);
-      const p = vscode.registeredChatParticipants.get('synthomesh');
-      assert.ok(p, 'Participant @synthomesh must be registered');
+      const p = vscode.registeredChatParticipants.get('tesselforge');
+      assert.ok(p, 'Participant @tesselforge must be registered');
       chatHandler = p.handler;
     });
 
-    it('T1-F09-01: should register @synthomesh chat participant in VS Code', () => {
-      assert.strictEqual(vscode.registeredChatParticipants.has('synthomesh'), true);
+    it('T1-F09-01: should register @tesselforge chat participant in VS Code', () => {
+      assert.strictEqual(vscode.registeredChatParticipants.has('tesselforge'), true);
     });
 
     it('T1-F09-02: should handle /generate slash command in chat', async () => {
@@ -238,7 +238,7 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
         { isCancellationRequested: false }
       );
       assert.ok(streamedMarkdown.includes('low poly castle'));
-      assert.ok(streamedMarkdown.includes('SynthoMesh 3D Generation Initiated'));
+      assert.ok(streamedMarkdown.includes('TesselForge 3D Generation Initiated'));
     });
 
     it('T1-F09-03: should handle /optimize slash command in chat when asset exists', async () => {
@@ -311,7 +311,7 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
       assert.ok(helpText.includes('/generate'));
       assert.ok(helpText.includes('/optimize'));
       assert.ok(helpText.includes('/preview'));
-      assert.ok(helpText.includes('synthomesh_generate_3d'));
+      assert.ok(helpText.includes('tesselforge_generate_3d'));
     });
   });
 
@@ -320,7 +320,7 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
     it('T2-B26: should reject MCP tool execution with missing required parameters (code -32602)', async () => {
       await mcpServer.start();
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_generate_3d', {}),
+        () => mcpServer.executeTool('tesselforge_generate_3d', {}),
         /Invalid parameter: "prompt" is required/
       );
     });
@@ -328,38 +328,38 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
     it('T2-B27: should reject execution of unknown MCP tool', async () => {
       await mcpServer.start();
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_unknown_tool', {}),
-        /Unknown SynthoMesh MCP Tool/
+        () => mcpServer.executeTool('tesselforge_unknown_tool', {}),
+        /Unknown TesselForge MCP Tool/
       );
     });
 
     it('T2-B28: should return empty list when workspace assets directory is empty', async () => {
       await mcpServer.start();
-      const res = await mcpServer.executeTool('synthomesh_list_assets', {});
+      const res = await mcpServer.executeTool('tesselforge_list_assets', {});
       assert.strictEqual(res.count, 0);
       assert.strictEqual(res.assets.length, 0);
     });
 
-    it('T2-B29: should reject path traversal in synthomesh_optimize_3d and synthomesh_preview_3d', async () => {
+    it('T2-B29: should reject path traversal in tesselforge_optimize_3d and tesselforge_preview_3d', async () => {
       await mcpServer.start();
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_optimize_3d', { inputPath: '../../etc/passwd' }),
+        () => mcpServer.executeTool('tesselforge_optimize_3d', { inputPath: '../../etc/passwd' }),
         /Security violation/
       );
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_preview_3d', { filePath: '../../etc/shadow' }),
+        () => mcpServer.executeTool('tesselforge_preview_3d', { filePath: '../../etc/shadow' }),
         /Security violation/
       );
     });
 
     it('T2-B30: should handle unknown chat slash commands by displaying help fallback', async () => {
       registerChatParticipant(mockContext, assetStorage, configManager);
-      const p = vscode.registeredChatParticipants.get('synthomesh');
+      const p = vscode.registeredChatParticipants.get('tesselforge');
       let helpMarkdown = '';
       const stream = { markdown: (msg: string) => { helpMarkdown += msg; } };
 
       await p.handler({ command: 'unknown_magic', prompt: 'test' }, {}, stream, {});
-      assert.ok(helpMarkdown.includes('SynthoMesh 3D Studio Assistant'));
+      assert.ok(helpMarkdown.includes('TesselForge 3D Studio Assistant'));
     });
   });
 });

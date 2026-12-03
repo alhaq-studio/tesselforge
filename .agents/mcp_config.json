@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "synthomesh": {
+    "tesselforge": {
       "command": "node",
       "args": [
         "./dist/mcp/McpStdioServer.js"

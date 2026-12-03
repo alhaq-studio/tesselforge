@@ -77,7 +77,7 @@ export function createSyntheticGlb(options: SyntheticGlbOptions = {}): Uint8Arra
   const gltfJson: any = {
     asset: {
       version: '2.0',
-      generator: 'SynthoMesh Test Fixture'
+      generator: 'TesselForge Test Fixture'
     },
     scene: 0,
     scenes: [{ nodes: [0] }],

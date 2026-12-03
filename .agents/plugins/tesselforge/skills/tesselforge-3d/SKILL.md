@@ -1,22 +1,22 @@
 ---
-name: synthomesh-3d
+name: tesselforge-3d
 description: >-
   Interactive 3D asset generation, viewport inspection, and Draco/WebP web optimization studio.
   Enables procedural Three.js geometry synthesis via Google Gemini, neural mesh synthesis via HuggingFace,
   and automated gltf-transform optimization (<5MB delivery payload).
 ---
 
-# SynthoMesh 3D Asset Studio Skill
+# TesselForge 3D Asset Studio Skill
 
-SynthoMesh is the official 3D asset creation and optimization toolkit for VS Code and Antigravity IDE.
+TesselForge is the official 3D asset creation and optimization toolkit for VS Code and Antigravity IDE.
 It equips agents to generate, preview, optimize, and inspect WebGL/PBR-ready 3D models (`.glb` / `.gltf`).
 
 --------------------------------------------------------------------------------
 
 ## Capabilities & Architecture
 
-SynthoMesh operates across core subsystems:
-1. **Interactive Viewport (`synthomesh.openViewport`)**: Three.js WebGL canvas with OrbitControls, PBR/HDRI lighting, wireframe mode, and live polygon/texture inspector.
+TesselForge operates across core subsystems:
+1. **Interactive Viewport (`tesselforge.openViewport`)**: Three.js WebGL canvas with OrbitControls, PBR/HDRI lighting, wireframe mode, and live polygon/texture inspector.
 2. **Multi-Format 3D & Web Exporter**: One-click export supporting 9 industry-standard formats:
    - 📦 **Standard 3D**: Binary GLTF (`.glb`), JSON GLTF (`.gltf`), Wavefront OBJ (`.obj`), Stereolithography (`.stl`), Polygon Format (`.ply`), Apple USDZ (`.usdz`).
    - 🌐 **Web & Developer**: Standalone Interactive Web Viewer (`.html` with embedded Three.js and OrbitControls), Procedural Source Script (`.js` / `.ts`), and Scene Object3D JSON (`.json`).
@@ -32,9 +32,9 @@ SynthoMesh operates across core subsystems:
 
 ## Agent MCP Tools
 
-When interacting with SynthoMesh programmatically, invoke these MCP tool endpoints:
+When interacting with TesselForge programmatically, invoke these MCP tool endpoints:
 
-### 1. `synthomesh_generate_3d`
+### 1. `tesselforge_generate_3d`
 Generate a 3D asset from a text description and save it into the workspace in any supported format.
 - **Parameters**:
   - `prompt` (string, required): Detailed visual description of the 3D model.
@@ -44,7 +44,7 @@ Generate a 3D asset from a text description and save it into the workspace in an
   - `format` (string, optional, default `"glb"`): Target format (`"glb"`, `"gltf"`, `"obj"`, `"stl"`, `"ply"`, `"usdz"`, `"html"`, `"js"`, `"json"`).
   - `optimize` (boolean, optional, default `true`): Apply Draco & WebP optimization.
 
-### 2. `synthomesh_refine_3d`
+### 2. `tesselforge_refine_3d`
 Applies targeted natural language delta modifications to an existing procedural Three.js 3D model using Gemini without rewriting from scratch.
 - **Parameters**:
   - `prompt` (string, required): Natural language refinement request (e.g. `"Add gold engravings and runic inlays"`).
@@ -52,14 +52,14 @@ Applies targeted natural language delta modifications to an existing procedural 
   - `assetPath` (string, optional): Path to existing `.js` procedural script file.
   - `model` (string, optional): Model variant (`"gemini-3.7-flash"`).
 
-### 3. `synthomesh_export_3d`
+### 3. `tesselforge_export_3d`
 Exports or converts 3D assets to standard 3D or web formats.
 - **Parameters**:
   - `format` (string, required): One of `"glb"`, `"gltf"`, `"obj"`, `"stl"`, `"ply"`, `"usdz"`, `"html"`, `"js"`, `"json"`.
   - `inputPath` (string, optional): Path to input model. If omitted, exports the active viewport model.
   - `outputPath` (string, optional): Custom destination file path.
 
-### 4. `synthomesh_optimize_3d`
+### 4. `tesselforge_optimize_3d`
 Compress and optimize an existing `.glb` or `.gltf` asset in the workspace.
 - **Parameters**:
   - `inputPath` (string, required): Relative or absolute path to the `.glb`/`.gltf` file.
@@ -68,12 +68,12 @@ Compress and optimize an existing `.glb` or `.gltf` asset in the workspace.
   - `textureFormat` (string, optional, default `"webp"`): Target texture format (`"webp"`, `"png"`, `"jpeg"`).
   - `maxTextureSize` (number, optional, default `1024`): Maximum texture resolution.
 
-### 5. `synthomesh_preview_3d`
+### 5. `tesselforge_preview_3d`
 Open or reveal the 3D Viewport and load the specified model.
 - **Parameters**:
   - `filePath` (string, required): Path to the 3D asset to render in the viewport.
 
-### 6. `synthomesh_list_assets`
+### 6. `tesselforge_list_assets`
 List all 3D assets in the configured workspace assets directory.
 - **Parameters**:
   - `directory` (string, optional): Subdirectory to scan (defaults to configured `3d-assets`).

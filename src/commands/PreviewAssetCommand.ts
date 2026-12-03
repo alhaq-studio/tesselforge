@@ -10,7 +10,7 @@ export async function executePreviewAsset(
     configManager: ConfigManager,
     uri?: vscode.Uri
 ): Promise<void> {
-    Logger.info('Executing synthomesh.previewAsset', { uri: uri?.fsPath });
+    Logger.info('Executing tesselforge.previewAsset', { uri: uri?.fsPath });
 
     let targetUri = uri;
     if (!targetUri) {

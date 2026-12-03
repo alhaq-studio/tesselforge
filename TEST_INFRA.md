@@ -1,18 +1,18 @@
-# SynthoMesh Test Infrastructure & 4-Tier Test Specification (TEST_INFRA.md)
+# TesselForge Test Infrastructure & 4-Tier Test Specification (TEST_INFRA.md)
 
 **Document Version**: 1.0.0  
-**Project**: SynthoMesh (VS Code & Antigravity IDE 3D Studio Extension)  
+**Project**: TesselForge (VS Code & Antigravity IDE 3D Studio Extension)  
 **Methodology**: 4-Tier Opaque-Box Automated Test Matrix + Headless Mock Verification  
 
 ---
 
 ## 1. Overview & Test Infrastructure Architecture
 
-The SynthoMesh test infrastructure is designed for 100% automated, deterministic, headless execution across local developer environments and CI/CD pipelines. It validates the full surface area of the extension—including Extension Host lifecycle, configuration management, 3D Webview RPC protocols, Three.js viewport metrics, Google Gemini procedural generation, HuggingFace mesh inference, `@gltf-transform` Draco/WebP optimization, Antigravity `SKILL.md`, and Model Context Protocol (MCP) tools.
+The TesselForge test infrastructure is designed for 100% automated, deterministic, headless execution across local developer environments and CI/CD pipelines. It validates the full surface area of the extension—including Extension Host lifecycle, configuration management, 3D Webview RPC protocols, Three.js viewport metrics, Google Gemini procedural generation, HuggingFace mesh inference, `@gltf-transform` Draco/WebP optimization, Antigravity `SKILL.md`, and Model Context Protocol (MCP) tools.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                   SYNTHOMESH TEST RUNNER TOPOLOGY                               │
+│                                   TESSELFORGE TEST RUNNER TOPOLOGY                               │
 ├─────────────────────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                                 │
 │  ┌───────────────────────────────────────────────────────────────────────────────────────────┐  │
@@ -56,13 +56,13 @@ The test suite is partitioned into four rigorous testing tiers:
 |:---|:---|:---|:---|
 | **F01** | Extension Manifest & Structure | `T1-F01-01` to `05` | Validates `package.json` manifest syntax, required contributes (commands, menus, configuration, chatParticipants), engines, main entry point, and icon path. |
 | **F02** | TypeScript Build Config | `T1-F02-01` to `05` | Validates `tsconfig.json` target ES2022, CommonJS module, strict mode, sourceMaps, outDir `dist`, and exclude patterns. |
-| **F03** | Extension Lifecycle & Channel | `T1-F03-01` to `05` | Validates `activate()` creates "SynthoMesh" OutputChannel, pushes disposables to `context.subscriptions`, logs startup, and `deactivate()` cleans up. |
+| **F03** | Extension Lifecycle & Channel | `T1-F03-01` to `05` | Validates `activate()` creates "TesselForge" OutputChannel, pushes disposables to `context.subscriptions`, logs startup, and `deactivate()` cleans up. |
 | **F04** | Configuration Manager | `T1-F04-01` to `05` | Validates reading `geminiApiKey`, `huggingFaceToken`, `assetsDirectory`, `autoOptimize`, `dracoCompression`, `textureFormat`, `maxPayloadMB`, and `onDidChangeConfiguration` listener. |
-| **F05** | Command Registration | `T1-F05-01` to `05` | Validates registration and execution of `synthomesh.openViewport`, `synthomesh.generateModel`, `synthomesh.optimizeModel`, `synthomesh.previewAsset`, `synthomesh.openSettings`. |
+| **F05** | Command Registration | `T1-F05-01` to `05` | Validates registration and execution of `tesselforge.openViewport`, `tesselforge.generateModel`, `tesselforge.optimizeModel`, `tesselforge.previewAsset`, `tesselforge.openSettings`. |
 | **F06** | Workspace Asset Storage | `T1-F06-01` to `05` | Validates default `3d-assets` directory resolution, recursive directory creation, collision-free filename generation (`slug_1.glb`), and binary write. |
-| **F07** | Antigravity SKILL.md | `T1-F07-01` to `05` | Validates `SKILL.md` presence at root, YAML frontmatter (`name: synthomesh-3d`, `description`), tool definitions, prompt guidelines, and optimization standards. |
-| **F08** | MCP Tools Integration | `T1-F08-01` to `05` | Validates registration and execution of `synthomesh_generate_3d`, `synthomesh_optimize_3d`, `synthomesh_preview_3d`, `synthomesh_list_assets` tools and schema compliance. |
-| **F09** | Chat Participant & Slash Commands | `T1-F09-01` to `05` | Validates `@synthomesh` chat participant registration, `/generate`, `/optimize`, `/preview`, `/help` slash command handlers, and streamed response formatting. |
+| **F07** | Antigravity SKILL.md | `T1-F07-01` to `05` | Validates `SKILL.md` presence at root, YAML frontmatter (`name: tesselforge-3d`, `description`), tool definitions, prompt guidelines, and optimization standards. |
+| **F08** | MCP Tools Integration | `T1-F08-01` to `05` | Validates registration and execution of `tesselforge_generate_3d`, `tesselforge_optimize_3d`, `tesselforge_preview_3d`, `tesselforge_list_assets` tools and schema compliance. |
+| **F09** | Chat Participant & Slash Commands | `T1-F09-01` to `05` | Validates `@tesselforge` chat participant registration, `/generate`, `/optimize`, `/preview`, `/help` slash command handlers, and streamed response formatting. |
 | **F10** | ViewportPanel Webview Manager | `T1-F10-01` to `05` | Validates singleton lifecycle (`createOrShow`), `ViewColumn.Beside`, `retainContextWhenHidden: true`, CSP nonces, and panel disposal. |
 | **F11** | Plain Three.js Viewport Engine | `T1-F11-01` to `05` | Validates WebGLRenderer setup, PerspectiveCamera, OrbitControls damping, resize handlers, and auto-framing bounding sphere calculation. |
 | **F12** | Procedural Environment Lighting | `T1-F12-01` to `05` | Validates `RoomEnvironment` + `PMREMGenerator` IBL setup, key light, fill light, hemisphere light, and zero external HDR download dependency. |
@@ -128,12 +128,12 @@ The test suite is partitioned into four rigorous testing tiers:
 |:---|:---|:---|:---|
 | `T3-X01` | **Gemini -> Optimizer -> Storage -> Viewport** | 1. Prompt "low-poly pine tree" sent to Gemini.<br>2. Procedural Three.js code executed in sandbox.<br>3. Scene exported to raw GLB via `GLTFExporter`.<br>4. `@gltf-transform` applies Draco & pruning.<br>5. Saved to `./3d-assets/low_poly_pine_tree.glb`.<br>6. Viewport reloads optimized model. | - Raw GLB converted to Draco GLB.<br>- Compression ratio > 40%.<br>- File saved to active workspace.<br>- Viewport HUD displays triangle count & file size.<br>- Output channel logs each step. |
 | `T3-X02` | **HuggingFace -> WebP Optimizer -> Inspector HUD** | 1. Prompt sent to HuggingFace TripoSR endpoint.<br>2. Binary GLB stream ingested.<br>3. Textures resized and converted to WebP.<br>4. Model loaded into Three.js scene.<br>5. Inspector HUD computes live metrics. | - Model rendered with PBR textures.<br>- Textures converted to WebP format.<br>- Inspector displays texture resolution & count.<br>- Estimated file size matches binary length. |
-| `T3-X03` | **MCP Generate Tool -> Asset Manager -> MCP List Tool** | 1. MCP client calls `synthomesh_generate_3d`.<br>2. Generation and Draco optimization execute.<br>3. Asset written to workspace.<br>4. MCP client calls `synthomesh_list_assets`. | - Generated asset appears in `synthomesh_list_assets` array.<br>- Metadata contains `sizeBytes`, `modified`, and relative path.<br>- MCP responses conform to JSON-RPC schema. |
-| `T3-X04` | **Chat Slash Command -> Preview Command -> Viewport Panel** | 1. User types `@synthomesh /generate wooden crate`.<br>2. Chat participant streams progress.<br>3. Interactive action button `"Open in 3D Viewport"` generated.<br>4. User clicks button, triggering `synthomesh.previewAsset`. | - Viewport panel opens in adjacent column.<br>- Model loaded into scene.<br>- Orbit controls centered on wooden crate bounding box. |
+| `T3-X03` | **MCP Generate Tool -> Asset Manager -> MCP List Tool** | 1. MCP client calls `tesselforge_generate_3d`.<br>2. Generation and Draco optimization execute.<br>3. Asset written to workspace.<br>4. MCP client calls `tesselforge_list_assets`. | - Generated asset appears in `tesselforge_list_assets` array.<br>- Metadata contains `sizeBytes`, `modified`, and relative path.<br>- MCP responses conform to JSON-RPC schema. |
+| `T3-X04` | **Chat Slash Command -> Preview Command -> Viewport Panel** | 1. User types `@tesselforge /generate wooden crate`.<br>2. Chat participant streams progress.<br>3. Interactive action button `"Open in 3D Viewport"` generated.<br>4. User clicks button, triggering `tesselforge.previewAsset`. | - Viewport panel opens in adjacent column.<br>- Model loaded into scene.<br>- Orbit controls centered on wooden crate bounding box. |
 | `T3-X05` | **Wireframe Mode Toggle during Live Hot-Reload** | 1. Wireframe enabled in Viewport.<br>2. New procedural code hot-reloaded from Gemini.<br>3. Viewport updates scene graph.<br>4. Wireframe mode evaluated. | - New model inherits active wireframe state or resets cleanly without corrupting original materials. |
-| `T3-X06` | **Workspace Configuration Change -> Storage Redirection** | 1. Configuration `synthomesh.assetsDirectory` changed to `"models/exports"`.<br>2. ConfigManager fires `onConfigChanged`.<br>3. New asset generated. | - Target directory automatically updated.<br>- Intermediate folders created.<br>- File saved in new path. |
+| `T3-X06` | **Workspace Configuration Change -> Storage Redirection** | 1. Configuration `tesselforge.assetsDirectory` changed to `"models/exports"`.<br>2. ConfigManager fires `onConfigChanged`.<br>3. New asset generated. | - Target directory automatically updated.<br>- Intermediate folders created.<br>- File saved in new path. |
 | `T3-X07` | **Optimization Engine -> Payload Budget Secondary Pass** | 1. Input model has 4096x4096 textures (8MB).<br>2. Pass 1: Draco applied (6MB, > 5MB limit).<br>3. Budget gate detects violation -> Triggers Pass 2 (512x512 WebP). | - Final output byte length < 5,242,880 bytes (5MB).<br>- `payloadUnderBudget: true`.<br>- Warning logged to OutputChannel. |
-| `T3-X08` | **Corrupted GLB Import -> Viewport Error Recovery** | 1. Context menu `synthomesh.previewAsset` on corrupted file.<br>2. GLTFLoader parsing fails.<br>3. Error captured in webview and posted to extension host. | - Viewport does not crash or display blank canvas.<br>- Notification banner displays error.<br>- Previous default geometry remains visible. |
+| `T3-X08` | **Corrupted GLB Import -> Viewport Error Recovery** | 1. Context menu `tesselforge.previewAsset` on corrupted file.<br>2. GLTFLoader parsing fails.<br>3. Error captured in webview and posted to extension host. | - Viewport does not crash or display blank canvas.<br>- Notification banner displays error.<br>- Previous default geometry remains visible. |
 
 ---
 
@@ -142,7 +142,7 @@ The test suite is partitioned into four rigorous testing tiers:
 ### Scenario 1: Indie Game Developer Creating Web Props
 - **Persona**: Web game developer building a low-poly medieval village.
 - **Workflow**:
-  1. Opens SynthoMesh Viewport beside code editor (`synthomesh.openViewport`).
+  1. Opens TesselForge Viewport beside code editor (`tesselforge.openViewport`).
   2. Enters prompt: *"A stylized medieval wooden water well with a stone base and thatched roof"*.
   3. Gemini generates parametric Three.js geometry in under 2 seconds.
   4. Developer orbits around model, zooms in to inspect roof details, toggles Wireframe mode to verify topology clean quad/tri distribution.
@@ -153,18 +153,18 @@ The test suite is partitioned into four rigorous testing tiers:
 ### Scenario 2: Autonomous Antigravity AI Agent 3D Asset Pipeline
 - **Persona**: Antigravity autonomous coding agent building a 3D product showcase page.
 - **Workflow**:
-  1. Agent reads `SKILL.md` to discover `synthomesh-3d` capabilities.
-  2. Agent invokes MCP tool `synthomesh_generate_3d` with prompt: *"modern minimalist ergonomic office chair"*, pipeline: `"gemini"`.
-  3. SynthoMesh generates model, optimizes geometry, writes file, and returns structured JSON with relative path and metrics.
-  4. Agent queries `synthomesh_list_assets` to verify generated assets.
-  5. Agent invokes `synthomesh_optimize_3d` on custom imported logo asset.
+  1. Agent reads `SKILL.md` to discover `tesselforge-3d` capabilities.
+  2. Agent invokes MCP tool `tesselforge_generate_3d` with prompt: *"modern minimalist ergonomic office chair"*, pipeline: `"gemini"`.
+  3. TesselForge generates model, optimizes geometry, writes file, and returns structured JSON with relative path and metrics.
+  4. Agent queries `tesselforge_list_assets` to verify generated assets.
+  5. Agent invokes `tesselforge_optimize_3d` on custom imported logo asset.
   6. Agent embeds optimized assets into HTML/Three.js web application.
 
 ### Scenario 3: Technical 3D Artist Optimizing Heavy External Assets
 - **Persona**: 3D artist with a heavy 25MB photogrammetry model.
 - **Workflow**:
   1. Right-clicks `scanned_statue.glb` in VS Code Explorer -> selects *"Optimize 3D Model (Draco & WebP)"*.
-  2. SynthoMesh processes file:
+  2. TesselForge processes file:
      - 4096x4096 uncompressed textures resized to 1024x1024 WebP.
      - 250,000 vertices compressed with Draco quantization.
      - Unused material slots and empty nodes pruned.
@@ -175,15 +175,15 @@ The test suite is partitioned into four rigorous testing tiers:
 ### Scenario 4: Natural Language Chat-Driven Workflow
 - **Persona**: Developer using VS Code Chat assistant for rapid prototyping.
 - **Workflow**:
-  1. Developer opens Chat and types: `@synthomesh /generate low-poly red sports car`.
-  2. SynthoMesh chat participant streams generation progress.
+  1. Developer opens Chat and types: `@tesselforge /generate low-poly red sports car`.
+  2. TesselForge chat participant streams generation progress.
   3. Returns markdown summary card with polygon count and interactive button `[👁️ Open in 3D Viewport]`.
   4. Developer clicks button -> Viewport opens with red sports car rendered with metallic PBR reflections and ground shadow.
 
 ### Scenario 5: Offline / Air-Gapped Environment Resilience
 - **Persona**: Developer working offline on a flight without internet connectivity or API keys.
 - **Workflow**:
-  1. Developer launches `synthomesh.generateModel`.
+  1. Developer launches `tesselforge.generateModel`.
   2. Extension detects missing Gemini API key and offline state.
   3. Instead of crashing, displays clear configuration guide and offers deterministic offline procedural templates.
   4. Developer selects offline template -> Viewport renders procedural crystal polyhedron.
@@ -212,4 +212,4 @@ npm run compile
 ```
 
 ---
-*Authored by E2E Testing Track Orchestrator. Conforms to SynthoMesh Dual Track Testing Specification.*
+*Authored by E2E Testing Track Orchestrator. Conforms to TesselForge Dual Track Testing Specification.*

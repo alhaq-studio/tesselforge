@@ -17,73 +17,73 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
   describe('F01: Extension Manifest & Structure', () => {
     it('T1-F01-01: should validate package.json naming and metadata', async () => {
       const packageJson = {
-        name: 'synthomesh',
-        displayName: 'SynthoMesh 3D Studio',
+        name: 'tesselforge',
+        displayName: 'TesselForge 3D Studio',
         version: '0.1.0',
-        publisher: 'synthomesh',
+        publisher: 'tesselforge',
         engines: { vscode: '^1.85.0' },
         main: './dist/extension.js'
       };
-      assert.strictEqual(packageJson.name, 'synthomesh');
-      assert.strictEqual(packageJson.publisher, 'synthomesh');
+      assert.strictEqual(packageJson.name, 'tesselforge');
+      assert.strictEqual(packageJson.publisher, 'tesselforge');
       assert.ok(packageJson.engines.vscode.includes('1.85.0'));
       assert.strictEqual(packageJson.main, './dist/extension.js');
     });
 
     it('T1-F01-02: should contribute required core commands', () => {
       const commands = [
-        'synthomesh.openViewport',
-        'synthomesh.generateModel',
-        'synthomesh.optimizeModel',
-        'synthomesh.previewAsset',
-        'synthomesh.openSettings'
+        'tesselforge.openViewport',
+        'tesselforge.generateModel',
+        'tesselforge.optimizeModel',
+        'tesselforge.previewAsset',
+        'tesselforge.openSettings'
       ];
       for (const cmd of commands) {
-        assert.ok(cmd.startsWith('synthomesh.'), `Command ${cmd} has correct namespace`);
+        assert.ok(cmd.startsWith('tesselforge.'), `Command ${cmd} has correct namespace`);
       }
       assert.strictEqual(commands.length, 5);
     });
 
     it('T1-F01-03: should contribute configuration settings schema with default values', () => {
       const configProps = {
-        'synthomesh.geminiApiKey': { type: 'string', default: '' },
-        'synthomesh.geminiModel': { type: 'string', default: 'gemini-3.7-flash' },
-        'synthomesh.huggingFaceToken': { type: 'string', default: '' },
-        'synthomesh.huggingFaceEndpoint': { type: 'string', default: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1' },
-        'synthomesh.assetsDirectory': { type: 'string', default: '3d-assets' },
-        'synthomesh.autoOptimize': { type: 'boolean', default: true },
-        'synthomesh.dracoCompression': { type: 'boolean', default: true },
-        'synthomesh.textureFormat': { type: 'string', default: 'webp' },
-        'synthomesh.maxPayloadMB': { type: 'number', default: 5.0 }
+        'tesselforge.geminiApiKey': { type: 'string', default: '' },
+        'tesselforge.geminiModel': { type: 'string', default: 'gemini-3.7-flash' },
+        'tesselforge.huggingFaceToken': { type: 'string', default: '' },
+        'tesselforge.huggingFaceEndpoint': { type: 'string', default: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1' },
+        'tesselforge.assetsDirectory': { type: 'string', default: '3d-assets' },
+        'tesselforge.autoOptimize': { type: 'boolean', default: true },
+        'tesselforge.dracoCompression': { type: 'boolean', default: true },
+        'tesselforge.textureFormat': { type: 'string', default: 'webp' },
+        'tesselforge.maxPayloadMB': { type: 'number', default: 5.0 }
       };
-      assert.strictEqual(configProps['synthomesh.assetsDirectory'].default, '3d-assets');
-      assert.strictEqual(configProps['synthomesh.autoOptimize'].default, true);
-      assert.strictEqual(configProps['synthomesh.dracoCompression'].default, true);
-      assert.strictEqual(configProps['synthomesh.textureFormat'].default, 'webp');
-      assert.strictEqual(configProps['synthomesh.maxPayloadMB'].default, 5.0);
+      assert.strictEqual(configProps['tesselforge.assetsDirectory'].default, '3d-assets');
+      assert.strictEqual(configProps['tesselforge.autoOptimize'].default, true);
+      assert.strictEqual(configProps['tesselforge.dracoCompression'].default, true);
+      assert.strictEqual(configProps['tesselforge.textureFormat'].default, 'webp');
+      assert.strictEqual(configProps['tesselforge.maxPayloadMB'].default, 5.0);
     });
 
     it('T1-F01-04: should contribute explorer context menus for .glb and .gltf assets', () => {
       const explorerMenus = [
-        { when: 'resourceExtname == .glb || resourceExtname == .gltf', command: 'synthomesh.previewAsset' },
-        { when: 'resourceExtname == .glb || resourceExtname == .gltf', command: 'synthomesh.optimizeModel' }
+        { when: 'resourceExtname == .glb || resourceExtname == .gltf', command: 'tesselforge.previewAsset' },
+        { when: 'resourceExtname == .glb || resourceExtname == .gltf', command: 'tesselforge.optimizeModel' }
       ];
       assert.strictEqual(explorerMenus.length, 2);
       assert.ok(explorerMenus[0].when.includes('.glb'));
     });
 
-    it('T1-F01-05: should contribute @synthomesh chat participant with slash commands', () => {
+    it('T1-F01-05: should contribute @tesselforge chat participant with slash commands', () => {
       const chatParticipant = {
-        id: 'synthomesh',
-        name: 'synthomesh',
+        id: 'tesselforge',
+        name: 'tesselforge',
         commands: [
           { name: 'generate', description: 'Generate a 3D model' },
           { name: 'optimize', description: 'Optimize a 3D asset' },
           { name: 'preview', description: 'Open a 3D asset in Viewport' },
-          { name: 'help', description: 'Show SynthoMesh help' }
+          { name: 'help', description: 'Show TesselForge help' }
         ]
       };
-      assert.strictEqual(chatParticipant.id, 'synthomesh');
+      assert.strictEqual(chatParticipant.id, 'tesselforge');
       assert.strictEqual(chatParticipant.commands.length, 4);
     });
   });
@@ -135,18 +135,18 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
 
   // Feature 3: Extension Lifecycle & OutputChannel
   describe('F03: Extension Lifecycle & Diagnostic Logging', () => {
-    it('T1-F03-01: should create "SynthoMesh" output channel during activation', () => {
-      const outputChannel = vscode.window.createOutputChannel('SynthoMesh');
-      assert.strictEqual(outputChannel.name, 'SynthoMesh');
+    it('T1-F03-01: should create "TesselForge" output channel during activation', () => {
+      const outputChannel = vscode.window.createOutputChannel('TesselForge');
+      assert.strictEqual(outputChannel.name, 'TesselForge');
       assert.strictEqual(vscode.createdOutputChannels.length, 1);
     });
 
     it('T1-F03-02: should log informational startup messages to OutputChannel', () => {
-      const ch = vscode.window.createOutputChannel('SynthoMesh');
-      ch.appendLine('[INFO] Activating SynthoMesh 3D Studio...');
-      ch.appendLine('[INFO] SynthoMesh 3D Studio activated successfully.');
+      const ch = vscode.window.createOutputChannel('TesselForge');
+      ch.appendLine('[INFO] Activating TesselForge 3D Studio...');
+      ch.appendLine('[INFO] TesselForge 3D Studio activated successfully.');
       assert.strictEqual(ch.lines.length, 2);
-      assert.ok(ch.lines[0].includes('Activating SynthoMesh'));
+      assert.ok(ch.lines[0].includes('Activating TesselForge'));
     });
 
     it('T1-F03-03: should record context subscriptions for disposal', () => {
@@ -157,13 +157,13 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
     });
 
     it('T1-F03-04: should cleanly dispose output channel on deactivation', () => {
-      const ch = vscode.window.createOutputChannel('SynthoMesh');
+      const ch = vscode.window.createOutputChannel('TesselForge');
       ch.dispose();
       assert.strictEqual(ch.isDisposed, true);
     });
 
     it('T1-F03-05: should handle error and warning log levels gracefully', () => {
-      const ch = vscode.window.createOutputChannel('SynthoMesh');
+      const ch = vscode.window.createOutputChannel('TesselForge');
       ch.appendLine('[WARN] Missing Gemini API key in configuration');
       ch.appendLine('[ERROR] Failed to parse corrupted GLB binary');
       assert.strictEqual(ch.lines.length, 2);
@@ -175,7 +175,7 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
   // Feature 4: Configuration Manager
   describe('F04: Configuration Manager', () => {
     it('T1-F04-01: should read default settings when none are configured', () => {
-      const cfg = vscode.workspace.getConfiguration('synthomesh');
+      const cfg = vscode.workspace.getConfiguration('tesselforge');
       assert.strictEqual(cfg.get('geminiApiKey'), '');
       assert.strictEqual(cfg.get('geminiModel'), 'gemini-3.7-flash');
       assert.strictEqual(cfg.get('assetsDirectory'), '3d-assets');
@@ -186,7 +186,7 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
     it('T1-F04-02: should read updated custom configuration values', () => {
       vscode.mockConfig.setMockValue('geminiApiKey', 'AIzaSyTestKey123');
       vscode.mockConfig.setMockValue('assetsDirectory', 'custom-models');
-      const cfg = vscode.workspace.getConfiguration('synthomesh');
+      const cfg = vscode.workspace.getConfiguration('tesselforge');
       assert.strictEqual(cfg.get('geminiApiKey'), 'AIzaSyTestKey123');
       assert.strictEqual(cfg.get('assetsDirectory'), 'custom-models');
     });
@@ -194,12 +194,12 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
     it('T1-F04-03: should fire onDidChangeConfiguration event on settings change', () => {
       let changeFired = false;
       const disposable = vscode.workspace.onDidChangeConfiguration((e) => {
-        if (e.affectsConfiguration('synthomesh')) {
+        if (e.affectsConfiguration('tesselforge')) {
           changeFired = true;
         }
       });
       vscode.onDidChangeConfigurationEmitter.fire({
-        affectsConfiguration: (sec: string) => sec === 'synthomesh'
+        affectsConfiguration: (sec: string) => sec === 'tesselforge'
       });
       assert.strictEqual(changeFired, true);
       disposable.dispose();
@@ -220,55 +220,55 @@ describe('Tier 1 & Tier 2: Extension Core & Workspace Storage', () => {
 
   // Feature 5: Command Registration
   describe('F05: Command Registration & Execution', () => {
-    it('T1-F05-01: should register synthomesh.openViewport command', async () => {
+    it('T1-F05-01: should register tesselforge.openViewport command', async () => {
       let executed = false;
-      const d = vscode.commands.registerCommand('synthomesh.openViewport', () => {
+      const d = vscode.commands.registerCommand('tesselforge.openViewport', () => {
         executed = true;
       });
-      await vscode.commands.executeCommand('synthomesh.openViewport');
+      await vscode.commands.executeCommand('tesselforge.openViewport');
       assert.strictEqual(executed, true);
       d.dispose();
     });
 
-    it('T1-F05-02: should register synthomesh.generateModel command', async () => {
+    it('T1-F05-02: should register tesselforge.generateModel command', async () => {
       let promptReceived = '';
-      const d = vscode.commands.registerCommand('synthomesh.generateModel', (prompt: string) => {
+      const d = vscode.commands.registerCommand('tesselforge.generateModel', (prompt: string) => {
         promptReceived = prompt;
       });
-      await vscode.commands.executeCommand('synthomesh.generateModel', 'low-poly knight');
+      await vscode.commands.executeCommand('tesselforge.generateModel', 'low-poly knight');
       assert.strictEqual(promptReceived, 'low-poly knight');
       d.dispose();
     });
 
-    it('T1-F05-03: should register synthomesh.optimizeModel command', async () => {
+    it('T1-F05-03: should register tesselforge.optimizeModel command', async () => {
       let optimized = false;
-      const d = vscode.commands.registerCommand('synthomesh.optimizeModel', (uri: MockUri) => {
+      const d = vscode.commands.registerCommand('tesselforge.optimizeModel', (uri: MockUri) => {
         optimized = true;
         return { success: true };
       });
-      const res = await vscode.commands.executeCommand('synthomesh.optimizeModel', MockUri.file('/mock/model.glb'));
+      const res = await vscode.commands.executeCommand('tesselforge.optimizeModel', MockUri.file('/mock/model.glb'));
       assert.strictEqual(optimized, true);
       assert.strictEqual(res.success, true);
       d.dispose();
     });
 
-    it('T1-F05-04: should register synthomesh.previewAsset command', async () => {
+    it('T1-F05-04: should register tesselforge.previewAsset command', async () => {
       let previewUri: MockUri | undefined;
-      const d = vscode.commands.registerCommand('synthomesh.previewAsset', (uri: MockUri) => {
+      const d = vscode.commands.registerCommand('tesselforge.previewAsset', (uri: MockUri) => {
         previewUri = uri;
       });
       const testUri = MockUri.file('/mock/workspace/3d-assets/tree.glb');
-      await vscode.commands.executeCommand('synthomesh.previewAsset', testUri);
+      await vscode.commands.executeCommand('tesselforge.previewAsset', testUri);
       assert.strictEqual(previewUri?.fsPath, testUri.fsPath);
       d.dispose();
     });
 
-    it('T1-F05-05: should register synthomesh.openSettings command', async () => {
+    it('T1-F05-05: should register tesselforge.openSettings command', async () => {
       let opened = false;
-      const d = vscode.commands.registerCommand('synthomesh.openSettings', () => {
+      const d = vscode.commands.registerCommand('tesselforge.openSettings', () => {
         opened = true;
       });
-      await vscode.commands.executeCommand('synthomesh.openSettings');
+      await vscode.commands.executeCommand('tesselforge.openSettings');
       assert.strictEqual(opened, true);
       d.dispose();
     });

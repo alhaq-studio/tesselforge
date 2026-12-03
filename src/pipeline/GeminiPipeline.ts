@@ -100,7 +100,7 @@ export async function generateWithGemini(
         return {
             success: false,
             mode: 'gemini',
-            error: 'Gemini API key is not configured. Set "synthomesh.geminiApiKey" in VS Code settings.'
+            error: 'Gemini API key is not configured. Set "tesselforge.geminiApiKey" in VS Code settings.'
         };
     }
 
@@ -240,7 +240,7 @@ export async function refineWithGemini(
         return {
             success: false,
             mode: 'gemini',
-            error: 'Gemini API key is not configured. Set "synthomesh.geminiApiKey" in VS Code settings.'
+            error: 'Gemini API key is not configured. Set "tesselforge.geminiApiKey" in VS Code settings.'
         };
     }
 

@@ -16,7 +16,7 @@ export function registerChatParticipant(
 
     try {
         const participant = (vscode as any).chat.createChatParticipant(
-            'synthomesh',
+            'tesselforge',
             async (
                 request: any,
                 chatContext: any,
@@ -54,7 +54,7 @@ export function registerChatParticipant(
 
         participant.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'icon.png');
         context.subscriptions.push(participant);
-        Logger.info('Registered @synthomesh chat participant.');
+        Logger.info('Registered @tesselforge chat participant.');
     } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         Logger.warn(`Failed to register chat participant: ${errorMsg}`);
@@ -70,11 +70,11 @@ async function handleChatGenerate(
     _token: vscode.CancellationToken
 ): Promise<void> {
     if (!prompt) {
-        response.markdown('Please specify a description of the 3D model to generate.\n\n*Example*: `@synthomesh /generate a low-poly medieval wooden crate with iron corner brackets`');
+        response.markdown('Please specify a description of the 3D model to generate.\n\n*Example*: `@tesselforge /generate a low-poly medieval wooden crate with iron corner brackets`');
         return;
     }
 
-    response.markdown(`$(sparkle) **SynthoMesh 3D Generation Initiated**\n\nPrompt: _"${prompt}"_\n\nOpening 3D Viewport to render parametric Three.js geometry...`);
+    response.markdown(`$(sparkle) **TesselForge 3D Generation Initiated**\n\nPrompt: _"${prompt}"_\n\nOpening 3D Viewport to render parametric Three.js geometry...`);
     
     try {
         const panel = ViewportPanel.render(context.extensionUri, assetStorage, configManager);
@@ -96,7 +96,7 @@ async function handleChatOptimize(
     configManager: ConfigManager,
     _token: vscode.CancellationToken
 ): Promise<void> {
-    response.markdown('$(zap) **SynthoMesh Web Optimization**\n\nAnalyzing model geometry, applying Draco compression, and transcoding textures to WebP...');
+    response.markdown('$(zap) **TesselForge Web Optimization**\n\nAnalyzing model geometry, applying Draco compression, and transcoding textures to WebP...');
     
     try {
         const assets = await assetStorage.listAssets();
@@ -118,7 +118,7 @@ async function handleChatOptimize(
 
         response.markdown(`\n\nOptimizing **\`${targetAsset.relativePath}\`** (${(targetAsset.sizeBytes / 1024).toFixed(1)} KB)...`);
         
-        await vscode.commands.executeCommand('synthomesh.optimizeModel', targetAsset.fileUri);
+        await vscode.commands.executeCommand('tesselforge.optimizeModel', targetAsset.fileUri);
         response.markdown(`\n\n$(check) Optimization complete! Target web payload budget: **< ${configManager.maxPayloadMB} MB**.`);
     } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
@@ -149,13 +149,13 @@ async function handleChatPreview(
         }
 
         if (!targetUri) {
-            response.markdown('No 3D asset specified and no assets found in workspace. Generate a model with `@synthomesh /generate <prompt>` first.');
+            response.markdown('No 3D asset specified and no assets found in workspace. Generate a model with `@tesselforge /generate <prompt>` first.');
             return;
         }
 
         const panel = ViewportPanel.render(context.extensionUri, assetStorage, configManager);
         await panel.loadModelFromUri(targetUri);
-        response.markdown(`$(eye) **Previewing 3D Model**: \`${vscode.workspace.asRelativePath(targetUri)}\` in SynthoMesh Viewport.`);
+        response.markdown(`$(eye) **Previewing 3D Model**: \`${vscode.workspace.asRelativePath(targetUri)}\` in TesselForge Viewport.`);
     } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         response.markdown(`$(error) **Preview Error**: ${errorMsg}`);
@@ -168,7 +168,7 @@ async function handleChatRefine(
     configManager: ConfigManager
 ): Promise<void> {
     if (!prompt) {
-        response.markdown('Please specify how you want to refine the 3D model.\n\n*Example*: `@synthomesh /refine Add glowing neon trims`');
+        response.markdown('Please specify how you want to refine the 3D model.\n\n*Example*: `@tesselforge /refine Add glowing neon trims`');
         return;
     }
 
@@ -183,7 +183,7 @@ async function handleChatRefine(
          return;
     }
     
-    response.markdown(`$(sparkle) **SynthoMesh 3D Refinement**\n\nRefining procedural code with prompt: _"${prompt}"_...`);
+    response.markdown(`$(sparkle) **TesselForge 3D Refinement**\n\nRefining procedural code with prompt: _"${prompt}"_...`);
     try {
         const { refineWithGemini } = await import('../pipeline/GeminiPipeline');
         const result = await refineWithGemini({
@@ -236,9 +236,9 @@ async function handleChatExport(
 }
 
 function handleChatHelp(response: any): void {
-    response.markdown(`### $(star-full) SynthoMesh 3D Studio Assistant
+    response.markdown(`### $(star-full) TesselForge 3D Studio Assistant
 
-SynthoMesh empowers you to generate, preview, optimize, and inspect lightweight 3D assets directly inside VS Code and Antigravity IDE.
+TesselForge empowers you to generate, preview, optimize, and inspect lightweight 3D assets directly inside VS Code and Antigravity IDE.
 
 #### Slash Commands
 - **\`/generate <prompt>\`**: Procedurally generate 3D Three.js geometry via Gemini AI or neural mesh synthesis via HuggingFace.
@@ -249,12 +249,12 @@ SynthoMesh empowers you to generate, preview, optimize, and inspect lightweight 
 - **\`/help\`**: Display this command guide and tips.
 
 #### Antigravity MCP Tools
-Agents can invoke SynthoMesh programmatically via MCP:
-- \`synthomesh_generate_3d\`
-- \`synthomesh_refine_3d\`
-- \`synthomesh_export_3d\`
-- \`synthomesh_optimize_3d\`
-- \`synthomesh_preview_3d\`
-- \`synthomesh_list_assets\`
+Agents can invoke TesselForge programmatically via MCP:
+- \`tesselforge_generate_3d\`
+- \`tesselforge_refine_3d\`
+- \`tesselforge_export_3d\`
+- \`tesselforge_optimize_3d\`
+- \`tesselforge_preview_3d\`
+- \`tesselforge_list_assets\`
 `);
 }

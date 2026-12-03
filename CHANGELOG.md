@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the **SynthoMesh 3D Studio** extension and web platform are documented in this file.
+All notable changes to the **TesselForge 3D Studio** extension and web platform are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -54,9 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Client-side direct browser downloads for all 11 export formats.
   - Local asset drag-and-drop, scene hierarchy outliner, PBR editing, physics, and multi-format export directly in the browser.
 - **Antigravity AI Agent & MCP Integration**:
-  - Model Context Protocol (MCP) tool endpoints: `synthomesh_generate_3d`, `synthomesh_optimize_3d`, `synthomesh_preview_3d`, and `synthomesh_list_assets`.
+  - Model Context Protocol (MCP) tool endpoints: `tesselforge_generate_3d`, `tesselforge_optimize_3d`, `tesselforge_preview_3d`, and `tesselforge_list_assets`.
   - Comprehensive `SKILL.md` instruction guide and system prompt recipes for autonomous AI pair programming.
-  - `@synthomesh` VS Code chat participant with `/generate`, `/optimize`, `/preview`, and `/help` slash commands.
+  - `@tesselforge` VS Code chat participant with `/generate`, `/optimize`, `/preview`, and `/help` slash commands.
 - **Live Mesh Inspector HUD**:
   - Real-time metrics card tracking Triangles, Vertices, Unique Meshes, Geometries, Materials, Textures, File Size, Draw Calls, and Bounding Box dimensions.
 - **Robust Test Infrastructure**:

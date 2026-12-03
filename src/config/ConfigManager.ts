@@ -1,20 +1,20 @@
 import * as vscode from 'vscode';
-import { SynthoMeshConfig, TextureFormat } from './types';
+import { TesselForgeConfig, TextureFormat } from './types';
 import { Logger } from '../core/Logger';
 
 export class ConfigManager implements vscode.Disposable {
-    private config: SynthoMeshConfig;
+    private config: TesselForgeConfig;
     private disposable: vscode.Disposable;
-    private readonly onConfigChangedEmitter = new vscode.EventEmitter<SynthoMeshConfig>();
+    private readonly onConfigChangedEmitter = new vscode.EventEmitter<TesselForgeConfig>();
     public readonly onConfigChanged = this.onConfigChangedEmitter.event;
 
     constructor() {
         this.config = this.readConfig();
         this.disposable = vscode.workspace.onDidChangeConfiguration((e: vscode.ConfigurationChangeEvent) => {
-            if (e.affectsConfiguration('synthomesh')) {
+            if (e.affectsConfiguration('tesselforge')) {
                 const prev = this.config;
                 this.config = this.readConfig();
-                Logger.debug('SynthoMesh configuration updated', {
+                Logger.debug('TesselForge configuration updated', {
                     prev: this.sanitizeForLogging(prev),
                     updated: this.sanitizeForLogging(this.config)
                 });
@@ -23,7 +23,7 @@ export class ConfigManager implements vscode.Disposable {
         });
     }
 
-    private sanitizeForLogging(cfg: SynthoMeshConfig): Record<string, unknown> {
+    private sanitizeForLogging(cfg: TesselForgeConfig): Record<string, unknown> {
         return {
             ...cfg,
             geminiApiKey: cfg.geminiApiKey ? '***' : '',
@@ -31,8 +31,8 @@ export class ConfigManager implements vscode.Disposable {
         };
     }
 
-    private readConfig(): SynthoMeshConfig {
-        const wsConfig = vscode.workspace.getConfiguration('synthomesh');
+    private readConfig(): TesselForgeConfig {
+        const wsConfig = vscode.workspace.getConfiguration('tesselforge');
         const rawFormat = wsConfig.get<string>('textureFormat', 'webp');
         const textureFormat: TextureFormat = (rawFormat === 'png' || rawFormat === 'jpeg' || rawFormat === 'webp')
             ? rawFormat
@@ -54,7 +54,7 @@ export class ConfigManager implements vscode.Disposable {
         };
     }
 
-    public getConfig(): Readonly<SynthoMeshConfig> {
+    public getConfig(): Readonly<TesselForgeConfig> {
         return this.config;
     }
 
@@ -94,12 +94,12 @@ export class ConfigManager implements vscode.Disposable {
         return this.config.maxPayloadMB;
     }
 
-    public async updateConfig<K extends keyof SynthoMeshConfig>(
+    public async updateConfig<K extends keyof TesselForgeConfig>(
         key: K,
-        value: SynthoMeshConfig[K],
+        value: TesselForgeConfig[K],
         target: vscode.ConfigurationTarget = vscode.ConfigurationTarget.Global
     ): Promise<void> {
-        const wsConfig = vscode.workspace.getConfiguration('synthomesh');
+        const wsConfig = vscode.workspace.getConfiguration('tesselforge');
         await wsConfig.update(key, value, target);
         this.config = this.readConfig();
     }

@@ -12,41 +12,41 @@ export function registerCommands(
     assetStorage: AssetStorage,
     configManager: ConfigManager
 ): void {
-    // 1. synthomesh.openViewport
+    // 1. tesselforge.openViewport
     context.subscriptions.push(
-        vscode.commands.registerCommand('synthomesh.openViewport', () => {
+        vscode.commands.registerCommand('tesselforge.openViewport', () => {
             return executeOpenViewport(context, assetStorage, configManager);
         })
     );
 
-    // 2. synthomesh.generateModel
+    // 2. tesselforge.generateModel
     context.subscriptions.push(
-        vscode.commands.registerCommand('synthomesh.generateModel', () => {
+        vscode.commands.registerCommand('tesselforge.generateModel', () => {
             return executeGenerateModel(context, assetStorage, configManager);
         })
     );
 
-    // 3. synthomesh.optimizeModel
+    // 3. tesselforge.optimizeModel
     context.subscriptions.push(
-        vscode.commands.registerCommand('synthomesh.optimizeModel', (uri?: vscode.Uri) => {
+        vscode.commands.registerCommand('tesselforge.optimizeModel', (uri?: vscode.Uri) => {
             return executeOptimizeModel(context, assetStorage, configManager, uri);
         })
     );
 
-    // 4. synthomesh.previewAsset
+    // 4. tesselforge.previewAsset
     context.subscriptions.push(
-        vscode.commands.registerCommand('synthomesh.previewAsset', (uri?: vscode.Uri) => {
+        vscode.commands.registerCommand('tesselforge.previewAsset', (uri?: vscode.Uri) => {
             return executePreviewAsset(context, assetStorage, configManager, uri);
         })
     );
 
-    // 5. synthomesh.openSettings
+    // 5. tesselforge.openSettings
     context.subscriptions.push(
-        vscode.commands.registerCommand('synthomesh.openSettings', () => {
-            Logger.info('Executing synthomesh.openSettings');
-            vscode.commands.executeCommand('workbench.action.openSettings', 'synthomesh');
+        vscode.commands.registerCommand('tesselforge.openSettings', () => {
+            Logger.info('Executing tesselforge.openSettings');
+            vscode.commands.executeCommand('workbench.action.openSettings', 'tesselforge');
         })
     );
 
-    Logger.info('Registered all SynthoMesh commands.');
+    Logger.info('Registered all TesselForge commands.');
 }

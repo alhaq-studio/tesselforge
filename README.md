@@ -1,6 +1,6 @@
 <div align="center">
 
-# ⬡ SynthoMesh 3D Studio
+# ⬡ TesselForge 3D Studio
 ### Modern 3D Viewport, AI Asset Synthesis & Web Optimization Studio for VS Code & Antigravity IDE
 **Built by [Al-Haq Studio](https://alhaq.uk)**
 
@@ -16,13 +16,13 @@
 
 ## 📖 Overview
 
-**SynthoMesh** is a next-generation 3D authoring, visualization, and optimization environment designed for modern web developers, game creators, and technical 3D artists. Operating seamlessly as both a **VS Code / Antigravity IDE Extension** and a **Standalone Browser Web Application**, SynthoMesh unifies interactive WebGL inspection, generative AI procedural geometry synthesis, neural mesh inference, Draco geometric compression, and multi-format exporting into one lightweight studio.
+**TesselForge** is a next-generation 3D authoring, visualization, and optimization environment designed for modern web developers, game creators, and technical 3D artists. Operating seamlessly as both a **VS Code / Antigravity IDE Extension** and a **Standalone Browser Web Application**, TesselForge unifies interactive WebGL inspection, generative AI procedural geometry synthesis, neural mesh inference, Draco geometric compression, and multi-format exporting into one lightweight studio.
 
 ---
 
 ## 🌐 Standalone Web Application & Universal Converter
 
-SynthoMesh runs **100% natively in the web browser** without requiring an IDE or terminal installation.
+TesselForge runs **100% natively in the web browser** without requiring an IDE or terminal installation.
 
 - **Local Web App Access**: Open [`web/index.html`](web/index.html) directly in any modern web browser (Chrome, Edge, Firefox, Safari).
 - **Official Web Portal**: Visit [alhaq.uk](https://alhaq.uk) for the latest hosted release, online documentation, and cloud features.
@@ -108,12 +108,12 @@ Export your 3D assets to 11 standard industry and frontend formats with one clic
 
 ### 9. 🔌 Antigravity AI Agent & MCP Tool Integration
 - **Model Context Protocol (MCP)** endpoints for AI coding agents:
-  - `synthomesh_generate_3d`: Autonomous text-to-3D asset generation.
-  - `synthomesh_optimize_3d`: Headless Draco and WebP asset optimization.
-  - `synthomesh_preview_3d`: Visual inspection and telemetry retrieval.
-  - `synthomesh_list_assets`: Workspace 3D asset cataloging.
+  - `tesselforge_generate_3d`: Autonomous text-to-3D asset generation.
+  - `tesselforge_optimize_3d`: Headless Draco and WebP asset optimization.
+  - `tesselforge_preview_3d`: Visual inspection and telemetry retrieval.
+  - `tesselforge_list_assets`: Workspace 3D asset cataloging.
 - **SKILL.md**: Root AI instruction set conforming to Antigravity guidelines.
-- **Chat Participant**: `@synthomesh` with `/generate`, `/optimize`, `/preview`, and `/help` slash commands.
+- **Chat Participant**: `@tesselforge` with `/generate`, `/optimize`, `/preview`, and `/help` slash commands.
 
 ---
 
@@ -145,7 +145,7 @@ Export your 3D assets to 11 standard industry and frontend formats with one clic
 
 ## 🔑 API Setup & Configuration Guide
 
-SynthoMesh features flexible configuration for both online AI synthesis and completely offline air-gapped workflows.
+TesselForge features flexible configuration for both online AI synthesis and completely offline air-gapped workflows.
 
 ### 1. Google Gemini API Setup (Procedural 3D Mode A)
 Google Gemini powers parametric Three.js procedural synthesis with live AST reverse-sync.
@@ -155,7 +155,7 @@ Google Gemini powers parametric Three.js procedural synthesis with live AST reve
    - Copy your key string (starts with `AIzaSy...`).
 2. **Configure in VS Code / Antigravity IDE**:
    - Press <kbd>Ctrl+,</kbd> (or <kbd>Cmd+,</kbd> on macOS) to open **Settings**.
-   - Type `synthomesh.geminiApiKey` in the search bar.
+   - Type `tesselforge.geminiApiKey` in the search bar.
    - Paste your API key into the input field.
    - *Alternative (Environment Variable)*: Add `export GEMINI_API_KEY="your-api-key"` to your `~/.bashrc` or `~/.zshrc`.
 
@@ -165,11 +165,11 @@ Google Gemini powers parametric Three.js procedural synthesis with live AST reve
 HuggingFace powers direct inference on state-of-the-art neural 3D models (TripoSR, Hunyuan3D, Shap-E, Point-E).
 1. **Get a User Access Token**:
    - Visit [HuggingFace Token Settings](https://huggingface.co/settings/tokens).
-   - Click **Create new token**, name it (e.g. `SynthoMesh-Studio`), and select **Read** permissions.
+   - Click **Create new token**, name it (e.g. `TesselForge-Studio`), and select **Read** permissions.
    - Copy your token (starts with `hf_...`).
 2. **Configure in VS Code / Antigravity IDE**:
    - Open **Settings** (<kbd>Ctrl+,</kbd>).
-   - Type `synthomesh.huggingFaceToken`.
+   - Type `tesselforge.huggingFaceToken`.
    - Paste your token into the input field.
    - *Alternative (Environment Variable)*: Add `export HUGGINGFACE_TOKEN="your-token"` to your shell environment.
 
@@ -184,7 +184,7 @@ HuggingFace powers direct inference on state-of-the-art neural 3D models (TripoS
 ---
 
 ### 4. 100% Offline / Air-Gapped Mode
-If you do not have network access or API keys, SynthoMesh operates completely offline with full studio features:
+If you do not have network access or API keys, TesselForge operates completely offline with full studio features:
 - ✅ Interactive Three.js WebGL canvas, OrbitControls, and camera viewplanes.
 - ✅ Scene hierarchy outliner, multi-mesh selection, and X-Ray transform gizmos.
 - ✅ Procedural Primitive Spawner (Boxes, Spheres, Cylinders, Toruses, Cones, Octahedrons).
@@ -197,16 +197,16 @@ If you do not have network access or API keys, SynthoMesh operates completely of
 
 ## ⚙️ Configuration & Settings
 
-Configure SynthoMesh via VS Code Settings (`Ctrl+,` or `Cmd+,` searching for `synthomesh`):
+Configure TesselForge via VS Code Settings (`Ctrl+,` or `Cmd+,` searching for `tesselforge`):
 
 | Setting Key | Default | Description |
 | :--- | :--- | :--- |
-| `synthomesh.geminiApiKey` | `""` | Google Gemini API Key for procedural Three.js synthesis |
-| `synthomesh.huggingFaceToken` | `""` | HuggingFace User Access Token for neural inference |
-| `synthomesh.assetsDirectory` | `"./3d-assets"` | Workspace directory for generated and optimized assets |
-| `synthomesh.autoOptimize` | `true` | Automatically run Draco & WebP optimization on generated assets |
-| `synthomesh.dracoCompression` | `true` | Enable vertex geometric compression for exports |
-| `synthomesh.maxPayloadMB` | `5` | Maximum payload budget threshold for web assets |
+| `tesselforge.geminiApiKey` | `""` | Google Gemini API Key for procedural Three.js synthesis |
+| `tesselforge.huggingFaceToken` | `""` | HuggingFace User Access Token for neural inference |
+| `tesselforge.assetsDirectory` | `"./3d-assets"` | Workspace directory for generated and optimized assets |
+| `tesselforge.autoOptimize` | `true` | Automatically run Draco & WebP optimization on generated assets |
+| `tesselforge.dracoCompression` | `true` | Enable vertex geometric compression for exports |
+| `tesselforge.maxPayloadMB` | `5` | Maximum payload budget threshold for web assets |
 
 ---
 
@@ -215,13 +215,13 @@ Configure SynthoMesh via VS Code Settings (`Ctrl+,` or `Cmd+,` searching for `sy
 ### Installation
 1. Install from the VS Code Marketplace or load the packaged VSIX:
    ```bash
-   code --install-extension synthomesh-0.1.0.vsix
+   code --install-extension tesselforge-0.1.0.vsix
    ```
 2. Or use the **Standalone Web App** directly by opening [`web/index.html`](web/index.html) in your browser.
 
 ### Quick Workflow
 1. Set up your **Google Gemini API Key** (optional, for AI generation).
-2. Open the Viewport with <kbd>Ctrl+Shift+P</kbd> → **SynthoMesh: Open 3D Viewport**.
+2. Open the Viewport with <kbd>Ctrl+Shift+P</kbd> → **TesselForge: Open 3D Viewport**.
 3. Click **AI Generate...** in the top bar or use the prompt bar at the bottom.
 4. Select any sub-mesh to edit PBR materials, clearcoat, and textures.
 5. Click **Export** in the top toolbar to download as `.glb`, standalone `.html`, or Draco-compressed asset.
@@ -230,7 +230,7 @@ Configure SynthoMesh via VS Code Settings (`Ctrl+,` or `Cmd+,` searching for `sy
 
 ## 🧪 Testing & Validation
 
-SynthoMesh includes a rigorous 4-tier test infrastructure:
+TesselForge includes a rigorous 4-tier test infrastructure:
 ```bash
 # Compile TypeScript
 npm run compile
@@ -252,5 +252,5 @@ npx vsce package --no-dependencies
 - **Built by**: [Al-Haq Studio](https://alhaq.uk)
 - **Publisher**: `alhaq-studio`
 - **Official Website**: [https://alhaq.uk](https://alhaq.uk)
-- **Repository**: [https://github.com/alhaq-studio/synthomesh](https://github.com/alhaq-studio/synthomesh)
+- **Repository**: [https://github.com/alhaq-studio/tesselforge](https://github.com/alhaq-studio/tesselforge)
 - **License**: MIT

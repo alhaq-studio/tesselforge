@@ -3,7 +3,7 @@
  * Deep empirical verification & stress-testing harness for Milestone 1:
  * - MCP Server (all 4 tools: generate, optimize, preview, list_assets)
  * - Command Handlers (openViewport, generateModel, optimizeModel, previewAsset, openSettings)
- * - Chat Participant (@synthomesh with /generate, /optimize, /preview, /help, unknown fallbacks)
+ * - Chat Participant (@tesselforge with /generate, /optimize, /preview, /help, unknown fallbacks)
  * - Workspace Storage (path traversal guards, collision increments, workspace checks)
  * - Config Manager (defaults, dynamic events, validation)
  * - Extension Lifecycle (activate & deactivate)
@@ -30,7 +30,7 @@ Module._load = function (request: string, parent: any, isMain: boolean) {
 
 // Import compiled production modules directly from dist/
 const { McpServer } = require('../../dist/mcp/McpServer.js');
-const { SYNTHOMESH_MCP_TOOLS } = require('../../dist/mcp/tools.js');
+const { TESSELFORGE_MCP_TOOLS } = require('../../dist/mcp/tools.js');
 const { ConfigManager } = require('../../dist/config/ConfigManager.js');
 const { AssetStorage } = require('../../dist/storage/AssetStorage.js');
 const { ViewportPanel } = require('../../dist/panels/ViewportPanel.js');
@@ -89,12 +89,12 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       await mcpServer.start();
       
       const toolNames = mcpServer.getTools().map((t: any) => t.name);
-      assert.ok(toolNames.includes('synthomesh_generate_3d'));
-      assert.ok(toolNames.includes('synthomesh_refine_3d'));
-      assert.ok(toolNames.includes('synthomesh_export_3d'));
-      assert.ok(toolNames.includes('synthomesh_optimize_3d'));
-      assert.ok(toolNames.includes('synthomesh_preview_3d'));
-      assert.ok(toolNames.includes('synthomesh_list_assets'));
+      assert.ok(toolNames.includes('tesselforge_generate_3d'));
+      assert.ok(toolNames.includes('tesselforge_refine_3d'));
+      assert.ok(toolNames.includes('tesselforge_export_3d'));
+      assert.ok(toolNames.includes('tesselforge_optimize_3d'));
+      assert.ok(toolNames.includes('tesselforge_preview_3d'));
+      assert.ok(toolNames.includes('tesselforge_list_assets'));
 
       for (const tool of mcpServer.getTools()) {
         assert.strictEqual(tool.inputSchema.type, 'object');
@@ -106,32 +106,32 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
     it('MCP-02: should reject tool execution when MCP server is not running', async () => {
       // Not started yet
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_list_assets', {}),
-        /SynthoMesh MCP Server is not running/
+        () => mcpServer.executeTool('tesselforge_list_assets', {}),
+        /TesselForge MCP Server is not running/
       );
 
       // Start and then stop
       await mcpServer.start();
       mcpServer.stop();
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_list_assets', {}),
-        /SynthoMesh MCP Server is not running/
+        () => mcpServer.executeTool('tesselforge_list_assets', {}),
+        /TesselForge MCP Server is not running/
       );
     });
 
     it('MCP-03: should reject execution of unknown tool name', async () => {
       await mcpServer.start();
       await assert.rejects(
-        () => mcpServer.executeTool('synthomesh_non_existent', {}),
-        /Unknown SynthoMesh MCP Tool: "synthomesh_non_existent"/
+        () => mcpServer.executeTool('tesselforge_non_existent', {}),
+        /Unknown TesselForge MCP Tool: "tesselforge_non_existent"/
       );
     });
 
-    // Tool 1: synthomesh_generate_3d
-    describe('synthomesh_generate_3d tool', () => {
+    // Tool 1: tesselforge_generate_3d
+    describe('tesselforge_generate_3d tool', () => {
       it('GEN-01: should successfully initiate generation with valid prompt and defaults', async () => {
         await mcpServer.start();
-        const res = await mcpServer.executeTool('synthomesh_generate_3d', {
+        const res = await mcpServer.executeTool('tesselforge_generate_3d', {
           prompt: 'low-poly medieval shield'
         });
 
@@ -145,7 +145,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
 
       it('GEN-02: should accept custom pipeline, model, custom filename, and autoOptimize override', async () => {
         await mcpServer.start();
-        const res = await mcpServer.executeTool('synthomesh_generate_3d', {
+        const res = await mcpServer.executeTool('tesselforge_generate_3d', {
           prompt: 'futuristic drone',
           pipeline: 'huggingface',
           model: 'TencentARC/Hunyuan3D-1',
@@ -163,22 +163,22 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         await mcpServer.start();
         
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_generate_3d', {}),
+          () => mcpServer.executeTool('tesselforge_generate_3d', {}),
           /Invalid parameter: "prompt" is required and cannot be empty/
         );
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_generate_3d', { prompt: '' }),
+          () => mcpServer.executeTool('tesselforge_generate_3d', { prompt: '' }),
           /Invalid parameter: "prompt" is required and cannot be empty/
         );
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_generate_3d', { prompt: '   \t\n  ' }),
+          () => mcpServer.executeTool('tesselforge_generate_3d', { prompt: '   \t\n  ' }),
           /Invalid parameter: "prompt" is required and cannot be empty/
         );
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_generate_3d', { prompt: 12345 as any }),
+          () => mcpServer.executeTool('tesselforge_generate_3d', { prompt: 12345 as any }),
           /Invalid parameter: "prompt" is required and cannot be empty/
         );
       });
@@ -186,7 +186,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       it('GEN-04: should reject invalid pipeline enum parameter', async () => {
         await mcpServer.start();
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_generate_3d', {
+          () => mcpServer.executeTool('tesselforge_generate_3d', {
             prompt: 'castle',
             pipeline: 'unsupported_mode'
           }),
@@ -195,8 +195,8 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       });
     });
 
-    // Tool 2: synthomesh_optimize_3d
-    describe('synthomesh_optimize_3d tool', () => {
+    // Tool 2: tesselforge_optimize_3d
+    describe('tesselforge_optimize_3d tool', () => {
       it('OPT-01: should optimize existing asset in-place and return detailed metrics', async () => {
         await mcpServer.start();
         const rootUri = vscode.workspace.workspaceFolders[0].uri;
@@ -204,7 +204,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         const rawGlb = createSyntheticGlb({ triangleCount: 100, payloadPaddingBytes: 5000 });
         await vscode.workspace.fs.writeFile(testFileUri, rawGlb);
 
-        const res = await mcpServer.executeTool('synthomesh_optimize_3d', {
+        const res = await mcpServer.executeTool('tesselforge_optimize_3d', {
           inputPath: '3d-assets/heavy_mesh.glb',
           draco: true,
           textureFormat: 'webp',
@@ -226,7 +226,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         const testFileUri = MockUri.joinPath(rootUri, '3d-assets', 'source.glb');
         await vscode.workspace.fs.writeFile(testFileUri, createSyntheticGlb());
 
-        const res = await mcpServer.executeTool('synthomesh_optimize_3d', {
+        const res = await mcpServer.executeTool('tesselforge_optimize_3d', {
           inputPath: '3d-assets/source.glb',
           outputPath: '3d-assets/target_opt.glb'
         });
@@ -242,12 +242,12 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         await mcpServer.start();
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_optimize_3d', {}),
+          () => mcpServer.executeTool('tesselforge_optimize_3d', {}),
           /Invalid parameter: "inputPath" is required/
         );
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_optimize_3d', { inputPath: null as any }),
+          () => mcpServer.executeTool('tesselforge_optimize_3d', { inputPath: null as any }),
           /Invalid parameter: "inputPath" is required/
         );
       });
@@ -256,7 +256,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         await mcpServer.start();
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_optimize_3d', { inputPath: '3d-assets/does_not_exist.glb' }),
+          () => mcpServer.executeTool('tesselforge_optimize_3d', { inputPath: '3d-assets/does_not_exist.glb' }),
           /File not found/
         );
       });
@@ -265,21 +265,21 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         await mcpServer.start();
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_optimize_3d', { inputPath: '/etc/passwd' }),
+          () => mcpServer.executeTool('tesselforge_optimize_3d', { inputPath: '/etc/passwd' }),
           /Security violation/
         );
       });
     });
 
-    // Tool 3: synthomesh_preview_3d
-    describe('synthomesh_preview_3d tool', () => {
+    // Tool 3: tesselforge_preview_3d
+    describe('tesselforge_preview_3d tool', () => {
       it('PREV-01: should resolve model and trigger viewport render', async () => {
         await mcpServer.start();
         const rootUri = vscode.workspace.workspaceFolders[0].uri;
         const testFileUri = MockUri.joinPath(rootUri, '3d-assets', 'preview_test.glb');
         await vscode.workspace.fs.writeFile(testFileUri, createSyntheticGlb());
 
-        const res = await mcpServer.executeTool('synthomesh_preview_3d', {
+        const res = await mcpServer.executeTool('tesselforge_preview_3d', {
           filePath: '3d-assets/preview_test.glb'
         });
 
@@ -293,12 +293,12 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         await mcpServer.start();
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_preview_3d', {}),
+          () => mcpServer.executeTool('tesselforge_preview_3d', {}),
           /Invalid parameter: "filePath" is required/
         );
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_preview_3d', { filePath: '' }),
+          () => mcpServer.executeTool('tesselforge_preview_3d', { filePath: '' }),
           /Invalid parameter: "filePath" is required/
         );
       });
@@ -307,17 +307,17 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         await mcpServer.start();
 
         await assert.rejects(
-          () => mcpServer.executeTool('synthomesh_preview_3d', { filePath: '/root/private.glb' }),
+          () => mcpServer.executeTool('tesselforge_preview_3d', { filePath: '/root/private.glb' }),
           /Security violation/
         );
       });
     });
 
-    // Tool 4: synthomesh_list_assets
-    describe('synthomesh_list_assets tool', () => {
+    // Tool 4: tesselforge_list_assets
+    describe('tesselforge_list_assets tool', () => {
       it('LIST-01: should return count: 0 and empty array when assets directory is empty', async () => {
         await mcpServer.start();
-        const res = await mcpServer.executeTool('synthomesh_list_assets', {});
+        const res = await mcpServer.executeTool('tesselforge_list_assets', {});
 
         assert.strictEqual(res.success, true);
         assert.strictEqual(res.count, 0);
@@ -334,7 +334,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         await vscode.workspace.fs.writeFile(MockUri.joinPath(dirUri, 'texture.png'), new Uint8Array([1, 2, 3]));
         await vscode.workspace.fs.writeFile(MockUri.joinPath(dirUri, 'notes.txt'), new Uint8Array([4, 5, 6]));
 
-        const res = await mcpServer.executeTool('synthomesh_list_assets', {});
+        const res = await mcpServer.executeTool('tesselforge_list_assets', {});
 
         assert.strictEqual(res.success, true);
         assert.strictEqual(res.count, 2);
@@ -359,7 +359,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         await vscode.workspace.fs.createDirectory(subDirUri);
         await vscode.workspace.fs.writeFile(MockUri.joinPath(subDirUri, 'candle.glb'), createSyntheticGlb());
 
-        const res = await mcpServer.executeTool('synthomesh_list_assets', { directory: 'props' });
+        const res = await mcpServer.executeTool('tesselforge_list_assets', { directory: 'props' });
 
         assert.strictEqual(res.success, true);
         assert.strictEqual(res.count, 1);
@@ -372,7 +372,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
   // 2. COMMAND HANDLERS EMPIRICAL STRESS TESTING
   // =========================================================================
   describe('2. Extension Commands Interaction & Error Handling', () => {
-    it('CMD-01: synthomesh.openViewport opens and reuses ViewportPanel singleton', async () => {
+    it('CMD-01: tesselforge.openViewport opens and reuses ViewportPanel singleton', async () => {
       registerCommands(mockContext, assetStorage, configManager);
 
       await executeOpenViewport(mockContext, assetStorage, configManager);
@@ -386,10 +386,10 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       assert.strictEqual(ViewportPanel.currentPanel, undefined, 'Disposing panel clears singleton');
     });
 
-    describe('synthomesh.generateModel wizard flows', () => {
+    describe('tesselforge.generateModel wizard flows', () => {
       it('CMD-02A: should prompt for Gemini key if unset, offer "Open Settings" action', async () => {
         vscode.mockConfig.setMockValue('geminiApiKey', '');
-        vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'synthomesh' });
+        vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'tesselforge' });
         vscode.quickPickAnswer = { mode: 'gemini', label: 'Mode A' };
 
         let openedSettingsKey = '';
@@ -401,13 +401,13 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
 
         assert.strictEqual(vscode.errorMessages.length, 1);
         assert.ok(vscode.errorMessages[0].includes('Google Gemini API key is not configured'));
-        assert.strictEqual(openedSettingsKey, 'synthomesh.geminiApiKey');
+        assert.strictEqual(openedSettingsKey, 'tesselforge.geminiApiKey');
         assert.strictEqual(ViewportPanel.currentPanel, undefined, 'Generation should not trigger without API key');
       });
 
       it('CMD-02B: should prompt for HuggingFace token if unset, offer "Open Settings" action', async () => {
         vscode.mockConfig.setMockValue('huggingFaceToken', '');
-        vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'synthomesh' });
+        vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'tesselforge' });
         vscode.quickPickAnswer = { mode: 'huggingface', label: 'Mode B' };
 
         let openedSettingsKey = '';
@@ -419,7 +419,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
 
         assert.strictEqual(vscode.errorMessages.length, 1);
         assert.ok(vscode.errorMessages[0].includes('HuggingFace Access Token is not configured'));
-        assert.strictEqual(openedSettingsKey, 'synthomesh.huggingFaceToken');
+        assert.strictEqual(openedSettingsKey, 'tesselforge.huggingFaceToken');
         assert.strictEqual(ViewportPanel.currentPanel, undefined, 'Generation should not trigger without token');
       });
 
@@ -432,7 +432,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
 
       it('CMD-02D: should cancel cleanly if user dismisses or submits empty prompt', async () => {
         vscode.mockConfig.setMockValue('geminiApiKey', 'AIzaSyValidKey');
-        vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'synthomesh' });
+        vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'tesselforge' });
         vscode.quickPickAnswer = { mode: 'gemini', label: 'Mode A' };
         vscode.inputBoxAnswer = undefined;
 
@@ -446,7 +446,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
 
       it('CMD-02E: should proceed and trigger generation when API key & prompt are valid', async () => {
         vscode.mockConfig.setMockValue('geminiApiKey', 'AIzaSyValidKey');
-        vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'synthomesh' });
+        vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'tesselforge' });
         vscode.quickPickAnswer = { mode: 'gemini', label: 'Mode A' };
         vscode.inputBoxAnswer = 'a magical crystal staff';
 
@@ -455,7 +455,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       });
     });
 
-    describe('synthomesh.optimizeModel flows', () => {
+    describe('tesselforge.optimizeModel flows', () => {
       it('CMD-03A: should optimize model from explicit URI argument and write _optimized.glb', async () => {
         const rootUri = vscode.workspace.workspaceFolders[0].uri;
         const fileUri = MockUri.joinPath(rootUri, '3d-assets', 'character.glb');
@@ -499,7 +499,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       });
     });
 
-    describe('synthomesh.previewAsset flows', () => {
+    describe('tesselforge.previewAsset flows', () => {
       it('CMD-04A: should preview model from explicit URI', async () => {
         const rootUri = vscode.workspace.workspaceFolders[0].uri;
         const fileUri = MockUri.joinPath(rootUri, '3d-assets', 'goblet.glb');
@@ -526,29 +526,29 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       });
     });
 
-    it('CMD-05: synthomesh.openSettings command opens settings UI', async () => {
+    it('CMD-05: tesselforge.openSettings command opens settings UI', async () => {
       let openedSection = '';
       vscode.commands.registerCommand('workbench.action.openSettings', (section: string) => {
         openedSection = section;
       });
 
       registerCommands(mockContext, assetStorage, configManager);
-      await vscode.commands.executeCommand('synthomesh.openSettings');
+      await vscode.commands.executeCommand('tesselforge.openSettings');
 
-      assert.strictEqual(openedSection, 'synthomesh');
+      assert.strictEqual(openedSection, 'tesselforge');
     });
   });
 
   // =========================================================================
   // 3. CHAT PARTICIPANT EMPIRICAL STRESS TESTING
   // =========================================================================
-  describe('3. Chat Participant (@synthomesh) & Slash Commands', () => {
+  describe('3. Chat Participant (@tesselforge) & Slash Commands', () => {
     let chatHandler: any;
 
     beforeEach(() => {
       registerChatParticipant(mockContext, assetStorage, configManager);
-      const participant = vscode.registeredChatParticipants.get('synthomesh');
-      assert.ok(participant, 'Participant @synthomesh must be registered');
+      const participant = vscode.registeredChatParticipants.get('tesselforge');
+      assert.ok(participant, 'Participant @tesselforge must be registered');
       chatHandler = participant.handler;
     });
 
@@ -565,7 +565,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         { isCancellationRequested: false }
       );
 
-      assert.ok(streamedMarkdown.includes('SynthoMesh 3D Generation Initiated'));
+      assert.ok(streamedMarkdown.includes('TesselForge 3D Generation Initiated'));
       assert.ok(streamedMarkdown.includes('a wooden barrel'));
       assert.ok(streamedMarkdown.includes('3D Viewport launched'));
       assert.ok(ViewportPanel.currentPanel);
@@ -608,7 +608,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         { isCancellationRequested: false }
       );
 
-      assert.ok(streamedMarkdown.includes('SynthoMesh Web Optimization'));
+      assert.ok(streamedMarkdown.includes('TesselForge Web Optimization'));
       assert.ok(streamedMarkdown.includes('heavy_tank.glb'));
       assert.ok(streamedMarkdown.includes('Optimization complete'));
     });
@@ -658,14 +658,14 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       assert.ok(helpMarkdown.includes('/generate'));
       assert.ok(helpMarkdown.includes('/optimize'));
       assert.ok(helpMarkdown.includes('/preview'));
-      assert.ok(helpMarkdown.includes('synthomesh_generate_3d'));
+      assert.ok(helpMarkdown.includes('tesselforge_generate_3d'));
 
       let unknownMarkdown = '';
       const unknownStream = { markdown: (msg: string) => { unknownMarkdown += msg; } };
 
       await chatHandler({ command: 'magic_cast', prompt: 'fireball' }, {}, unknownStream, {});
       assert.ok(unknownMarkdown.includes('/generate'));
-      assert.ok(unknownMarkdown.includes('SynthoMesh 3D Studio Assistant'));
+      assert.ok(unknownMarkdown.includes('TesselForge 3D Studio Assistant'));
     });
 
     it('CHAT-07: /optimize with specified non-existent asset reports error markdown instead of silent fallback', async () => {
@@ -708,7 +708,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
 
     it('STOR-02: should prevent path traversal escaping workspace root in assetsDirectory config', async () => {
       vscode.mockConfig.setMockValue('assetsDirectory', '../../../../var/log');
-      vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'synthomesh' });
+      vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'tesselforge' });
       
       await assert.rejects(
         () => assetStorage.getAssetsDirectoryUri(),
@@ -731,9 +731,9 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       assert.strictEqual(name3, 'stylized_viking_axe_gold_wood_2.glb');
     });
 
-    it('STOR-04: should fallback to synthomesh_model.glb when prompt is empty or only symbols', async () => {
+    it('STOR-04: should fallback to tesselforge_model.glb when prompt is empty or only symbols', async () => {
       const name = await assetStorage.generateUniqueFilename('!!! $$$ @@@ %%%', 'glb');
-      assert.strictEqual(name, 'synthomesh_model.glb');
+      assert.strictEqual(name, 'tesselforge_model.glb');
     });
 
     it('STOR-05: resolveAssetUri strictly rejects relative path traversal (../../etc/passwd)', () => {
@@ -792,7 +792,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
 
       vscode.mockConfig.setMockValue('geminiApiKey', 'AIzaSyDynamicKey123');
       vscode.onDidChangeConfigurationEmitter.fire({
-        affectsConfiguration: (s: string) => s === 'synthomesh'
+        affectsConfiguration: (s: string) => s === 'tesselforge'
       });
 
       assert.strictEqual(eventFired, true);
@@ -811,7 +811,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         vscode.mockConfig.setMockValue('geminiApiKey', 'AIzaSySuperSecretKey12345');
         vscode.mockConfig.setMockValue('huggingFaceToken', 'hf_SecretUserAccessToken67890');
         vscode.onDidChangeConfigurationEmitter.fire({
-          affectsConfiguration: (s: string) => s === 'synthomesh'
+          affectsConfiguration: (s: string) => s === 'tesselforge'
         });
 
         assert.ok(loggedData, 'Logger.debug should receive update payload');
@@ -830,17 +830,17 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
     it('LIFE-01: activate() successfully initializes logger, config, storage, commands, chat, and MCP', async () => {
       await activate(mockContext);
 
-      assert.ok(vscode.createdOutputChannels.some(c => c.name === 'SynthoMesh'));
-      assert.ok(vscode.registeredChatParticipants.has('synthomesh'));
+      assert.ok(vscode.createdOutputChannels.some(c => c.name === 'TesselForge'));
+      assert.ok(vscode.registeredChatParticipants.has('tesselforge'));
       assert.ok(mockContext.subscriptions.length >= 5);
 
       // Verify command palette commands are registered
       const commands = await vscode.commands.getCommands();
-      assert.ok(commands.includes('synthomesh.openViewport'));
-      assert.ok(commands.includes('synthomesh.generateModel'));
-      assert.ok(commands.includes('synthomesh.optimizeModel'));
-      assert.ok(commands.includes('synthomesh.previewAsset'));
-      assert.ok(commands.includes('synthomesh.openSettings'));
+      assert.ok(commands.includes('tesselforge.openViewport'));
+      assert.ok(commands.includes('tesselforge.generateModel'));
+      assert.ok(commands.includes('tesselforge.optimizeModel'));
+      assert.ok(commands.includes('tesselforge.previewAsset'));
+      assert.ok(commands.includes('tesselforge.openSettings'));
 
       // Clean deactivation
       deactivate();

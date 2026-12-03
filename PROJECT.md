@@ -1,11 +1,11 @@
-# Project: SynthoMesh
+# Project: TesselForge
 
 ## Architecture Overview
-SynthoMesh is a VS Code and Antigravity IDE extension delivering an interactive 3D Webview viewport, a dual AI asset generation pipeline (Google Gemini procedural synthesis & HuggingFace mesh inference), an automated `@gltf-transform` web optimization engine (Draco compression, WebP texture conversion, payload budget gating), and full Antigravity plugin integration (`SKILL.md` and Model Context Protocol MCP tools).
+TesselForge is a VS Code and Antigravity IDE extension delivering an interactive 3D Webview viewport, a dual AI asset generation pipeline (Google Gemini procedural synthesis & HuggingFace mesh inference), an automated `@gltf-transform` web optimization engine (Draco compression, WebP texture conversion, payload budget gating), and full Antigravity plugin integration (`SKILL.md` and Model Context Protocol MCP tools).
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                          SYNTHOMESH ARCHITECTURE                                        │
+│                                          TESSELFORGE ARCHITECTURE                                        │
 ├─────────────────────────────────────────┬───────────────────────────────────────────────────────────────┤
 │        VS CODE EXTENSION HOST (Node.js)  │                 WEBVIEW 3D VIEWPORT (Browser)                 │
 ├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────┤
@@ -13,7 +13,7 @@ SynthoMesh is a VS Code and Antigravity IDE extension delivering an interactive 
 │  ┌───────────────────────────────────┐  │  ┌─────────────────────────────────────────────────────────┐  │
 │  │   Extension Core & Lifecycle      │  │  │               Three.js Viewport Engine                  │  │
 │  │  - src/extension.ts               │  │  │  - Scene, PerspectiveCamera, WebGLRenderer             │  │
-│  │  - OutputChannel ("SynthoMesh")   │  │  │  - OrbitControls (damping enabled)                     │  │
+│  │  - OutputChannel ("TesselForge")   │  │  │  - OrbitControls (damping enabled)                     │  │
 │  │  - Command & Menu Registry        │  │  │  - Procedural IBL (RoomEnvironment + PMREMGenerator)    │  │
 │  │  - Antigravity Chat Participant   │  │  │  - Default PBR Sphere & Pedestal                        │  │
 │  └─────────────────┬─────────────────┘  │  │  - Wireframe Engine (scene traversal)                   │  │
@@ -21,20 +21,20 @@ SynthoMesh is a VS Code and Antigravity IDE extension delivering an interactive 
 │                    ▼                     │  │    File Size, Draw Calls, Bounding Box)                │  │
 │  ┌───────────────────────────────────┐  │  │  - GLTFLoader (Draco-capable)                           │  │
 │  │   Configuration & Settings        │  │  │  - GLTFExporter (geometry capture)                      │  │
-│  │  - synthomesh.geminiApiKey        │  │  └───────────────────────────┬─────────────────────────────┘  │
-│  │  - synthomesh.huggingFaceToken    │  │                              ▲                                │
-│  │  - synthomesh.assetsDirectory     │  │                              │                                │
-│  │  - synthomesh.autoOptimize        │  │      postMessage Bridge      │                                │
+│  │  - tesselforge.geminiApiKey        │  │  └───────────────────────────┬─────────────────────────────┘  │
+│  │  - tesselforge.huggingFaceToken    │  │                              ▲                                │
+│  │  - tesselforge.assetsDirectory     │  │                              │                                │
+│  │  - tesselforge.autoOptimize        │  │      postMessage Bridge      │                                │
 │  └─────────────────┬─────────────────┘  │      (HostToWebviewMessage / │                                │
 │                    │                     │       WebviewToHostMessage)  │                                │
 │                    ▼                     │                              │                                │
 │  ┌───────────────────────────────────┐  │                              │                                │
 │  │    Antigravity SKILL & MCP Tools  │  │                              │                                │
 │  │  - SKILL.md root integration      │  │                              │                                │
-│  │  - synthomesh_generate_3d         │  │                              │                                │
-│  │  - synthomesh_optimize_3d         │  │                              │                                │
-│  │  - synthomesh_preview_3d          │  │                              │                                │
-│  │  - synthomesh_list_assets         │  │                              │                                │
+│  │  - tesselforge_generate_3d         │  │                              │                                │
+│  │  - tesselforge_optimize_3d         │  │                              │                                │
+│  │  - tesselforge_preview_3d          │  │                              │                                │
+│  │  - tesselforge_list_assets         │  │                              │                                │
 │  └─────────────────┬─────────────────┘  │                              │                                │
 │                    │                     │                              │                                │
 │                    ▼                     │                              │                                │
@@ -81,13 +81,13 @@ Every requirement and capability discovered during Survey is mapped below:
 |---|---------|-------------|-----------|--------|
 | 1 | Extension Manifest & Structure | `package.json` with commands, configuration, menus, activationEvents, scripts | M1 | R1, R5, AC |
 | 2 | TypeScript Build Config | `tsconfig.json` targeting ES2022/CommonJS with strict typechecking | M1 | R5, AC |
-| 3 | Extension Lifecycle & Channel | `src/extension.ts` activation, `SynthoMesh` OutputChannel, context disposables | M1 | R1, AC |
-| 4 | Configuration Manager | Reads `synthomesh.*` keys (`geminiApiKey`, `huggingFaceToken`, `assetsDirectory`, etc.) | M1 | R1, AC |
-| 5 | Command Registration | `synthomesh.openViewport`, `synthomesh.generateModel`, `synthomesh.optimizeModel`, `synthomesh.previewAsset` | M1 | R1, AC |
+| 3 | Extension Lifecycle & Channel | `src/extension.ts` activation, `TesselForge` OutputChannel, context disposables | M1 | R1, AC |
+| 4 | Configuration Manager | Reads `tesselforge.*` keys (`geminiApiKey`, `huggingFaceToken`, `assetsDirectory`, etc.) | M1 | R1, AC |
+| 5 | Command Registration | `tesselforge.openViewport`, `tesselforge.generateModel`, `tesselforge.optimizeModel`, `tesselforge.previewAsset` | M1 | R1, AC |
 | 6 | Workspace Asset Storage | Sandboxed saving into active workspace root or configurable `./3d-assets/` directory | M1 | R1, AC |
 | 7 | Antigravity SKILL.md | Root `SKILL.md` conforming to Antigravity guidelines with tool docs and prompt recipes | M1 | R1, AC |
 | 8 | MCP Tools Integration | JSON-RPC / programmatic MCP tool endpoints (`generate_3d`, `optimize_3d`, `preview_3d`, `list_assets`) | M1 | R1, AC |
-| 9 | Chat Participant & Slash Commands | `@synthomesh` with `/generate`, `/optimize`, `/preview`, `/help` | M1 | R1 |
+| 9 | Chat Participant & Slash Commands | `@tesselforge` with `/generate`, `/optimize`, `/preview`, `/help` | M1 | R1 |
 | 10 | ViewportPanel Webview Manager | `src/panels/ViewportPanel.ts` singleton, ViewColumn.Beside, retainContextWhenHidden, CSP nonces | M2 | R2, AC |
 | 11 | Plain Three.js Viewport Engine | WebGLRenderer, Scene, PerspectiveCamera, OrbitControls with damping, resize listener | M2 | R2, AC |
 | 12 | Procedural Environment Lighting | `RoomEnvironment` + `PMREMGenerator` (zero external HDR file download), ACESFilmic tone mapping | M2 | R2, AC |
@@ -236,10 +236,10 @@ export interface McpToolDefinition {
 }
 
 // Available MCP Tools:
-// 1. synthomesh_generate_3d: { prompt: string, mode?: 'gemini'|'huggingface', endpoint?: string, autoOptimize?: boolean }
-// 2. synthomesh_optimize_3d: { inputFilePath: string, outputFilePath?: string, draco?: boolean, maxPayloadMB?: number }
-// 3. synthomesh_preview_3d: { filePath: string }
-// 4. synthomesh_list_assets: { subfolder?: string }
+// 1. tesselforge_generate_3d: { prompt: string, mode?: 'gemini'|'huggingface', endpoint?: string, autoOptimize?: boolean }
+// 2. tesselforge_optimize_3d: { inputFilePath: string, outputFilePath?: string, draco?: boolean, maxPayloadMB?: number }
+// 3. tesselforge_preview_3d: { filePath: string }
+// 4. tesselforge_list_assets: { subfolder?: string }
 ```
 
 ---
@@ -247,7 +247,7 @@ export interface McpToolDefinition {
 ## Code Layout
 
 ```
-/media/habib/Dev/PROJECTS/SynthoMesh/
+/media/habib/Dev/PROJECTS/TesselForge/
 ├── package.json                   # Extension manifest, commands, settings, scripts, dependencies
 ├── tsconfig.json                  # TypeScript build configuration (ES2022, CommonJS)
 ├── SKILL.md                       # Antigravity IDE Agent Skill definition
@@ -262,9 +262,9 @@ export interface McpToolDefinition {
 │   │   ├── ConfigManager.ts       # Settings reader & validator
 │   │   └── types.ts               # Configuration schema definitions
 │   ├── commands/
-│   │   ├── OpenViewportCommand.ts # Command handler for synthomesh.openViewport
-│   │   ├── GenerateModelCommand.ts# Command handler for synthomesh.generateModel
-│   │   ├── OptimizeModelCommand.ts# Command handler for synthomesh.optimizeModel
+│   │   ├── OpenViewportCommand.ts # Command handler for tesselforge.openViewport
+│   │   ├── GenerateModelCommand.ts# Command handler for tesselforge.generateModel
+│   │   ├── OptimizeModelCommand.ts# Command handler for tesselforge.optimizeModel
 │   │   └── index.ts
 │   ├── panels/
 │   │   ├── ViewportPanel.ts       # WebviewPanel lifecycle manager & RPC controller
@@ -283,7 +283,7 @@ export interface McpToolDefinition {
 │   ├── storage/
 │   │   └── AssetStorage.ts        # Sandboxed ./3d-assets/ file manager
 │   ├── chat/
-│   │   └── ChatParticipant.ts     # Antigravity @synthomesh chat participant & slash commands
+│   │   └── ChatParticipant.ts     # Antigravity @tesselforge chat participant & slash commands
 │   └── mcp/
 │       ├── McpServer.ts           # MCP Tool server / executor
 │       └── tools.ts               # MCP tool schemas & handlers

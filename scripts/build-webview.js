@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * scripts/build-webview.js
- * Prepares, bundles, and validates webview assets for SynthoMesh 3D Viewport.
+ * Prepares, bundles, and validates webview assets for TesselForge 3D Viewport.
  */
 const fs = require('fs');
 const path = require('path');
@@ -10,7 +10,7 @@ const projectRoot = path.resolve(__dirname, '..');
 const mediaDir = path.join(projectRoot, 'media', 'viewport');
 const distMediaDir = path.join(projectRoot, 'dist', 'media', 'viewport');
 
-console.log('[SynthoMesh] Building and preparing webview assets...');
+console.log('[TesselForge] Building and preparing webview assets...');
 
 // Ensure media/viewport directory exists
 if (!fs.existsSync(mediaDir)) {
@@ -31,7 +31,7 @@ if (fs.existsSync(mediaDir)) {
         const destFile = path.join(distMediaDir, file);
         if (fs.statSync(srcFile).isFile()) {
             fs.copyFileSync(srcFile, destFile);
-            console.log(`[SynthoMesh] Copied ${file} -> dist/media/viewport/${file}`);
+            console.log(`[TesselForge] Copied ${file} -> dist/media/viewport/${file}`);
         }
     }
 }
@@ -96,9 +96,9 @@ export default fullThree;
 
     // Copy viewport.js directly into dist/media/viewport/
     fs.copyFileSync(path.join(mediaDir, 'viewport.js'), path.join(distMediaDir, 'viewport.js'));
-    console.log('[SynthoMesh] Successfully prepared Three.js and Viewport Engine into media/ and dist/');
+    console.log('[TesselForge] Successfully prepared Three.js and Viewport Engine into media/ and dist/');
 } catch (bundleErr) {
-    console.warn('[SynthoMesh] Could not pre-bundle Three.js (fallback to standalone copy):', bundleErr.message);
+    console.warn('[TesselForge] Could not pre-bundle Three.js (fallback to standalone copy):', bundleErr.message);
     const srcViewport = path.join(mediaDir, 'viewport.js');
     const destViewport = path.join(distMediaDir, 'viewport.js');
     fs.copyFileSync(srcViewport, destViewport);
@@ -109,8 +109,8 @@ const requiredFiles = ['index.html', 'viewport.css', 'viewport.js'];
 for (const reqFile of requiredFiles) {
     const p = path.join(distMediaDir, reqFile);
     if (!fs.existsSync(p)) {
-        console.warn(`[SynthoMesh] Warning: expected webview asset not found in dist: ${reqFile}`);
+        console.warn(`[TesselForge] Warning: expected webview asset not found in dist: ${reqFile}`);
     }
 }
 
-console.log('[SynthoMesh] Webview assets prepared successfully.');
+console.log('[TesselForge] Webview assets prepared successfully.');

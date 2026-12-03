@@ -1,6 +1,6 @@
 export type TextureFormat = 'webp' | 'png' | 'jpeg';
 
-export interface SynthoMeshConfig {
+export interface TesselForgeConfig {
     geminiApiKey: string;
     geminiModel: string;
     huggingFaceToken: string;
@@ -12,4 +12,4 @@ export interface SynthoMeshConfig {
     maxPayloadMB: number;
 }
 
-export type ConfigKey = keyof SynthoMeshConfig;
+export type ConfigKey = keyof TesselForgeConfig;

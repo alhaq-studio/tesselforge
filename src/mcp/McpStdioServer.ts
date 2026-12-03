@@ -4,14 +4,14 @@
  *
  * Standalone MCP (Model Context Protocol) server for Antigravity IDE.
  * Communicates over stdio (JSON-RPC 2.0) so Antigravity can discover
- * and invoke SynthoMesh tools without VS Code running.
+ * and invoke TesselForge tools without VS Code running.
  *
  * Launch: node dist/mcp/McpStdioServer.js
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { SYNTHOMESH_MCP_TOOLS } from './tools';
+import { TESSELFORGE_MCP_TOOLS } from './tools';
 
 // ---------------------------------------------------------------------------
 // JSON-RPC 2.0 types
@@ -57,7 +57,7 @@ function sendError(
 // ---------------------------------------------------------------------------
 // Tool handler: workspace-level operations without VS Code API
 // ---------------------------------------------------------------------------
-const workspaceRoot = process.env['SYNTHOMESH_WORKSPACE'] || process.cwd();
+const workspaceRoot = process.env['TESSELFORGE_WORKSPACE'] || process.cwd();
 const assetsDir = path.join(workspaceRoot, '3d-assets');
 
 function ensureAssetsDir(): void {
@@ -71,7 +71,7 @@ async function handleToolCall(
     args: Record<string, unknown>
 ): Promise<unknown> {
     switch (name) {
-        case 'synthomesh_generate_3d': {
+        case 'tesselforge_generate_3d': {
             const prompt = args['prompt'] as string;
             if (!prompt || prompt.trim().length === 0) {
                 throw new Error('Parameter "prompt" is required and cannot be empty.');
@@ -90,13 +90,13 @@ async function handleToolCall(
                 format: (args['format'] as string) || 'glb',
                 assetsDirectory: assetsDir,
                 instructions: pipeline === 'gemini'
-                    ? 'Use the Gemini API to generate a createModel(THREE) function for this prompt. The agent should call the VS Code extension command synthomesh.generateModel for viewport rendering.'
+                    ? 'Use the Gemini API to generate a createModel(THREE) function for this prompt. The agent should call the VS Code extension command tesselforge.generateModel for viewport rendering.'
                     : 'Use the HuggingFace Inference API to generate a .glb binary for this prompt. Save the result to the assets directory.',
                 autoOptimize: args['optimize'] !== false
             };
         }
 
-        case 'synthomesh_refine_3d': {
+        case 'tesselforge_refine_3d': {
             const prompt = args['prompt'] as string;
             if (!prompt || prompt.trim().length === 0) {
                 throw new Error('Parameter "prompt" is required and cannot be empty.');
@@ -116,11 +116,11 @@ async function handleToolCall(
                 status: 'ready',
                 prompt: prompt.trim(),
                 originalCodeLength: originalCode.length,
-                instructions: 'Use the Gemini API with the specialized refinement prompt to modify the procedural createModel(THREE) script. Call synthomesh.generateModel or the webview refine API to preview changes live.'
+                instructions: 'Use the Gemini API with the specialized refinement prompt to modify the procedural createModel(THREE) script. Call tesselforge.generateModel or the webview refine API to preview changes live.'
             };
         }
 
-        case 'synthomesh_export_3d': {
+        case 'tesselforge_export_3d': {
             const format = (args['format'] as string) || 'glb';
             const validFormats = ['glb', 'gltf', 'obj', 'stl', 'ply', 'usdz', 'html', 'js', 'json'];
             if (!validFormats.includes(format)) {
@@ -132,11 +132,11 @@ async function handleToolCall(
                 status: 'ready',
                 format,
                 assetsDirectory: assetsDir,
-                instructions: `Export active 3D model or file into format: .${format}. Supported by SynthoMesh Multi-Format Exporter.`
+                instructions: `Export active 3D model or file into format: .${format}. Supported by TesselForge Multi-Format Exporter.`
             };
         }
 
-        case 'synthomesh_optimize_3d': {
+        case 'tesselforge_optimize_3d': {
             const inputPath = args['inputPath'] as string;
             if (!inputPath) {
                 throw new Error('Parameter "inputPath" is required.');
@@ -164,13 +164,13 @@ async function handleToolCall(
                 absolutePath: resolvedInput,
                 sizeBytes: stats.size,
                 sizeFormatted: `${(stats.size / 1024).toFixed(1)} KB`,
-                instructions: 'Run the gltf-transform optimization pipeline on this file. Use the VS Code command synthomesh.optimizeModel for the full pipeline with Draco + WebP.',
+                instructions: 'Run the gltf-transform optimization pipeline on this file. Use the VS Code command tesselforge.optimizeModel for the full pipeline with Draco + WebP.',
                 draco: args['draco'] !== false,
                 textureFormat: (args['textureFormat'] as string) || 'webp'
             };
         }
 
-        case 'synthomesh_preview_3d': {
+        case 'tesselforge_preview_3d': {
             const filePath = args['filePath'] as string;
             if (!filePath) {
                 throw new Error('Parameter "filePath" is required.');
@@ -193,11 +193,11 @@ async function handleToolCall(
                 success: true,
                 filePath: rel,
                 absolutePath: resolved,
-                instructions: 'Open the SynthoMesh 3D Viewport in VS Code with this file loaded. Use the command: synthomesh.previewAsset'
+                instructions: 'Open the TesselForge 3D Viewport in VS Code with this file loaded. Use the command: tesselforge.previewAsset'
             };
         }
 
-        case 'synthomesh_list_assets': {
+        case 'tesselforge_list_assets': {
             ensureAssetsDir();
             const scanDir = args['directory']
                 ? path.resolve(workspaceRoot, args['directory'] as string)
@@ -257,7 +257,7 @@ async function handleRequest(request: JsonRpcRequest): Promise<void> {
                         tools: { listChanged: false }
                     },
                     serverInfo: {
-                        name: 'synthomesh-3d-studio',
+                        name: 'tesselforge-3d-studio',
                         version: '0.1.0'
                     }
                 });
@@ -270,7 +270,7 @@ async function handleRequest(request: JsonRpcRequest): Promise<void> {
             }
 
             case 'tools/list': {
-                const tools = SYNTHOMESH_MCP_TOOLS.map(tool => ({
+                const tools = TESSELFORGE_MCP_TOOLS.map(tool => ({
                     name: tool.name,
                     description: tool.description,
                     inputSchema: tool.inputSchema
@@ -358,7 +358,7 @@ function startStdioTransport(): void {
                             });
                         }
                     } catch (parseErr) {
-                        process.stderr.write(`[SynthoMesh MCP] JSON parse error: ${parseErr}\n`);
+                        process.stderr.write(`[TesselForge MCP] JSON parse error: ${parseErr}\n`);
                     }
                     continue;
                 }
@@ -397,7 +397,7 @@ function startStdioTransport(): void {
         process.exit(0);
     });
 
-    process.stderr.write('[SynthoMesh MCP] Server started on stdio transport.\n');
+    process.stderr.write('[TesselForge MCP] Server started on stdio transport.\n');
 }
 
 // ---------------------------------------------------------------------------

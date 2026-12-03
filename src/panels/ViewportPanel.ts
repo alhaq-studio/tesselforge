@@ -30,7 +30,7 @@ export class ViewportPanel {
         ViewportPanel._lastActivePanel = panel;
     }
 
-    public static readonly viewType = 'synthomesh.viewport';
+    public static readonly viewType = 'tesselforge.viewport';
 
     public readonly panel: vscode.WebviewPanel;
     private readonly extensionUri: vscode.Uri;
@@ -77,7 +77,7 @@ export class ViewportPanel {
         assetStorage?: AssetStorage,
         configManager?: ConfigManager,
         customId?: string,
-        title: string = 'SynthoMesh 3D Viewport'
+        title: string = 'TesselForge 3D Viewport'
     ): ViewportPanel {
         const panelId = customId || 'default_viewport';
 
@@ -275,7 +275,7 @@ export class ViewportPanel {
      */
     public async batchOptimizeWorkspaceAssets(): Promise<void> {
         if (!this.assetStorage) {
-            vscode.window.showWarningMessage('SynthoMesh: Workspace asset storage is not available.');
+            vscode.window.showWarningMessage('TesselForge: Workspace asset storage is not available.');
             return;
         }
 
@@ -284,7 +284,7 @@ export class ViewportPanel {
             const glbAssets = rawAssets.filter(a => a.extension.toLowerCase() === 'glb' || a.extension.toLowerCase() === 'gltf');
 
             if (glbAssets.length === 0) {
-                vscode.window.showInformationMessage('SynthoMesh: No .glb models found in 3d-assets to optimize.');
+                vscode.window.showInformationMessage('TesselForge: No .glb models found in 3d-assets to optimize.');
                 return;
             }
 
@@ -382,7 +382,7 @@ export class ViewportPanel {
             await this.sendWorkspaceAssets();
 
             vscode.window.showInformationMessage(
-                `SynthoMesh: Batch Draco Optimization complete! Transcoded ${results.filter(r => r.success).length}/${glbAssets.length} models, saved ${totalSavedMB} MB (${overallSavedPercent}% reduction).`
+                `TesselForge: Batch Draco Optimization complete! Transcoded ${results.filter(r => r.success).length}/${glbAssets.length} models, saved ${totalSavedMB} MB (${overallSavedPercent}% reduction).`
             );
         } catch (batchErr: unknown) {
             await this.hideLoading();
@@ -730,7 +730,7 @@ export class ViewportPanel {
                             prompt,
                             modelName
                         });
-                        vscode.window.showInformationMessage(`SynthoMesh: 3D model refined successfully!`);
+                        vscode.window.showInformationMessage(`TesselForge: 3D model refined successfully!`);
                     } else {
                         const err = result.error || 'Failed to refine model with Gemini.';
                         vscode.window.showErrorMessage(`Refinement Error: ${err}`);
@@ -747,7 +747,7 @@ export class ViewportPanel {
 
             case 'requestOptimize': {
                 if (message.glbBase64 && message.fileName) {
-                    await vscode.commands.executeCommand('synthomesh.optimizeModel', {
+                    await vscode.commands.executeCommand('tesselforge.optimizeModel', {
                         glbBase64: message.glbBase64,
                         fileName: message.fileName
                     });
@@ -762,7 +762,7 @@ export class ViewportPanel {
 
             case 'generateUserManual': {
                 try {
-                    const manualContent = `# 🚀 SynthoMesh: Universal 3D Asset Authoring & Procedural Synthesis Engine
+                    const manualContent = `# 🚀 TesselForge: Universal 3D Asset Authoring & Procedural Synthesis Engine
 ## Comprehensive User Manual & Operational Guide
 
 ---
@@ -781,12 +781,12 @@ export class ViewportPanel {
 ---
 
 ### 1. Introduction & Overview
-**SynthoMesh** is an integrated 3D Asset Authoring and Procedural Synthesis Suite designed directly inside VS Code. It bridges real-time WebGL interactive manipulation with AI-assisted procedural JavaScript code and standard binary GLB exports.
+**TesselForge** is an integrated 3D Asset Authoring and Procedural Synthesis Suite designed directly inside VS Code. It bridges real-time WebGL interactive manipulation with AI-assisted procedural JavaScript code and standard binary GLB exports.
 
 ---
 
 ### 2. Viewport Modes & Navigation
-SynthoMesh provides 3 primary viewport modes:
+TesselForge provides 3 primary viewport modes:
 - **Preview Mode (\`1\`):** Clean inspection mode with solid PBR shading, ground grid, and subtle lighting without manipulator overlays.
 - **Studio Mode (\`2\`):** Full authoring suite with high-visibility **X-Ray TransformControls**, sub-mesh raycasting, selection outlines, and instant code synchronization.
 - **Wireframe Mode (\`3\`):** Structural topology inspection mode rendering geometry wireframes across all meshes.
@@ -895,7 +895,7 @@ Click **Export ▾** in the top toolbar to export in:
 | \`Numpad 7 / 1 / 3\` | Top / Front / Right Camera View |
 
 ---
-*Generated automatically by SynthoMesh 3D Engine for VS Code.*
+*Generated automatically by TesselForge 3D Engine for VS Code.*
 `;
                     const folders = vscode.workspace.workspaceFolders;
                     if (folders && folders.length > 0) {
@@ -904,11 +904,11 @@ Click **Export ▾** in the top toolbar to export in:
                         try {
                             await vscode.workspace.fs.createDirectory(assetsDirUri);
                         } catch { /* ignore */ }
-                        const manualUri = vscode.Uri.joinPath(assetsDirUri, 'SYNTHOMESH_USER_MANUAL.md');
+                        const manualUri = vscode.Uri.joinPath(assetsDirUri, 'TESSELFORGE_USER_MANUAL.md');
                         await vscode.workspace.fs.writeFile(manualUri, Buffer.from(manualContent, 'utf8'));
 
                         vscode.window.showInformationMessage(
-                            'SynthoMesh User Manual created at 3d-assets/SYNTHOMESH_USER_MANUAL.md',
+                            'TesselForge User Manual created at 3d-assets/TESSELFORGE_USER_MANUAL.md',
                             'Open User Manual'
                         ).then(selection => {
                             if (selection === 'Open User Manual' && typeof vscode.workspace.openTextDocument === 'function') {
@@ -927,7 +927,7 @@ Click **Export ▾** in the top toolbar to export in:
                         });
                     } else {
                         const chosenUri = await vscode.window.showSaveDialog({
-                            defaultUri: vscode.Uri.file('SYNTHOMESH_USER_MANUAL.md'),
+                            defaultUri: vscode.Uri.file('TESSELFORGE_USER_MANUAL.md'),
                             filters: { 'Markdown Documents': ['md'] },
                             saveLabel: 'Save User Manual'
                         });
@@ -1027,7 +1027,7 @@ Click **Export ▾** in the top toolbar to export in:
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="Content-Security-Policy" content="${cspPolicy}">
-    <title>SynthoMesh 3D Viewport</title>
+    <title>TesselForge 3D Viewport</title>
     <link rel="stylesheet" href="${cssUri}">
 </head>
 <body>
@@ -1037,7 +1037,7 @@ Click **Export ▾** in the top toolbar to export in:
             <div class="brand-group">
                 <div class="brand-logo">🔷</div>
                 <div class="brand-text">
-                    <span class="brand-name">SynthoMesh</span>
+                    <span class="brand-name">TesselForge</span>
                     <span class="brand-badge">3D Studio</span>
                 </div>
             </div>

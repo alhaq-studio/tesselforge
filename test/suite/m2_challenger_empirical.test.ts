@@ -559,7 +559,7 @@ describe('Challenger M2: Empirical Stress & Adversarial Suite', () => {
       assert.strictEqual(html.includes('{{CSS_URI}}'), false, '{{CSS_URI}} must be replaced');
       assert.strictEqual(html.includes('{{JS_URI}}'), false, '{{JS_URI}} must be replaced');
       assert.strictEqual(html.includes('{{NONCE}}'), false, '{{NONCE}} must be replaced');
-      assert.ok(html.includes('SynthoMesh 3D Viewport'));
+      assert.ok(html.includes('TesselForge 3D Viewport'));
       assert.ok(html.includes('viewport-canvas'));
       assert.ok(html.includes('btn-wireframe'));
       assert.ok(html.includes('inspector-hud'));
