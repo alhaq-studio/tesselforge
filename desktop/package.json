@@ -1,0 +1,51 @@
+{
+  "name": "tesselforge-desktop",
+  "productName": "TesselForge 3D Studio",
+  "version": "0.1.0",
+  "description": "Standalone Desktop & Linux 3D Studio for TesselForge (Three.js viewport, Gemini synthesis, HuggingFace inference, Draco/WebP optimization).",
+  "main": "main.js",
+  "author": "Al-Haq Studio <https://alhaq.uk>",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:linux": "electron-builder --linux",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "uk.alhaq.tesselforge",
+    "productName": "TesselForge 3D Studio",
+    "files": [
+      "main.js",
+      "preload.js",
+      "../web/**/*",
+      "../dist/**/*",
+      "../media/icon.png"
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Graphics",
+      "icon": "../media/icon.png"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "../media/icon.png"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.graphics-design",
+      "icon": "../media/icon.png"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}

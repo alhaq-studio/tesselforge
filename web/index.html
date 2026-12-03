@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src * data: blob:; media-src * data: blob:; font-src * data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:; connect-src *;">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src * data: blob:; media-src * data: blob:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-eval' 'unsafe-inline' blob:; connect-src *;">
     <title>TesselForge 3D Viewport</title>
     <link rel="stylesheet" href="viewport.css">
-    <script  src="lucide.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.png">
+    <script src="lucide.min.js"></script>
 </head>
 <body>
     <div id="viewport-root" class="viewport-container">
@@ -277,6 +279,10 @@
                 </div>
 
                 <div class="action-group">
+                    <button id="btn-open-settings" class="btn btn-icon" title="Settings &amp; API Keys" aria-label="Settings">
+                        <span class="icon"><i data-lucide="settings"></i></span>
+                        <span class="btn-label">Settings</span>
+                    </button>
                     <button id="btn-open-help" class="btn btn-icon" title="Open Help & User Guide Center [F1 or ?]">
                         <span class="icon"><i data-lucide="help-circle"></i></span>
                         <span class="btn-label">Help</span>
@@ -523,8 +529,14 @@
                             Synthesizes parametric Three.js geometry and PBR materials directly from prompt specifications.
                         </p>
                         <div class="api-key-hint-bar" style="margin-bottom: 12px; padding: 8px 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 6px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                            <span><i data-lucide="key" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Uses <strong>Google Gemini API</strong></span>
-                            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--accent-cyan); text-decoration: none; font-weight: 500;">Get Key (Free Tier) →</a>
+                            <span><i data-lucide="key" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Uses <strong>Procedural AI Provider</strong></span>
+                            <button type="button" id="btn-manage-apis-a" class="btn-link-inline">Manage APIs</button>
+                        </div>
+                        <div class="form-group">
+                            <label for="select-provider-a">AI Provider / Model:</label>
+                            <select id="select-provider-a" class="input-select">
+                                <option value="builtin-gemini">Google Gemini (Default)</option>
+                            </select>
                         </div>
                         <div class="form-group">
                             <label for="prompt-mode-a">Text Prompt:</label>
@@ -543,8 +555,8 @@
                             Queries neural 3D synthesis models hosted on HuggingFace and loads binary .glb meshes.
                         </p>
                         <div class="api-key-hint-bar" style="margin-bottom: 12px; padding: 8px 12px; background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.25); border-radius: 6px; font-size: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                            <span><i data-lucide="key" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Uses <strong>HuggingFace User Token</strong></span>
-                            <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer" style="color: #fb7185; text-decoration: none; font-weight: 500;">Get Token (Free) →</a>
+                            <span><i data-lucide="key" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Uses <strong>HuggingFace / Mesh API</strong></span>
+                            <button type="button" id="btn-manage-apis-b" class="btn-link-inline">Manage APIs</button>
                         </div>
                         <div class="form-group">
                             <label for="select-endpoint-b">Inference Endpoint / Model:</label>
@@ -829,7 +841,7 @@
 
                 <div id="editor-modal-header" class="modal-header editor-header">
                     <div class="modal-title">
-                        <span class="icon">📝</span>
+                        <span class="icon"><i data-lucide="file-code-2"></i></span>
                         <span id="editor-modal-title">Edit Procedural Script</span>
                     </div>
                     <div class="window-controls">
@@ -1088,6 +1100,158 @@
             </div>
         </div>
 
+        <!-- Settings & API Providers Modal -->
+        <div id="settings-modal" class="modal-backdrop hidden">
+            <div class="glass-panel modal-card settings-modal-card">
+                <div class="modal-header">
+                    <div class="modal-title">
+                        <span class="icon"><i data-lucide="settings"></i></span>
+                        <span>TesselForge Settings</span>
+                        <span id="settings-runtime-badge" class="settings-badge">Standalone Web App</span>
+                    </div>
+                    <button id="btn-close-settings" class="btn-close" title="Close Settings" aria-label="Close Settings"><i data-lucide="x"></i></button>
+                </div>
+
+                <div class="modal-tabs">
+                    <button type="button" id="tab-settings-providers" class="tab-btn active">
+                        <span class="icon"><i data-lucide="plug"></i></span>
+                        <span>API Providers</span>
+                    </button>
+                    <button type="button" id="tab-settings-optimization" class="tab-btn">
+                        <span class="icon"><i data-lucide="sliders"></i></span>
+                        <span>Optimization &amp; Storage</span>
+                    </button>
+                </div>
+
+                <div class="modal-body settings-body">
+                    <!-- Providers Tab -->
+                    <div id="panel-settings-providers" class="tab-panel active">
+                        <div class="provider-presets-header">Quick Add Provider Preset:</div>
+                        <div class="provider-presets-row">
+                            <button type="button" class="btn-preset-chip" data-preset="ollama"><i data-lucide="cpu"></i><span>+ Ollama Local</span></button>
+                            <button type="button" class="btn-preset-chip" data-preset="lmstudio"><i data-lucide="server"></i><span>+ LM Studio</span></button>
+                            <button type="button" class="btn-preset-chip" data-preset="openai-compat"><i data-lucide="globe"></i><span>+ OpenAI-Compat</span></button>
+                            <button type="button" class="btn-preset-chip" data-preset="huggingface"><i data-lucide="box"></i><span>+ HuggingFace Model</span></button>
+                            <button type="button" class="btn-preset-chip" data-preset="custom-mesh"><i data-lucide="hard-drive"></i><span>+ Local Mesh API</span></button>
+                            <button type="button" class="btn-preset-chip" data-preset="gemini"><i data-lucide="sparkles"></i><span>+ Gemini</span></button>
+                        </div>
+
+                        <div id="providers-list" class="providers-list"></div>
+
+                        <div id="provider-editor-form" class="provider-editor-form">
+                            <div class="provider-editor-title">
+                                <span id="provider-form-heading">Add / Edit Provider</span>
+                                <span id="provider-test-status" class="provider-test-status hidden"></span>
+                            </div>
+                            <input type="hidden" id="provider-edit-id" value="" />
+
+                            <div class="settings-grid">
+                                <div class="settings-field">
+                                    <label for="provider-name">Display Name</label>
+                                    <input type="text" id="provider-name" class="input-field" placeholder="e.g. Local Ollama Qwen Coder" />
+                                </div>
+                                <div class="settings-field">
+                                    <label for="provider-kind">Output Mode</label>
+                                    <select id="provider-kind" class="select-field">
+                                        <option value="procedural">Procedural 3D Code (Three.js)</option>
+                                        <option value="mesh">Neural 3D Mesh (.glb)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="settings-grid">
+                                <div class="settings-field">
+                                    <label for="provider-protocol">Protocol</label>
+                                    <select id="provider-protocol" class="select-field">
+                                        <option value="gemini">Google Gemini REST</option>
+                                        <option value="openai-compat">OpenAI-Compatible (/chat/completions)</option>
+                                        <option value="huggingface">HuggingFace Inference</option>
+                                        <option value="custom-mesh-http">Custom Mesh HTTP API</option>
+                                    </select>
+                                </div>
+                                <div class="settings-field">
+                                    <label for="provider-model">Model ID / HF Repo</label>
+                                    <input type="text" id="provider-model" class="input-field" placeholder="e.g. qwen2.5-coder:7b or TencentARC/Hunyuan3D-2" />
+                                </div>
+                            </div>
+
+                            <div class="settings-field">
+                                <label for="provider-base-url">Base URL / Inference Endpoint</label>
+                                <input type="text" id="provider-base-url" class="input-field" placeholder="http://localhost:11434/v1 or https://api-inference.huggingface.co/models/..." />
+                            </div>
+
+                            <div class="settings-field">
+                                <label for="provider-api-key">
+                                    <span>API Key / Token (Optional for local servers)</span>
+                                    <span class="settings-links-inline">
+                                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="settings-link">Gemini Key</a>
+                                        <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer" class="settings-link">HF Token</a>
+                                    </span>
+                                </label>
+                                <div class="settings-input-row">
+                                    <input type="password" id="provider-api-key" class="input-field" placeholder="AIza... / hf_... / sk-... (blank if local)" autocomplete="off" />
+                                    <button type="button" id="btn-toggle-provider-key" class="btn btn-icon" title="Show/Hide Key" aria-label="Toggle API key visibility">
+                                        <span class="icon"><i data-lucide="eye"></i></span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="provider-editor-actions">
+                                <label class="dropdown-toggle-row">
+                                    <input type="checkbox" id="provider-is-local" />
+                                    <span>Local / Self-Hosted Endpoint</span>
+                                </label>
+                                <div class="settings-footer-right">
+                                    <button type="button" id="btn-provider-cancel" class="btn btn-secondary">Reset Form</button>
+                                    <button type="button" id="btn-provider-test" class="btn btn-secondary">Test Connection</button>
+                                    <button type="button" id="btn-provider-save" class="btn btn-primary">Save Provider</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Optimization Tab -->
+                    <div id="panel-settings-optimization" class="tab-panel hidden">
+                        <div class="settings-grid">
+                            <label class="dropdown-toggle-row">
+                                <input type="checkbox" id="input-auto-optimize" checked />
+                                <span>Auto-Optimize Generated Assets</span>
+                            </label>
+                            <label class="dropdown-toggle-row">
+                                <input type="checkbox" id="input-draco-compression" checked />
+                                <span>Draco Compression</span>
+                            </label>
+                        </div>
+
+                        <div class="settings-grid">
+                            <div class="settings-field">
+                                <label for="select-texture-format">Texture Format</label>
+                                <select id="select-texture-format" class="select-field">
+                                    <option value="webp">WebP (Smallest)</option>
+                                    <option value="png">PNG</option>
+                                    <option value="jpeg">JPEG</option>
+                                </select>
+                            </div>
+                            <div class="settings-field">
+                                <label for="input-max-payload-mb">Max Payload (MB)</label>
+                                <input type="number" id="input-max-payload-mb" class="input-field" min="0.5" max="100" step="0.5" value="5" />
+                            </div>
+                        </div>
+
+                        <p class="settings-hint">Providers and API keys are stored locally on your device (browser localStorage in Web mode, local config in Desktop mode, or VS Code User Settings in Extension mode) and are never sent to TesselForge servers.</p>
+                    </div>
+
+                    <div class="settings-footer">
+                        <button type="button" id="btn-open-vscode-settings" class="btn btn-secondary hidden">Open VS Code Settings</button>
+                        <div class="settings-footer-right">
+                            <button type="button" id="btn-clear-settings" class="btn btn-secondary">Clear All Keys</button>
+                            <button type="button" id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Loading Overlay -->
         <div id="loading-overlay" class="loading-overlay hidden">
             <div class="loading-card glass-panel">
@@ -1104,9 +1268,7 @@
         </div>
     </div>
 
-    
     <!-- Standalone Web App Polyfill & Viewport Engine -->
-    <script src="lucide.min.js"></script>
     <script src="standalone.js"></script>
     <script src="three.bundle.js"></script>
     <script src="viewport.js"></script>

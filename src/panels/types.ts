@@ -99,7 +99,10 @@ export type HostToWebviewMessage =
     | { type: 'workspaceAssetsLoaded'; assets: any[] }
     | { type: 'batchOptimizationProgress'; current: number; total: number; fileName: string }
     | { type: 'batchOptimizationCompleted'; results: Array<{ fileName: string; originalSize: number; optimizedSize: number; savedRatio: number; success: boolean; error?: string }>; totalSavedBytes: number }
-    | { type: 'userManualGenerated'; success: boolean; filePath: string; error?: string };
+    | { type: 'userManualGenerated'; success: boolean; filePath: string; error?: string }
+    | { type: 'settingsLoaded'; runtime: 'extension' | 'web' | 'desktop'; settings: Record<string, unknown> }
+    | { type: 'settingsSaved'; success: boolean; error?: string }
+    | { type: 'providerTestResult'; providerId?: string; ok: boolean; status?: number; latencyMs?: number; message: string };
 
 /**
  * Messages dispatched from Webview 3D Viewport -> VS Code Extension Host
@@ -116,10 +119,11 @@ export type WebviewToHostMessage =
     | { type: 'modelMetricsUpdated'; metrics: ViewportMetrics; payload?: ViewportMetrics }
     | { type: 'metricsUpdated'; metrics: ViewportMetrics }
     | { type: 'codeExecuted'; success: boolean; error?: string }
+    | { type: 'codeError'; error?: string; message?: string }
     | { type: 'meshSelected'; meshName: string; position?: [number, number, number]; rotation?: [number, number, number]; scale?: [number, number, number] }
-    | { type: 'requestGenerate'; mode: 'gemini' | 'huggingface'; prompt: string; endpoint?: string }
+    | { type: 'requestGenerate'; mode: 'gemini' | 'huggingface'; prompt: string; endpoint?: string; providerId?: string; provider?: Record<string, unknown> }
     | { type: 'requestAiGeneration'; payload: { mode: 'modeA' | 'modeB'; prompt: string; endpoint?: string } }
-    | { type: 'requestRefine'; prompt: string; currentScript?: string; modelName?: string; targetMeshName?: string }
+    | { type: 'requestRefine'; prompt: string; currentScript?: string; modelName?: string; targetMeshName?: string; providerId?: string; provider?: Record<string, unknown> }
     | { type: 'requestOptimize'; glbBase64: string; fileName: string }
     | { type: 'requestBatchOptimize' }
     | { type: 'requestWorkspaceAssets' }
@@ -127,4 +131,8 @@ export type WebviewToHostMessage =
     | { type: 'deleteWorkspaceAsset'; filePath?: string; relativePath?: string }
     | { type: 'saveAssetToWorkspace'; payload?: { buffer?: ArrayBuffer; glbBase64?: string; subfolder?: string; filename?: string }; buffer?: ArrayBuffer; glbBase64?: string; filename?: string }
     | { type: 'generateUserManual' }
+    | { type: 'requestSettings' }
+    | { type: 'saveSettings'; settings: Record<string, unknown> }
+    | { type: 'openExternalSettings' }
+    | { type: 'testProvider'; provider: Record<string, unknown> }
     | { type: 'log'; level: 'info' | 'warn' | 'error'; message: string };

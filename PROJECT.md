@@ -298,3 +298,24 @@ export interface McpToolDefinition {
     │   └── e2e.test.ts            # Full end-to-end integration flow tests
     └── runTest.ts                 # Test runner bootstrap
 ```
+
+## Publishing (Open VSX)
+
+- **Publisher Namespace**: `alhaq-studio` (`alhaq-studio.tesselforge`)
+- **Local Token Locations**:
+  - Gitignored `.env` (`OVSX_PAT`; see `.env.example` for the template)
+  - `~/.config/ovsx/token` (`chmod 600`)
+- **Install CLI**:
+  ```bash
+  npm install -g ovsx
+  ```
+- **Local Automation**:
+  ```bash
+  # Validate token, VSIX artifact, and ovsx CLI without publishing
+  npm run publish:ovsx:dry
+
+  # Package and publish to Open VSX (add -- --create-namespace on first release)
+  npm run publish:ovsx
+  ```
+- **CI Automation**:
+  - `.github/workflows/publish-ovsx.yml` runs on `v*` tag pushes or manual `workflow_dispatch`, builds/tests/packages the `.vsix`, installs `ovsx` globally, and publishes using the repository secret `OVSX_PAT`.

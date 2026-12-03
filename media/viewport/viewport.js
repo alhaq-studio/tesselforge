@@ -76,6 +76,39 @@
     const btnApplyCode = document.getElementById('btn-apply-code');
     const btnExport = document.getElementById('btn-export');
     const btnOpenGenerate = document.getElementById('btn-open-generate');
+    const btnOpenSettings = document.getElementById('btn-open-settings');
+    const settingsModal = document.getElementById('settings-modal');
+    const btnCloseSettings = document.getElementById('btn-close-settings');
+    const settingsRuntimeBadge = document.getElementById('settings-runtime-badge');
+    const tabSettingsProviders = document.getElementById('tab-settings-providers');
+    const tabSettingsOptimization = document.getElementById('tab-settings-optimization');
+    const panelSettingsProviders = document.getElementById('panel-settings-providers');
+    const panelSettingsOptimization = document.getElementById('panel-settings-optimization');
+    const providersListEl = document.getElementById('providers-list');
+    const providerFormHeading = document.getElementById('provider-form-heading');
+    const providerTestStatus = document.getElementById('provider-test-status');
+    const providerEditId = document.getElementById('provider-edit-id');
+    const providerNameInput = document.getElementById('provider-name');
+    const providerKindSelect = document.getElementById('provider-kind');
+    const providerProtocolSelect = document.getElementById('provider-protocol');
+    const providerModelInput = document.getElementById('provider-model');
+    const providerBaseUrlInput = document.getElementById('provider-base-url');
+    const providerApiKeyInput = document.getElementById('provider-api-key');
+    const btnToggleProviderKey = document.getElementById('btn-toggle-provider-key');
+    const providerIsLocalInput = document.getElementById('provider-is-local');
+    const btnProviderCancel = document.getElementById('btn-provider-cancel');
+    const btnProviderTest = document.getElementById('btn-provider-test');
+    const btnProviderSave = document.getElementById('btn-provider-save');
+    const inputAutoOptimize = document.getElementById('input-auto-optimize');
+    const inputDracoCompression = document.getElementById('input-draco-compression');
+    const selectTextureFormat = document.getElementById('select-texture-format');
+    const inputMaxPayloadMb = document.getElementById('input-max-payload-mb');
+    const btnOpenVscodeSettings = document.getElementById('btn-open-vscode-settings');
+    const btnClearSettings = document.getElementById('btn-clear-settings');
+    const btnSaveSettings = document.getElementById('btn-save-settings');
+    const selectProviderA = document.getElementById('select-provider-a');
+    const btnManageApisA = document.getElementById('btn-manage-apis-a');
+    const btnManageApisB = document.getElementById('btn-manage-apis-b');
     const generateModal = document.getElementById('generate-modal');
     const btnCloseModal = document.getElementById('btn-close-modal');
     const tabModeA = document.getElementById('tab-mode-a');
@@ -583,6 +616,7 @@
         setupUIEvents();
         postMessage({ type: 'webviewReady' });
         postMessage({ type: 'ready' });
+        postMessage({ type: 'requestSettings' });
         log('info', 'TesselForge 3D Viewport initialized successfully.');
     }
 
@@ -5385,13 +5419,16 @@ export default createModel;
         const targetMeshName = selectedMesh ? (selectedMesh.name || '') : undefined;
         const targetLog = targetMeshName ? ` on [${targetMeshName}]` : '';
 
-        showLoading(`Gemini AI is refining model${targetLog} with: "${prompt}"...`);
+        const activeProcProvider = getProviderById(state.activeProceduralProviderId) || (state.providers || []).find(p => p.kind === 'procedural');
+        showLoading(`AI is refining model${targetLog} with: "${prompt}"...`);
         postMessage({
             type: 'requestRefine',
             prompt: prompt.trim(),
             currentScript,
             targetMeshName,
-            modelName: state.currentModelName || 'Refined Model'
+            modelName: state.currentModelName || 'Refined Model',
+            providerId: activeProcProvider ? activeProcProvider.id : undefined,
+            provider: activeProcProvider || undefined
         });
     }
 
@@ -5848,11 +5885,17 @@ export default createModel;
             btnGenerateA.addEventListener('click', () => {
                 const prompt = promptModeA.value.trim();
                 if (!prompt) return;
+                const selectedId = selectProviderA ? selectProviderA.value : state.activeProceduralProviderId;
+                state.activeProceduralProviderId = selectedId;
+                const provider = getProviderById(selectedId);
                 generateModal.classList.add('hidden');
+                showLoading(`Generating procedural 3D model (${provider ? provider.name : 'Gemini'})...`);
                 postMessage({
                     type: 'requestGenerate',
                     mode: 'gemini',
-                    prompt
+                    prompt,
+                    providerId: selectedId,
+                    provider: provider || undefined
                 });
                 postMessage({
                     type: 'requestAiGeneration',
@@ -5865,13 +5908,20 @@ export default createModel;
             btnGenerateB.addEventListener('click', () => {
                 const prompt = promptModeB.value.trim();
                 const endpoint = selectEndpointB ? selectEndpointB.value : undefined;
+                const selectedOpt = selectEndpointB && selectEndpointB.selectedOptions ? selectEndpointB.selectedOptions[0] : null;
+                const providerId = selectedOpt ? selectedOpt.getAttribute('data-provider-id') : null;
+                const provider = providerId ? getProviderById(providerId) : null;
+                if (providerId) state.activeMeshProviderId = providerId;
                 if (!prompt) return;
                 generateModal.classList.add('hidden');
+                showLoading(`Synthesizing 3D mesh (${provider ? provider.name : 'HuggingFace'})...`);
                 postMessage({
                     type: 'requestGenerate',
                     mode: 'huggingface',
                     prompt,
-                    endpoint
+                    endpoint,
+                    providerId: providerId || undefined,
+                    provider: provider || undefined
                 });
                 postMessage({
                     type: 'requestAiGeneration',
@@ -5879,6 +5929,476 @@ export default createModel;
                 });
             });
         }
+
+        // Settings & Custom AI Provider Manager
+        const PROVIDER_PRESETS = {
+            ollama: {
+                name: 'Ollama Local',
+                kind: 'procedural',
+                protocol: 'openai-compat',
+                baseUrl: 'http://localhost:11434/v1',
+                model: 'qwen2.5-coder:7b',
+                apiKey: '',
+                isLocal: true
+            },
+            lmstudio: {
+                name: 'LM Studio Local',
+                kind: 'procedural',
+                protocol: 'openai-compat',
+                baseUrl: 'http://localhost:1234/v1',
+                model: 'local-model',
+                apiKey: '',
+                isLocal: true
+            },
+            'openai-compat': {
+                name: 'OpenAI-Compatible API',
+                kind: 'procedural',
+                protocol: 'openai-compat',
+                baseUrl: 'https://openrouter.ai/api/v1',
+                model: 'anthropic/claude-3.5-sonnet',
+                apiKey: '',
+                isLocal: false
+            },
+            huggingface: {
+                name: 'Custom HuggingFace Model',
+                kind: 'mesh',
+                protocol: 'huggingface',
+                baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-2',
+                model: 'TencentARC/Hunyuan3D-2',
+                apiKey: '',
+                isLocal: false
+            },
+            'custom-mesh': {
+                name: 'Local Mesh HTTP Server',
+                kind: 'mesh',
+                protocol: 'custom-mesh-http',
+                baseUrl: 'http://localhost:8000/generate',
+                model: 'local-mesh',
+                apiKey: '',
+                isLocal: true
+            },
+            gemini: {
+                name: 'Google Gemini',
+                kind: 'procedural',
+                protocol: 'gemini',
+                baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+                model: 'gemini-2.5-flash',
+                apiKey: '',
+                isLocal: false
+            }
+        };
+
+        function getDefaultProviders() {
+            return [
+                {
+                    id: 'builtin-gemini',
+                    name: 'Google Gemini (Default)',
+                    kind: 'procedural',
+                    protocol: 'gemini',
+                    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+                    model: 'gemini-2.5-flash',
+                    apiKey: '',
+                    isLocal: false,
+                    builtIn: true
+                },
+                {
+                    id: 'builtin-hf-hunyuan1',
+                    name: 'Hunyuan3D-1 (TencentARC)',
+                    kind: 'mesh',
+                    protocol: 'huggingface',
+                    baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1',
+                    model: 'TencentARC/Hunyuan3D-1',
+                    apiKey: '',
+                    isLocal: false,
+                    builtIn: true
+                },
+                {
+                    id: 'builtin-hf-hunyuan2',
+                    name: 'Hunyuan3D-2 (High Quality)',
+                    kind: 'mesh',
+                    protocol: 'huggingface',
+                    baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-2',
+                    model: 'TencentARC/Hunyuan3D-2',
+                    apiKey: '',
+                    isLocal: false,
+                    builtIn: true
+                },
+                {
+                    id: 'builtin-hf-triposr',
+                    name: 'TripoSR (StabilityAI Fast Mesh)',
+                    kind: 'mesh',
+                    protocol: 'huggingface',
+                    baseUrl: 'https://api-inference.huggingface.co/models/stabilityai/TripoSR',
+                    model: 'stabilityai/TripoSR',
+                    apiKey: '',
+                    isLocal: false,
+                    builtIn: true
+                }
+            ];
+        }
+
+        if (!Array.isArray(state.providers) || state.providers.length === 0) {
+            state.providers = getDefaultProviders();
+        }
+        if (!state.activeProceduralProviderId) state.activeProceduralProviderId = 'builtin-gemini';
+        if (!state.activeMeshProviderId) state.activeMeshProviderId = 'builtin-hf-hunyuan1';
+
+        function getProviderById(id) {
+            if (!id || !Array.isArray(state.providers)) return null;
+            return state.providers.find(p => p.id === id) || null;
+        }
+
+        function resetProviderForm() {
+            if (providerEditId) providerEditId.value = '';
+            if (providerFormHeading) providerFormHeading.textContent = 'Add / Edit Provider';
+            if (providerNameInput) providerNameInput.value = '';
+            if (providerKindSelect) providerKindSelect.value = 'procedural';
+            if (providerProtocolSelect) providerProtocolSelect.value = 'openai-compat';
+            if (providerModelInput) providerModelInput.value = '';
+            if (providerBaseUrlInput) providerBaseUrlInput.value = '';
+            if (providerApiKeyInput) {
+                providerApiKeyInput.value = '';
+                providerApiKeyInput.type = 'password';
+            }
+            if (providerIsLocalInput) providerIsLocalInput.checked = false;
+            if (providerTestStatus) {
+                providerTestStatus.textContent = '';
+                providerTestStatus.className = 'provider-test-status hidden';
+            }
+        }
+
+        function loadProviderIntoForm(p) {
+            if (!p) return;
+            if (providerEditId) providerEditId.value = p.id || '';
+            if (providerFormHeading) providerFormHeading.textContent = `Editing: ${p.name}`;
+            if (providerNameInput) providerNameInput.value = p.name || '';
+            if (providerKindSelect) providerKindSelect.value = p.kind || 'procedural';
+            if (providerProtocolSelect) providerProtocolSelect.value = p.protocol || 'openai-compat';
+            if (providerModelInput) providerModelInput.value = p.model || '';
+            if (providerBaseUrlInput) providerBaseUrlInput.value = p.baseUrl || '';
+            if (providerApiKeyInput) providerApiKeyInput.value = p.apiKey || '';
+            if (providerIsLocalInput) providerIsLocalInput.checked = Boolean(p.isLocal);
+            if (providerTestStatus) {
+                providerTestStatus.textContent = '';
+                providerTestStatus.className = 'provider-test-status hidden';
+            }
+        }
+
+        function buildSettingsPayload() {
+            const gemini = getProviderById('builtin-gemini');
+            const hf = getProviderById('builtin-hf-hunyuan1') || (state.providers || []).find(p => p.protocol === 'huggingface');
+            const customProviders = (state.providers || []).filter(p => !p.builtIn);
+            return {
+                geminiApiKey: gemini ? (gemini.apiKey || '') : '',
+                geminiModel: gemini ? (gemini.model || 'gemini-2.5-flash') : 'gemini-2.5-flash',
+                huggingFaceToken: hf ? (hf.apiKey || '') : '',
+                huggingFaceEndpoint: hf ? (hf.baseUrl || 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1') : 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1',
+                providers: state.providers,
+                customProviders,
+                autoOptimize: inputAutoOptimize ? inputAutoOptimize.checked : true,
+                dracoCompression: inputDracoCompression ? inputDracoCompression.checked : true,
+                textureFormat: selectTextureFormat ? selectTextureFormat.value : 'webp',
+                maxPayloadMB: inputMaxPayloadMb ? parseFloat(inputMaxPayloadMb.value) || 5 : 5
+            };
+        }
+
+        function syncProviderSelects() {
+            const providers = state.providers || [];
+            if (selectProviderA) {
+                const prev = selectProviderA.value || state.activeProceduralProviderId;
+                const procedural = providers.filter(p => p.kind === 'procedural');
+                selectProviderA.innerHTML = '';
+                procedural.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.textContent = `${p.name} (${p.model || p.protocol})`;
+                    selectProviderA.appendChild(opt);
+                });
+                if (procedural.some(p => p.id === prev)) {
+                    selectProviderA.value = prev;
+                } else if (procedural.length > 0) {
+                    selectProviderA.value = procedural[0].id;
+                }
+                state.activeProceduralProviderId = selectProviderA.value;
+            }
+            if (selectEndpointB) {
+                const prevUrl = selectEndpointB.value;
+                const meshProviders = providers.filter(p => p.kind === 'mesh');
+                selectEndpointB.innerHTML = '';
+                meshProviders.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.baseUrl || p.model || p.id;
+                    opt.setAttribute('data-provider-id', p.id);
+                    opt.textContent = `${p.name}${p.isLocal ? ' [Local]' : ''}`;
+                    selectEndpointB.appendChild(opt);
+                });
+                if (prevUrl && Array.from(selectEndpointB.options).some(o => o.value === prevUrl)) {
+                    selectEndpointB.value = prevUrl;
+                }
+            }
+        }
+
+        function renderProvidersList() {
+            if (!providersListEl) return;
+            providersListEl.innerHTML = '';
+            const providers = state.providers || [];
+            providers.forEach(p => {
+                const card = document.createElement('div');
+                card.className = 'provider-card';
+
+                const info = document.createElement('div');
+                info.className = 'provider-card-info';
+
+                const titleRow = document.createElement('div');
+                titleRow.className = 'provider-card-title-row';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'provider-card-name';
+                nameSpan.textContent = p.name;
+                titleRow.appendChild(nameSpan);
+
+                const locPill = document.createElement('span');
+                locPill.className = `provider-pill ${p.isLocal ? 'pill-local' : 'pill-remote'}`;
+                locPill.textContent = p.isLocal ? 'Local' : 'Remote';
+                titleRow.appendChild(locPill);
+
+                const kindPill = document.createElement('span');
+                kindPill.className = `provider-pill ${p.kind === 'mesh' ? 'pill-mesh' : 'pill-procedural'}`;
+                kindPill.textContent = p.kind === 'mesh' ? 'Mesh' : 'Code';
+                titleRow.appendChild(kindPill);
+
+                const keyPill = document.createElement('span');
+                keyPill.className = 'provider-pill';
+                keyPill.textContent = p.apiKey ? 'Key Set' : (p.isLocal ? 'No Key Needed' : 'No Key');
+                titleRow.appendChild(keyPill);
+
+                const meta = document.createElement('div');
+                meta.className = 'provider-card-meta';
+                meta.textContent = `${p.protocol} | ${p.model || '-'} | ${p.baseUrl || '-'}`;
+
+                info.appendChild(titleRow);
+                info.appendChild(meta);
+
+                const actions = document.createElement('div');
+                actions.className = 'provider-card-actions';
+
+                const btnEdit = document.createElement('button');
+                btnEdit.type = 'button';
+                btnEdit.className = 'btn btn-secondary';
+                btnEdit.textContent = 'Edit';
+                btnEdit.addEventListener('click', () => loadProviderIntoForm(p));
+                actions.appendChild(btnEdit);
+
+                const btnTest = document.createElement('button');
+                btnTest.type = 'button';
+                btnTest.className = 'btn btn-secondary';
+                btnTest.textContent = 'Test';
+                btnTest.addEventListener('click', () => {
+                    if (providerTestStatus) {
+                        providerTestStatus.textContent = `Testing ${p.name}...`;
+                        providerTestStatus.className = 'provider-test-status status-pending';
+                    }
+                    postMessage({ type: 'testProvider', provider: p });
+                });
+                actions.appendChild(btnTest);
+
+                if (!p.builtIn) {
+                    const btnDel = document.createElement('button');
+                    btnDel.type = 'button';
+                    btnDel.className = 'btn btn-secondary';
+                    btnDel.textContent = 'Remove';
+                    btnDel.addEventListener('click', () => {
+                        state.providers = state.providers.filter(item => item.id !== p.id);
+                        if (providerEditId && providerEditId.value === p.id) resetProviderForm();
+                        renderProvidersList();
+                        syncProviderSelects();
+                        postMessage({ type: 'saveSettings', settings: buildSettingsPayload() });
+                    });
+                    actions.appendChild(btnDel);
+                }
+
+                card.appendChild(info);
+                card.appendChild(actions);
+                providersListEl.appendChild(card);
+            });
+        }
+
+        function openSettingsModal(activeTab = 'providers') {
+            if (!settingsModal) return;
+            settingsModal.classList.remove('hidden');
+            if (tabSettingsProviders && tabSettingsOptimization && panelSettingsProviders && panelSettingsOptimization) {
+                const showProviders = activeTab !== 'optimization';
+                tabSettingsProviders.classList.toggle('active', showProviders);
+                tabSettingsOptimization.classList.toggle('active', !showProviders);
+                panelSettingsProviders.classList.toggle('hidden', !showProviders);
+                panelSettingsProviders.classList.toggle('active', showProviders);
+                panelSettingsOptimization.classList.toggle('hidden', showProviders);
+                panelSettingsOptimization.classList.toggle('active', !showProviders);
+            }
+            renderProvidersList();
+            postMessage({ type: 'requestSettings' });
+        }
+
+        if (tabSettingsProviders && tabSettingsOptimization && panelSettingsProviders && panelSettingsOptimization) {
+            tabSettingsProviders.addEventListener('click', () => {
+                tabSettingsProviders.classList.add('active');
+                tabSettingsOptimization.classList.remove('active');
+                panelSettingsProviders.classList.remove('hidden');
+                panelSettingsProviders.classList.add('active');
+                panelSettingsOptimization.classList.add('hidden');
+                panelSettingsOptimization.classList.remove('active');
+            });
+            tabSettingsOptimization.addEventListener('click', () => {
+                tabSettingsOptimization.classList.add('active');
+                tabSettingsProviders.classList.remove('active');
+                panelSettingsOptimization.classList.remove('hidden');
+                panelSettingsOptimization.classList.add('active');
+                panelSettingsProviders.classList.add('hidden');
+                panelSettingsProviders.classList.remove('active');
+            });
+        }
+
+        document.querySelectorAll('.btn-preset-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const presetKey = btn.getAttribute('data-preset');
+                const preset = PROVIDER_PRESETS[presetKey];
+                if (!preset) return;
+                resetProviderForm();
+                if (providerFormHeading) providerFormHeading.textContent = `New ${preset.name}`;
+                if (providerNameInput) providerNameInput.value = preset.name;
+                if (providerKindSelect) providerKindSelect.value = preset.kind;
+                if (providerProtocolSelect) providerProtocolSelect.value = preset.protocol;
+                if (providerModelInput) providerModelInput.value = preset.model;
+                if (providerBaseUrlInput) providerBaseUrlInput.value = preset.baseUrl;
+                if (providerIsLocalInput) providerIsLocalInput.checked = preset.isLocal;
+            });
+        });
+
+        if (btnOpenSettings) {
+            btnOpenSettings.addEventListener('click', () => openSettingsModal('providers'));
+        }
+        if (btnManageApisA) {
+            btnManageApisA.addEventListener('click', () => {
+                if (generateModal) generateModal.classList.add('hidden');
+                openSettingsModal('providers');
+            });
+        }
+        if (btnManageApisB) {
+            btnManageApisB.addEventListener('click', () => {
+                if (generateModal) generateModal.classList.add('hidden');
+                openSettingsModal('providers');
+            });
+        }
+        if (btnCloseSettings && settingsModal) {
+            btnCloseSettings.addEventListener('click', () => {
+                settingsModal.classList.add('hidden');
+            });
+        }
+        if (settingsModal) {
+            settingsModal.addEventListener('click', (e) => {
+                if (e.target === settingsModal) {
+                    settingsModal.classList.add('hidden');
+                }
+            });
+        }
+        if (btnToggleProviderKey && providerApiKeyInput) {
+            btnToggleProviderKey.addEventListener('click', () => {
+                providerApiKeyInput.type = providerApiKeyInput.type === 'password' ? 'text' : 'password';
+            });
+        }
+        if (btnProviderCancel) {
+            btnProviderCancel.addEventListener('click', () => resetProviderForm());
+        }
+        if (btnProviderTest) {
+            btnProviderTest.addEventListener('click', () => {
+                const candidate = {
+                    id: (providerEditId && providerEditId.value) || 'draft-provider',
+                    name: (providerNameInput && providerNameInput.value.trim()) || 'Custom Provider',
+                    kind: providerKindSelect ? providerKindSelect.value : 'procedural',
+                    protocol: providerProtocolSelect ? providerProtocolSelect.value : 'openai-compat',
+                    model: providerModelInput ? providerModelInput.value.trim() : '',
+                    baseUrl: providerBaseUrlInput ? providerBaseUrlInput.value.trim() : '',
+                    apiKey: providerApiKeyInput ? providerApiKeyInput.value.trim() : '',
+                    isLocal: providerIsLocalInput ? providerIsLocalInput.checked : false
+                };
+                if (providerTestStatus) {
+                    providerTestStatus.textContent = `Testing ${candidate.name}...`;
+                    providerTestStatus.className = 'provider-test-status status-pending';
+                }
+                postMessage({ type: 'testProvider', provider: candidate });
+            });
+        }
+        if (btnProviderSave) {
+            btnProviderSave.addEventListener('click', () => {
+                const name = providerNameInput ? providerNameInput.value.trim() : '';
+                const baseUrl = providerBaseUrlInput ? providerBaseUrlInput.value.trim() : '';
+                const model = providerModelInput ? providerModelInput.value.trim() : '';
+                const kind = providerKindSelect ? providerKindSelect.value : 'procedural';
+                const protocol = providerProtocolSelect ? providerProtocolSelect.value : 'openai-compat';
+                const apiKey = providerApiKeyInput ? providerApiKeyInput.value.trim() : '';
+                const isLocal = providerIsLocalInput ? providerIsLocalInput.checked : false;
+
+                if (!name || (!baseUrl && !model)) {
+                    showNotification('Provider name and Base URL or Model ID are required.', 'warning');
+                    return;
+                }
+
+                const existingId = providerEditId ? providerEditId.value.trim() : '';
+                const existing = getProviderById(existingId);
+                if (existing) {
+                    existing.name = name;
+                    existing.kind = kind;
+                    existing.protocol = protocol;
+                    existing.baseUrl = baseUrl;
+                    existing.model = model;
+                    existing.apiKey = apiKey;
+                    existing.isLocal = isLocal;
+                } else {
+                    const newId = `custom-${Date.now()}`;
+                    state.providers.push({
+                        id: newId,
+                        name,
+                        kind,
+                        protocol,
+                        baseUrl,
+                        model,
+                        apiKey,
+                        isLocal,
+                        builtIn: false
+                    });
+                }
+
+                renderProvidersList();
+                syncProviderSelects();
+                resetProviderForm();
+                postMessage({ type: 'saveSettings', settings: buildSettingsPayload() });
+            });
+        }
+        if (btnOpenVscodeSettings) {
+            btnOpenVscodeSettings.addEventListener('click', () => {
+                postMessage({ type: 'openExternalSettings' });
+            });
+        }
+        if (btnClearSettings) {
+            btnClearSettings.addEventListener('click', () => {
+                state.providers = (state.providers || []).map(p => ({ ...p, apiKey: '' }));
+                resetProviderForm();
+                renderProvidersList();
+                syncProviderSelects();
+                postMessage({ type: 'saveSettings', settings: buildSettingsPayload() });
+            });
+        }
+        if (btnSaveSettings) {
+            btnSaveSettings.addEventListener('click', () => {
+                postMessage({ type: 'saveSettings', settings: buildSettingsPayload() });
+            });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && settingsModal && !settingsModal.classList.contains('hidden')) {
+                settingsModal.classList.add('hidden');
+            }
+        });
+        syncProviderSelects();
 
         // Dismiss Notification
         if (btnDismissNotification && notificationBanner) {
@@ -6494,6 +7014,78 @@ export default createModel;
                     }
                 }
                 break;
+
+            case 'settingsLoaded': {
+                const cfg = message.settings || {};
+                const runtimeLabel = message.runtime === 'extension'
+                    ? 'VS Code Extension'
+                    : (message.runtime === 'desktop' ? 'Desktop App' : 'Standalone Web App');
+                if (settingsRuntimeBadge) settingsRuntimeBadge.textContent = runtimeLabel;
+                if (btnOpenVscodeSettings) {
+                    btnOpenVscodeSettings.classList.toggle('hidden', message.runtime !== 'extension');
+                }
+                const defaults = getDefaultProviders();
+                let mergedProviders = Array.isArray(cfg.providers) && cfg.providers.length > 0
+                    ? cfg.providers.map(p => ({ ...p }))
+                    : defaults.map(p => ({ ...p }));
+
+                if (Array.isArray(cfg.customProviders) && cfg.customProviders.length > 0) {
+                    const existingIds = new Set(mergedProviders.map(p => p.id));
+                    cfg.customProviders.forEach(cp => {
+                        if (cp && cp.id && !existingIds.has(cp.id)) {
+                            mergedProviders.push({ ...cp, builtIn: false });
+                        }
+                    });
+                }
+
+                mergedProviders = mergedProviders.map(p => {
+                    if (p.id === 'builtin-gemini') {
+                        return {
+                            ...p,
+                            apiKey: typeof cfg.geminiApiKey === 'string' ? cfg.geminiApiKey : p.apiKey,
+                            model: typeof cfg.geminiModel === 'string' && cfg.geminiModel ? cfg.geminiModel : p.model
+                        };
+                    }
+                    if (p.protocol === 'huggingface' && p.builtIn) {
+                        return {
+                            ...p,
+                            apiKey: typeof cfg.huggingFaceToken === 'string' && cfg.huggingFaceToken ? cfg.huggingFaceToken : p.apiKey
+                        };
+                    }
+                    return p;
+                });
+
+                state.providers = mergedProviders;
+                renderProvidersList();
+                syncProviderSelects();
+
+                if (inputAutoOptimize && typeof cfg.autoOptimize === 'boolean') inputAutoOptimize.checked = cfg.autoOptimize;
+                if (inputDracoCompression && typeof cfg.dracoCompression === 'boolean') inputDracoCompression.checked = cfg.dracoCompression;
+                if (selectTextureFormat && typeof cfg.textureFormat === 'string') selectTextureFormat.value = cfg.textureFormat;
+                if (inputMaxPayloadMb && typeof cfg.maxPayloadMB === 'number') inputMaxPayloadMb.value = String(cfg.maxPayloadMB);
+                break;
+            }
+
+            case 'providerTestResult': {
+                const ok = Boolean(message.ok);
+                const latency = typeof message.latencyMs === 'number' ? ` (${message.latencyMs}ms)` : '';
+                const text = `${ok ? 'Connected' : 'Failed'}${latency}: ${message.message || ''}`;
+                if (providerTestStatus) {
+                    providerTestStatus.textContent = text;
+                    providerTestStatus.className = `provider-test-status ${ok ? 'status-ok' : 'status-err'}`;
+                }
+                showNotification(text, ok ? 'success' : 'error');
+                break;
+            }
+
+            case 'settingsSaved': {
+                if (message.success) {
+                    showNotification('Settings saved locally.', 'success');
+                } else {
+                    showNotification(message.error || 'Failed to save settings.', 'error');
+                }
+                break;
+            }
         }
     });
 

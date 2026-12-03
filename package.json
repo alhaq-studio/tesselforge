@@ -167,6 +167,11 @@
           "type": "number",
           "default": 5,
           "description": "Maximum target delivery payload size limit in megabytes."
+        },
+        "tesselforge.customProviders": {
+          "type": "array",
+          "default": [],
+          "description": "Custom local or remote AI providers (Ollama, LM Studio, OpenAI-compatible, HuggingFace, or custom mesh HTTP endpoints)."
         }
       }
     },
@@ -210,8 +215,14 @@
     "compile": "tsc -p ./ && node scripts/build-webview.js",
     "watch": "tsc -watch -p ./",
     "build:webview": "node scripts/build-webview.js",
+    "build:extension": "npm run compile",
+    "build:web": "node scripts/build-webview.js && node scripts/build-standalone.js",
+    "build:all": "npm run build:extension && node scripts/build-standalone.js",
+    "serve:web": "python3 -m http.server 4173 --bind 127.0.0.1 --directory web",
     "lint": "eslint src --ext ts",
     "package": "vsce package",
+    "publish:ovsx": "node scripts/publish-ovsx.js",
+    "publish:ovsx:dry": "node scripts/publish-ovsx.js --dry-run",
     "test": "node --experimental-strip-types test/runTest.ts"
   },
   "dependencies": {

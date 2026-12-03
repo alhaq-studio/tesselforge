@@ -9,6 +9,9 @@ scripts/**
 tsconfig.json
 **/*.map
 **/*.ts
+desktop/**
 node_modules/@types/**
 node_modules/typescript/**
 node_modules/eslint/**
+.env
+.env.*

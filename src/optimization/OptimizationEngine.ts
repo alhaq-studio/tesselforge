@@ -24,7 +24,7 @@ export async function optimizeGlb(
 
         // Register draco3d encoder & decoder
         try {
-            // @ts-ignore
+            // @ts-expect-error draco3d does not ship TypeScript declarations
             const draco3d = await import('draco3d');
             const createEncoder = draco3d.createEncoderModule || (draco3d as any).default?.createEncoderModule;
             const createDecoder = draco3d.createDecoderModule || (draco3d as any).default?.createDecoderModule;

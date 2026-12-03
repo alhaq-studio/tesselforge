@@ -422,6 +422,7 @@ export class ViewportPanel {
         prompt: string;
         mode: 'gemini' | 'huggingface';
         endpoint?: string;
+        provider?: Record<string, unknown>;
     }): Promise<void> {
         Logger.info(`Triggering 3D generation: mode=${params.mode}, prompt="${params.prompt}"`);
 
@@ -430,17 +431,37 @@ export class ViewportPanel {
             return;
         }
 
+        const provider = params.provider || {};
+        const protocol = typeof provider.protocol === 'string'
+            ? provider.protocol
+            : (params.mode === 'gemini' ? 'gemini' : 'huggingface');
+
         await this.showLoading(
-            `Generating 3D model with ${params.mode === 'gemini' ? 'Gemini AI' : 'HuggingFace'}...`
+            `Generating 3D model (${typeof provider.name === 'string' ? provider.name : (params.mode === 'gemini' ? 'Gemini AI' : 'HuggingFace')})...`
         );
 
         try {
+            if (protocol === 'openai-compat') {
+                const code = await this.callOpenAiCompat(provider, params.prompt);
+                await this.evalProceduralCode(code, params.prompt);
+                await this.hideLoading();
+                return;
+            }
+
+            if (protocol === 'custom-mesh-http') {
+                const glbBinary = await this.callCustomMeshHttp(provider, params.prompt);
+                const fileName = `mesh_${params.prompt.replace(/[^a-z0-9]+/gi, '_').substring(0, 30)}.glb`;
+                await this.loadModelFromBuffer(glbBinary, fileName);
+                await this.hideLoading();
+                return;
+            }
+
             if (params.mode === 'gemini') {
                 // ─── Mode A: Procedural Code via Gemini ───
                 const result = await generateWithGemini({
                     prompt: params.prompt,
-                    apiKey: this.configManager.geminiApiKey,
-                    modelName: this.configManager.geminiModel,
+                    apiKey: (typeof provider.apiKey === 'string' && provider.apiKey) ? provider.apiKey : this.configManager.geminiApiKey,
+                    modelName: (typeof provider.model === 'string' && provider.model) ? provider.model : this.configManager.geminiModel,
                     temperature: 0.7
                 });
 
@@ -460,10 +481,13 @@ export class ViewportPanel {
 
             } else {
                 // ─── Mode B: Mesh Synthesis via HuggingFace ───
+                const customEndpoint = typeof provider.baseUrl === 'string' && provider.baseUrl
+                    ? provider.baseUrl
+                    : (typeof provider.model === 'string' && provider.model.includes('/') ? `https://api-inference.huggingface.co/models/${provider.model}` : undefined);
                 const result = await generateWithHuggingFace({
                     prompt: params.prompt,
-                    token: this.configManager.huggingFaceToken,
-                    endpoint: params.endpoint || this.configManager.huggingFaceEndpoint,
+                    token: (typeof provider.apiKey === 'string' && provider.apiKey) ? provider.apiKey : this.configManager.huggingFaceToken,
+                    endpoint: customEndpoint || params.endpoint || this.configManager.huggingFaceEndpoint,
                     timeoutMs: 120000
                 });
 
@@ -685,11 +709,13 @@ export class ViewportPanel {
                 const resolvedMode: 'gemini' | 'huggingface' = (rawMode === 'gemini' || rawMode === 'modeA') ? 'gemini' : 'huggingface';
                 const prompt = (message as any).prompt || ((message as any).payload && (message as any).payload.prompt);
                 const endpoint = (message as any).endpoint || ((message as any).payload && (message as any).payload.endpoint);
+                const provider = (message as any).provider;
 
                 await this.triggerGeneration({
                     prompt: prompt || '3D asset',
                     mode: resolvedMode,
-                    endpoint
+                    endpoint,
+                    provider
                 });
                 break;
             }
@@ -699,6 +725,7 @@ export class ViewportPanel {
                 const currentScript = (message as any).currentScript || '';
                 const modelName = (message as any).modelName || 'Refined Model';
                 const targetMeshName = (message as any).targetMeshName;
+                const provider = (message as any).provider || {};
 
                 if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
                     await this.showError('Refinement prompt cannot be empty.');
@@ -706,11 +733,31 @@ export class ViewportPanel {
                 }
 
                 const targetMsg = targetMeshName ? ` on [${targetMeshName}]` : '';
-                await this.showLoading(`Gemini AI is refining model${targetMsg} with: "${prompt}"...`);
+                await this.showLoading(`AI is refining model${targetMsg} with: "${prompt}"...`);
 
                 try {
-                    const apiKey = this.configManager ? this.configManager.geminiApiKey : '';
-                    const modelVariant = this.configManager ? this.configManager.geminiModel : 'gemini-3.7-flash';
+                    if (provider.protocol === 'openai-compat') {
+                        const refinePrompt = [
+                            'Modify the existing Three.js createModel(THREE) script below according to the refinement request.',
+                            targetMeshName ? `Focus modifications on mesh/group "${targetMeshName}".` : '',
+                            `Refinement request: ${prompt}`,
+                            '',
+                            'Existing code:',
+                            currentScript
+                        ].join('\n');
+                        const code = await this.callOpenAiCompat(provider, refinePrompt);
+                        await this.hideLoading();
+                        await this.postMessage({ type: 'refineCompleted', code, prompt, modelName });
+                        vscode.window.showInformationMessage('TesselForge: 3D model refined successfully!');
+                        break;
+                    }
+
+                    const apiKey = (typeof provider.apiKey === 'string' && provider.apiKey)
+                        ? provider.apiKey
+                        : (this.configManager ? this.configManager.geminiApiKey : '');
+                    const modelVariant = (typeof provider.model === 'string' && provider.model)
+                        ? provider.model
+                        : (this.configManager ? this.configManager.geminiModel : 'gemini-3.7-flash');
 
                     const { refineWithGemini } = await import('../pipeline/GeminiPipeline');
                     const result = await refineWithGemini({
@@ -954,7 +1001,197 @@ Click **Export ▾** in the top toolbar to export in:
                 }
                 break;
             }
+            case 'codeExecuted': {
+                if (!message.success && message.error) {
+                    Logger.warn(`Procedural code execution reported error: ${message.error}`);
+                } else {
+                    Logger.debug('Procedural code executed successfully in viewport.');
+                }
+                break;
+            }
+            case 'codeError': {
+                const errText = message.error || message.message || 'Unknown procedural code error';
+                Logger.warn(`Viewport procedural code error: ${errText}`);
+                break;
+            }
+            case 'meshSelected': {
+                Logger.debug(`Viewport mesh selected: ${message.meshName}`);
+                break;
+            }
+            case 'requestSettings': {
+                const cfg = this.configManager?.getConfig();
+                await this.postMessage({
+                    type: 'settingsLoaded',
+                    runtime: 'extension',
+                    settings: {
+                        geminiApiKey: cfg?.geminiApiKey ?? '',
+                        geminiModel: cfg?.geminiModel ?? 'gemini-2.5-flash',
+                        huggingFaceToken: cfg?.huggingFaceToken ?? '',
+                        huggingFaceEndpoint: cfg?.huggingFaceEndpoint ?? 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1',
+                        autoOptimize: cfg?.autoOptimize ?? true,
+                        dracoCompression: cfg?.dracoCompression ?? true,
+                        textureFormat: cfg?.textureFormat ?? 'webp',
+                        maxPayloadMB: cfg?.maxPayloadMB ?? 5,
+                        customProviders: cfg?.customProviders ?? []
+                    }
+                });
+                break;
+            }
+            case 'saveSettings': {
+                try {
+                    if (!this.configManager) {
+                        await this.postMessage({ type: 'settingsSaved', success: false, error: 'Configuration manager unavailable.' });
+                        break;
+                    }
+                    const s = message.settings || {};
+                    if (typeof s.geminiApiKey === 'string') await this.configManager.updateConfig('geminiApiKey', s.geminiApiKey, vscode.ConfigurationTarget.Global);
+                    if (typeof s.geminiModel === 'string') await this.configManager.updateConfig('geminiModel', s.geminiModel, vscode.ConfigurationTarget.Global);
+                    if (typeof s.huggingFaceToken === 'string') await this.configManager.updateConfig('huggingFaceToken', s.huggingFaceToken, vscode.ConfigurationTarget.Global);
+                    if (typeof s.huggingFaceEndpoint === 'string' && s.huggingFaceEndpoint.trim()) await this.configManager.updateConfig('huggingFaceEndpoint', s.huggingFaceEndpoint.trim(), vscode.ConfigurationTarget.Global);
+                    if (typeof s.autoOptimize === 'boolean') await this.configManager.updateConfig('autoOptimize', s.autoOptimize, vscode.ConfigurationTarget.Global);
+                    if (typeof s.dracoCompression === 'boolean') await this.configManager.updateConfig('dracoCompression', s.dracoCompression, vscode.ConfigurationTarget.Global);
+                    if (s.textureFormat === 'webp' || s.textureFormat === 'png' || s.textureFormat === 'jpeg') {
+                        await this.configManager.updateConfig('textureFormat', s.textureFormat, vscode.ConfigurationTarget.Global);
+                    }
+                    if (typeof s.maxPayloadMB === 'number' && !Number.isNaN(s.maxPayloadMB)) {
+                        await this.configManager.updateConfig('maxPayloadMB', s.maxPayloadMB, vscode.ConfigurationTarget.Global);
+                    }
+                    if (Array.isArray(s.customProviders)) {
+                        await this.configManager.updateConfig('customProviders', s.customProviders as any, vscode.ConfigurationTarget.Global);
+                    }
+                    await this.postMessage({ type: 'settingsSaved', success: true });
+                } catch (err: unknown) {
+                    const msg = err instanceof Error ? err.message : String(err);
+                    await this.postMessage({ type: 'settingsSaved', success: false, error: msg });
+                }
+                break;
+            }
+            case 'testProvider': {
+                const provider = message.provider || {};
+                const start = Date.now();
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 8000);
+                try {
+                    const proto = typeof provider.protocol === 'string' ? provider.protocol : 'openai-compat';
+                    const headers: Record<string, string> = {};
+                    if (typeof provider.apiKey === 'string' && provider.apiKey) {
+                        headers['Authorization'] = `Bearer ${provider.apiKey}`;
+                    }
+                    let url = typeof provider.baseUrl === 'string' ? provider.baseUrl.trim() : '';
+                    if (proto === 'gemini') {
+                        const key = typeof provider.apiKey === 'string' ? provider.apiKey : '';
+                        if (!key) {
+                            await this.postMessage({ type: 'providerTestResult', providerId: String(provider.id || ''), ok: false, message: 'Missing Gemini API key.' });
+                            break;
+                        }
+                        url = `${(url || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/, '')}/models?key=${encodeURIComponent(key)}`;
+                    } else if (proto === 'openai-compat') {
+                        if (!url) {
+                            await this.postMessage({ type: 'providerTestResult', providerId: String(provider.id || ''), ok: false, message: 'Missing Base URL.' });
+                            break;
+                        }
+                        url = `${url.replace(/\/$/, '')}/models`;
+                    } else if (proto === 'huggingface' && !url && typeof provider.model === 'string' && provider.model) {
+                        url = `https://api-inference.huggingface.co/models/${provider.model}`;
+                    }
+                    if (!url) {
+                        await this.postMessage({ type: 'providerTestResult', providerId: String(provider.id || ''), ok: false, message: 'Missing endpoint URL.' });
+                        break;
+                    }
+                    const resp = await fetch(url, { method: 'GET', headers, signal: controller.signal });
+                    await this.postMessage({
+                        type: 'providerTestResult',
+                        providerId: String(provider.id || ''),
+                        ok: resp.status < 500,
+                        status: resp.status,
+                        latencyMs: Date.now() - start,
+                        message: resp.ok ? 'Connected' : `HTTP ${resp.status}`
+                    });
+                } catch (err: unknown) {
+                    await this.postMessage({
+                        type: 'providerTestResult',
+                        providerId: String(provider.id || ''),
+                        ok: false,
+                        latencyMs: Date.now() - start,
+                        message: err instanceof Error ? err.message : String(err)
+                    });
+                } finally {
+                    clearTimeout(timer);
+                }
+                break;
+            }
+            case 'openExternalSettings': {
+                await vscode.commands.executeCommand('workbench.action.openSettings', 'tesselforge');
+                break;
+            }
         }
+    }
+
+    private async callOpenAiCompat(provider: Record<string, unknown>, prompt: string): Promise<string> {
+        const baseUrl = (typeof provider.baseUrl === 'string' && provider.baseUrl.trim() ? provider.baseUrl.trim() : 'http://localhost:11434/v1').replace(/\/$/, '');
+        const url = baseUrl.endsWith('/chat/completions') ? baseUrl : `${baseUrl}/chat/completions`;
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (typeof provider.apiKey === 'string' && provider.apiKey) {
+            headers['Authorization'] = `Bearer ${provider.apiKey}`;
+        }
+        const systemPrompt = [
+            'You are an expert 3D artist and Three.js programmer.',
+            'Respond with ONLY a ```javascript ... ``` block defining function createModel(THREE) returning a THREE.Group centered at (0,0,0) resting on y=0.'
+        ].join('\n');
+        const resp = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                model: typeof provider.model === 'string' && provider.model ? provider.model : 'qwen2.5-coder:7b',
+                messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: prompt }
+                ],
+                temperature: 0.4
+            })
+        });
+        if (!resp.ok) {
+            const errBody = await resp.text();
+            throw new Error(`OpenAI-Compat HTTP ${resp.status}: ${errBody.slice(0, 240)}`);
+        }
+        const data = await resp.json() as any;
+        const text: string = data?.choices?.[0]?.message?.content || '';
+        const fenced = text.match(/```(?:javascript|js)?\s*\n?([\s\S]*?)```/);
+        const raw = fenced ? fenced[1].trim() : text.trim();
+        if (!raw) throw new Error('Provider returned an empty 3D script.');
+        return /function\s+createModel\s*\(/.test(raw)
+            ? raw
+            : `function createModel(THREE) {\n${raw}\nif (typeof group !== 'undefined') return group;\nreturn null;\n}`;
+    }
+
+    private async callCustomMeshHttp(provider: Record<string, unknown>, prompt: string): Promise<Uint8Array> {
+        const url = typeof provider.baseUrl === 'string' ? provider.baseUrl.trim() : '';
+        if (!url) throw new Error('Custom mesh endpoint URL is empty.');
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (typeof provider.apiKey === 'string' && provider.apiKey) {
+            headers['Authorization'] = `Bearer ${provider.apiKey}`;
+        }
+        const resp = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ prompt, model: typeof provider.model === 'string' ? provider.model : '' })
+        });
+        if (!resp.ok) {
+            const errBody = await resp.text();
+            throw new Error(`Mesh HTTP ${resp.status}: ${errBody.slice(0, 240)}`);
+        }
+        const ct = (resp.headers.get('content-type') || '').toLowerCase();
+        if (ct.includes('application/json')) {
+            const json = await resp.json() as any;
+            if (json.glbBase64) return new Uint8Array(Buffer.from(json.glbBase64, 'base64'));
+            if (json.url) {
+                const glbResp = await fetch(json.url);
+                if (!glbResp.ok) throw new Error(`Failed to fetch GLB: ${glbResp.status}`);
+                return new Uint8Array(await glbResp.arrayBuffer());
+            }
+            throw new Error('Custom Mesh JSON response must contain "glbBase64" or "url".');
+        }
+        return new Uint8Array(await resp.arrayBuffer());
     }
 
     /**

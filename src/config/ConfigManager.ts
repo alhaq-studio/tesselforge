@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { TesselForgeConfig, TextureFormat } from './types';
+import { TesselForgeConfig, TextureFormat, AiProviderConfig } from './types';
 import { Logger } from '../core/Logger';
 
 export class ConfigManager implements vscode.Disposable {
@@ -50,7 +50,8 @@ export class ConfigManager implements vscode.Disposable {
             autoOptimize: wsConfig.get<boolean>('autoOptimize', true),
             dracoCompression: wsConfig.get<boolean>('dracoCompression', true),
             textureFormat,
-            maxPayloadMB: wsConfig.get<number>('maxPayloadMB', 5.0)
+            maxPayloadMB: wsConfig.get<number>('maxPayloadMB', 5.0),
+            customProviders: wsConfig.get<AiProviderConfig[]>('customProviders', [])
         };
     }
 

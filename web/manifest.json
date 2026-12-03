@@ -1,0 +1,16 @@
+{
+  "name": "TesselForge 3D Studio",
+  "short_name": "TesselForge",
+  "description": "Interactive 3D viewport, AI procedural geometry synthesis, PBR material studio, and multi-format 3D/code exporter.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
