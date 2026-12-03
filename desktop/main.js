@@ -36,6 +36,12 @@ function extractCodeBlock(text) {
     return `function createModel(THREE) {\n${raw}\nif (typeof group !== 'undefined') return group;\nreturn null;\n}`;
 }
 
+function resolveAppPath(...segments) {
+    const localCandidate = path.join(__dirname, ...segments);
+    if (fs.existsSync(localCandidate)) return localCandidate;
+    return path.join(__dirname, '..', ...segments);
+}
+
 function getSettingsPath() {
     return path.join(app.getPath('userData'), 'settings.json');
 }
@@ -125,7 +131,7 @@ function createWindow() {
         minHeight: 600,
         backgroundColor: '#09090b',
         title: 'TesselForge 3D Studio',
-        icon: path.join(__dirname, '..', 'media', 'icon.png'),
+        icon: resolveAppPath('media', 'icon.png'),
         webPreferences: {
             contextIsolation: true,
             nodeIntegration: false,
@@ -139,7 +145,7 @@ function createWindow() {
         return { action: 'deny' };
     });
 
-    win.loadFile(path.join(__dirname, '..', 'web', 'index.html'));
+    win.loadFile(resolveAppPath('web', 'index.html'));
 }
 
 ipcMain.handle('tesselforge:getSettings', () => readSettings());
@@ -190,7 +196,7 @@ ipcMain.handle('tesselforge:generateModel', async (_event, payload) => {
         return callCustomMeshHttp(provider, payload.prompt);
     }
     if (protocol === 'huggingface') {
-        const { generateWithHuggingFace } = require(path.join(__dirname, '..', 'dist', 'pipeline', 'HuggingFacePipeline.js'));
+        const { generateWithHuggingFace } = require(resolveAppPath('dist', 'pipeline', 'HuggingFacePipeline.js'));
         const endpoint = provider.baseUrl || payload.endpoint || (provider.model ? `https://api-inference.huggingface.co/models/${provider.model}` : cfg.huggingFaceEndpoint);
         const res = await generateWithHuggingFace({
             prompt: payload.prompt,
@@ -208,7 +214,7 @@ ipcMain.handle('tesselforge:generateModel', async (_event, payload) => {
         };
     }
 
-    const { generateWithGemini } = require(path.join(__dirname, '..', 'dist', 'pipeline', 'GeminiPipeline.js'));
+    const { generateWithGemini } = require(resolveAppPath('dist', 'pipeline', 'GeminiPipeline.js'));
     return generateWithGemini({
         prompt: payload.prompt,
         apiKey: provider.apiKey || cfg.geminiApiKey,
@@ -230,7 +236,7 @@ ipcMain.handle('tesselforge:refineModel', async (_event, payload) => {
         ].join('\n');
         return callOpenAiCompat(provider, refinePrompt);
     }
-    const { refineWithGemini } = require(path.join(__dirname, '..', 'dist', 'pipeline', 'GeminiPipeline.js'));
+    const { refineWithGemini } = require(resolveAppPath('dist', 'pipeline', 'GeminiPipeline.js'));
     return refineWithGemini({
         refinementPrompt: payload.prompt,
         originalCode: payload.currentScript || '',
@@ -245,7 +251,7 @@ ipcMain.handle('tesselforge:optimizeModel', async (_event, payload) => {
     if (!payload.glbBase64) {
         return { success: false, error: 'No GLB payload provided for optimization.' };
     }
-    const { optimizeGlb } = require(path.join(__dirname, '..', 'dist', 'optimization', 'OptimizationEngine.js'));
+    const { optimizeGlb } = require(resolveAppPath('dist', 'optimization', 'OptimizationEngine.js'));
     const inputBuf = new Uint8Array(Buffer.from(payload.glbBase64, 'base64'));
     const res = await optimizeGlb(inputBuf, {
         dracoCompression: cfg.dracoCompression,

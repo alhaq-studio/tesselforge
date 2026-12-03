@@ -5,6 +5,7 @@ import { executeOpenViewport } from './OpenViewportCommand';
 import { executeGenerateModel } from './GenerateModelCommand';
 import { executeOptimizeModel } from './OptimizeModelCommand';
 import { executePreviewAsset } from './PreviewAssetCommand';
+import { ViewportPanel } from '../panels/ViewportPanel';
 import { Logger } from '../core/Logger';
 
 export function registerCommands(
@@ -42,9 +43,10 @@ export function registerCommands(
 
     // 5. tesselforge.openSettings
     context.subscriptions.push(
-        vscode.commands.registerCommand('tesselforge.openSettings', () => {
+        vscode.commands.registerCommand('tesselforge.openSettings', async () => {
             Logger.info('Executing tesselforge.openSettings');
-            vscode.commands.executeCommand('workbench.action.openSettings', 'tesselforge');
+            const panel = ViewportPanel.render(context.extensionUri, assetStorage, configManager);
+            await panel.openSettings('providers');
         })
     );
 

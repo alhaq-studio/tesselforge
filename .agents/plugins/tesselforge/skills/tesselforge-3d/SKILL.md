@@ -78,6 +78,20 @@ List all 3D assets in the configured workspace assets directory.
 - **Parameters**:
   - `directory` (string, optional): Subdirectory to scan (defaults to configured `3d-assets`).
 
+### 7. `tesselforge_project_context`
+Create, switch, inspect, or reset persistent project-scoped 3D Model and 3D World design contexts.
+- **Parameters**:
+  - `action` (string, optional, default `"list"`): `"list"`, `"get"`, `"create"`, `"activate"`, or `"reset"`.
+  - `projectId` (string, optional): Target project ID.
+  - `name` (string, optional): Project name when `action` is `"create"`.
+  - `mode` (string, optional): `"model"` or `"world"`.
+
+## Universal Agent Transports & API Manager
+- **MCP Stdio**: `node dist/mcp/McpStdioServer.js` (supports both `Content-Length` and NDJSON JSON-RPC 2.0 framing).
+- **MCP Streamable HTTP**: `POST /api/mcp` and discovery at `/.well-known/mcp.json` (when running `npm run dev` / `npm start`).
+- **OpenAPI 3.1 & Platform Snippets**: `GET /api/openapi.json` and `GET /api/agents/configs`.
+- **Encrypted API Key Vault**: Browser-local AES-256-GCM vault (`web/cryptoVault.js`) passing ephemeral `X-User-Gemini-Key` / `X-User-HF-Key` headers per request.
+
 --------------------------------------------------------------------------------
 
 ## Procedural Three.js Generation Guidelines (Gemini Mode A)

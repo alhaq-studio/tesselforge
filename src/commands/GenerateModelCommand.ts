@@ -47,7 +47,8 @@ export async function executeGenerateModel(
                 'Get API Key'
             );
             if (action === 'Open Settings') {
-                vscode.commands.executeCommand('workbench.action.openSettings', 'tesselforge.geminiApiKey');
+                const panel = ViewportPanel.render(context.extensionUri, assetStorage, configManager);
+                await panel.openSettings('providers');
             } else if (action === 'Get API Key') {
                 vscode.env.openExternal(vscode.Uri.parse('https://aistudio.google.com/app/apikey'));
             }
@@ -62,7 +63,8 @@ export async function executeGenerateModel(
                 'Create Token'
             );
             if (action === 'Open Settings') {
-                vscode.commands.executeCommand('workbench.action.openSettings', 'tesselforge.huggingFaceToken');
+                const panel = ViewportPanel.render(context.extensionUri, assetStorage, configManager);
+                await panel.openSettings('providers');
             } else if (action === 'Create Token') {
                 vscode.env.openExternal(vscode.Uri.parse('https://huggingface.co/settings/tokens'));
             }

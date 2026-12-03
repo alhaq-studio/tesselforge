@@ -1,51 +1,88 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import { GeminiGenerationOptions, GenerationResult } from './types';
+import { GoogleGenAI } from '@google/genai';
+import {
+    GeminiGenerationOptions,
+    GeminiRefinementOptions,
+    GenerationResult,
+    GenerationTargetType,
+    ProjectContextRecord
+} from './types';
 import { Logger } from '../core/Logger';
 
-const SYSTEM_PROMPT = `You are an expert 3D artist and Three.js programmer.
-When given a description of a 3D object, you MUST respond with ONLY a valid JavaScript code block.
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const FALLBACK_GEMINI_MODELS = [
+    'gemini-2.5-flash',
+    'gemini-2.5-pro',
+    'gemini-4-neon',
+    'gemini-4-hydrogen',
+    'gemini-3.1-flash-lite',
+    'gemini-2.0-flash'
+];
+
+const GEMINI_4_MODELS = new Set([
+    'gemini-4-hydrogen',
+    'gemini-4-neon',
+    'gemini-4-argon',
+    'gemini-4-carbon'
+]);
+
+const MODEL_SYSTEM_PROMPT = `You are a master 3D technical artist and Three.js r170 procedural sculptor.
+When given a description of a 3D model, respond with ONLY a valid JavaScript code block.
+
+Engineering & Visual Craft Rules:
+1. Write a single function \`function createModel(THREE)\` taking \`THREE\` as its only parameter and returning a \`THREE.Group\`.
+2. Build rich composite assemblies (4 to 18 named sub-parts) — NEVER return a bare primitive cube or sphere. Combine \`ExtrudeGeometry\`, \`LatheGeometry\`, \`TubeGeometry\`, \`CylinderGeometry\`, \`TorusGeometry\`, \`CapsuleGeometry\`, \`SphereGeometry\`, \`BoxGeometry\`, and custom \`BufferGeometry\` with \`computeVertexNormals()\`.
+3. PBR Material Contrast: Use \`THREE.MeshStandardMaterial\` (and \`THREE.MeshPhysicalMaterial\` for glass, clearcoat, water, or gemstones). Pair varied roughness and metalness values (e.g., matte wood 0.82 / metalness 0.0, brushed steel 0.28 / metalness 0.88, polished glass clearcoat 1.0 / transmission 0.75 / ior 1.5). Never put clearcoat/transmission/ior on MeshStandardMaterial.
+4. Grounding & Proportions: Center the model on X = 0, Z = 0 with the lowest point resting cleanly on Y = 0. Set \`castShadow = true\` and \`receiveShadow = true\` on meshes.
+5. Semantic Naming Mandate: Assign a unique snake_case \`.name\` to every \`THREE.Mesh\` and sub-\`THREE.Group\` (e.g., \`pedestal_base\`, \`brass_bezel_ring\`, \`glass_dome_canopy\`).
+6. Keep total triangle count smooth and web-friendly (under 18,000 triangles).
+7. Zero external URLs, zero \`import\` / \`require\` statements, zero DOM/network dependencies. Procedural CanvasTextures using \`document.createElement('canvas')\` are allowed only when guarded with \`typeof document !== 'undefined'\`.
+8. Maintain full continuity with the active project brief and prior turns when project context is supplied.
+9. Output ONLY the code inside \`\`\`javascript ... \`\`\`. No prose before or after.`;
+
+const WORLD_SYSTEM_PROMPT = `You are a master 3D environment artist and Three.js r170 procedural world builder.
+When given a description of a 3D world, biome, or full scene, respond with ONLY a valid JavaScript code block.
+
+World & Environment Architecture Rules:
+1. Write a single function \`function createModel(THREE)\` taking \`THREE\` as its only parameter and returning a \`THREE.Group\` representing the complete 3D world.
+2. Sculpted Terrain Foundation: Create a multi-octave terrain mesh (e.g. \`PlaneGeometry(60, 60, 64, 64)\` rotated \`-Math.PI / 2\` on X) with deterministic trigonometric/ridge height variation, vertex colors (\`vertexColors: true\`) blending elevation zones (shore/sand, meadow/grass, rocky cliff, snow peaks), and call \`terrainGeo.computeVertexNormals()\`.
+3. Natural Perimeters: Frame the horizon organically using surrounding mountain ridges, treelines, rock outcrops, cliffs, or shoreline — NEVER enclose an outdoor world in flat box walls.
+4. Instanced Foliage & Environmental Props: Use \`THREE.InstancedMesh\` for repeated trees, pines, boulders, grass tufts, lanterns, or structures with deterministic placement aligned accurately to the terrain height function \`getTerrainHeight(x, z)\`, slight random yaw/scale variation, and subtle per-instance color variation via \`setColorAt()\`.
+5. Water & Landmarks: When fitting the prompt, include a translucent reflective water surface (\`MeshPhysicalMaterial\` or glossy low-roughness \`MeshStandardMaterial\`) and detailed composite hero landmarks (bridges, ruins, cottages, towers, shrines, docks, sci-fi relays) seated cleanly into the terrain with zero floating gaps.
+6. Atmosphere Metadata: Attach \`group.userData.environment\` so the studio viewport automatically applies matching sky, horizon fog, and warm/cool lighting:
+   \`group.userData.environment = { backgroundHex: '#101c2c', fogHex: '#101c2c', fogNear: 24, fogFar: 85, sunHex: '#fff1d6', sunIntensity: 1.8, hemiSkyHex: '#87b8e8', hemiGroundHex: '#334135' };\`
+7. Semantic Naming Mandate: Every \`THREE.Mesh\`, \`THREE.InstancedMesh\`, and sub-\`THREE.Group\` MUST have a descriptive unique snake_case \`.name\`.
+8. Keep world geometry responsive (under 45,000 triangles total) with zero external URLs or imports.
+9. Maintain continuity with the active project brief, biome palette, and prior turns when project context is supplied.
+10. Output ONLY the code inside \`\`\`javascript ... \`\`\`. No prose before or after.`;
+
+const REFINEMENT_SYSTEM_PROMPT = `You are an expert 3D artist and Three.js r170 programmer specializing in project-aware procedural asset and world modification.
+You receive an EXISTING \`createModel(THREE)\` script, optional project conversation history, and a REFINEMENT REQUEST.
 
 Rules:
-1. Write a single function called \`createModel\` that takes \`THREE\` as its only parameter.
-2. The function must return a \`THREE.Group\` containing the complete 3D model.
-3. Use standard Three.js geometries: BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, TorusGeometry, ExtrudeGeometry, LatheGeometry, BufferGeometry.
-4. Use PBR materials: MeshStandardMaterial or MeshPhysicalMaterial with realistic roughness (0.2-0.8) and metalness (0.0-1.0).
-5. Use semantic colors (e.g., brown for wood, grey for stone, green for foliage, blue for water).
-6. Center the model at origin (0, 0, 0) with the base resting on y = 0.
-7. Call geometry.computeVertexNormals() on any custom BufferGeometry.
-8. SEMANTIC NAMING MANDATE: Every single \`THREE.Mesh\` and sub-\`THREE.Group\` MUST be explicitly assigned a unique, semantic \`.name\` in snake_case (e.g. \`apex_pyramidion\`, \`granite_shaft\`, \`pedestal_base\`, \`runic_inlay_top\`, \`support_strut_left\`). Never leave a mesh unnamed.
-9. Group sub-components logically under the root THREE.Group.
-10. Keep the model lightweight (under 5000 triangles).
-11. Do NOT use any imports, require statements, or external assets.
-12. Output ONLY the code enclosed in \`\`\`javascript ... \`\`\`. Do NOT include any introductory or concluding conversational text.
+1. Modify the existing \`createModel(THREE)\` script to fulfill the refinement request while preserving project continuity, existing geometry harmony, and the \`function createModel(THREE)\` signature.
+2. Preserve or assign unique semantic snake_case \`.name\` values for every \`THREE.Mesh\`, \`THREE.InstancedMesh\`, and \`THREE.Group\`.
+3. Use \`THREE.MeshPhysicalMaterial\` whenever using \`clearcoat\`, \`transmission\`, or \`ior\` (never attach those to \`MeshStandardMaterial\`).
+4. Keep single models grounded on Y = 0 and centered on X/Z = 0; for 3D worlds, preserve or refine \`group.userData.environment\` and keep all new props seated on the terrain height function.
+5. Zero imports, zero require statements, zero external network assets.
+6. Output ONLY the updated JavaScript code inside \`\`\`javascript ... \`\`\`. Do NOT include conversational text.`;
 
-Example response format:
-\`\`\`javascript
-function createModel(THREE) {
-    const group = new THREE.Group();
-    group.name = "ancient_obelisk";
-    
-    const baseMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(2, 0.5, 2),
-        new THREE.MeshStandardMaterial({ color: 0x555555, roughness: 0.8 })
-    );
-    baseMesh.name = "pedestal_base";
-    group.add(baseMesh);
-    
-    return group;
-}
-\`\`\``;
-
-function normalizeCode(code: string): string {
+export function normalizeCode(code: string): string {
     let clean = code.trim();
 
-    // 1. If function is named anything other than createModel, rename it
+    // Strip leading ES module imports or trailing exports that Gemini might occasionally emit
+    clean = clean
+        .replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+        .replace(/^\s*export\s+default\s+createModel;?\s*$/gm, '')
+        .replace(/^\s*export\s+(?=function\s+createModel)/gm, '')
+        .trim();
+
+    // If function is named anything other than createModel, rename it
     clean = clean.replace(
-        /(?:function\s+|const\s+)(?:createMesh|createScene|generateMesh|buildModel|generateModel)\s*(?:=\s*(?:function)?\s*)?\(([^)]*)\)/g,
+        /(?:function\s+|const\s+)(?:createMesh|createScene|createWorld|generateMesh|buildModel|generateModel|buildWorld)\s*(?:=\s*(?:function)?\s*)?\(([^)]*)\)/g,
         'function createModel($1)'
     );
 
-    // 2. If it is raw statements without an enclosing function, wrap it
+    // If raw statements without an enclosing function, wrap it
     const hasFunction = /function\s+createModel\s*\(/.test(clean);
     if (!hasFunction) {
         clean = `function createModel(THREE) {\n${clean}\nif (typeof group !== 'undefined') return group;\nreturn null;\n}`;
@@ -54,11 +91,11 @@ function normalizeCode(code: string): string {
     return clean;
 }
 
-function extractCodeBlock(text: string): string | null {
+export function extractCodeBlock(text: string): string | null {
     if (!text || typeof text !== 'string') return null;
 
     // 1. Standard fenced code blocks
-    const fencedMatches = [...text.matchAll(/```(?:javascript|js)?\s*\n?([\s\S]*?)```/g)];
+    const fencedMatches = [...text.matchAll(/```(?:javascript|js|ts)?\s*\n?([\s\S]*?)```/g)];
     if (fencedMatches.length > 0) {
         for (const match of fencedMatches) {
             const candidate = match[1].trim();
@@ -69,7 +106,7 @@ function extractCodeBlock(text: string): string | null {
     }
 
     // 2. Unclosed fenced code block (token cutoff)
-    const unclosedMatch = text.match(/```(?:javascript|js)?\s*\n?([\s\S]+)$/);
+    const unclosedMatch = text.match(/```(?:javascript|js|ts)?\s*\n?([\s\S]+)$/);
     if (unclosedMatch && unclosedMatch[1]) {
         const candidate = unclosedMatch[1].trim();
         if (candidate.length > 10) {
@@ -91,16 +128,130 @@ function extractCodeBlock(text: string): string | null {
     return null;
 }
 
+export function validateProceduralSyntax(code: string): { valid: boolean; error?: string } {
+    try {
+        // Parse-only check (does not execute user code)
+        new Function('THREE', `${code}\nreturn typeof createModel === 'function';`);
+        return { valid: true };
+    } catch (err: unknown) {
+        return {
+            valid: false,
+            error: err instanceof Error ? err.message : String(err)
+        };
+    }
+}
+
+function createGeminiClient(apiKey: string): GoogleGenAI {
+    return new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+            headers: {
+                'User-Agent': 'aistudio-build',
+            }
+        }
+    });
+}
+
+function resolveCandidateModels(modelName?: string): string[] {
+    const requested = modelName && modelName.trim().length > 0 ? modelName.trim() : DEFAULT_GEMINI_MODEL;
+    const isRetired = /^gemini-(1\.0|1\.5|pro$)/i.test(requested);
+    const primary = isRetired ? DEFAULT_GEMINI_MODEL : requested;
+    return [...new Set([primary, ...FALLBACK_GEMINI_MODELS])];
+}
+
+interface GeminiContentTurn {
+    role: 'user' | 'model';
+    parts: Array<{ text: string }>;
+}
+
+/**
+ * Builds a structured multi-turn project conversation for Gemini so generation and refinement
+ * preserve full project history, style directives, assets, and active scene state.
+ */
+export function buildProjectContents(params: {
+    projectContext?: ProjectContextRecord;
+    currentUserMessage: string;
+    generationType: GenerationTargetType;
+    stylePreset?: string;
+    sceneSummary?: string;
+}): GeminiContentTurn[] {
+    const turns: GeminiContentTurn[] = [];
+    const { projectContext, currentUserMessage, generationType, stylePreset, sceneSummary } = params;
+
+    if (projectContext) {
+        const projectBriefLines = [
+            `ACTIVE PROJECT CONTEXT:`,
+            `- Project Name: ${projectContext.name} (${projectContext.id})`,
+            `- Primary Mode: ${generationType === 'world' ? '3D World / Environment' : '3D Model / Asset'}`,
+            `- Art Direction / Style Preset: ${stylePreset || projectContext.stylePreset || 'realistic-pbr'}`
+        ];
+        if (projectContext.description) {
+            projectBriefLines.push(`- Project Brief: ${projectContext.description}`);
+        }
+        if (projectContext.assets.length > 0) {
+            projectBriefLines.push(`- Existing Project Assets: ${projectContext.assets.slice(-8).join(', ')}`);
+        }
+        if (sceneSummary || projectContext.sceneSummary) {
+            projectBriefLines.push(`- Current Viewport Hierarchy Summary: ${sceneSummary || projectContext.sceneSummary}`);
+        }
+
+        turns.push({
+            role: 'user',
+            parts: [{ text: projectBriefLines.join('\n') }]
+        });
+        turns.push({
+            role: 'model',
+            parts: [{ text: `Understood. I will maintain consistent style, proportions, materials, and naming for project "${projectContext.name}".` }]
+        });
+
+        // Replay recent multi-turn project history (last 8 turns = 4 exchanges)
+        const recentHistory = projectContext.history.slice(-8);
+        for (const item of recentHistory) {
+            if (item.role === 'user') {
+                turns.push({
+                    role: 'user',
+                    parts: [{ text: `[Project History - ${item.action} ${item.generationType}]: ${item.prompt}` }]
+                });
+            } else {
+                const snippet = item.codeSnippet
+                    ? `${item.summary}\n\`\`\`javascript\n${item.codeSnippet}\n\`\`\``
+                    : item.summary;
+                turns.push({
+                    role: 'model',
+                    parts: [{ text: snippet }]
+                });
+            }
+        }
+    }
+
+    turns.push({
+        role: 'user',
+        parts: [{ text: currentUserMessage }]
+    });
+
+    return turns;
+}
+
 export async function generateWithGemini(
     options: GeminiGenerationOptions
 ): Promise<GenerationResult> {
-    const { prompt, apiKey, modelName, temperature } = options;
+    const {
+        prompt,
+        apiKey,
+        modelName,
+        temperature,
+        generationType = 'model',
+        stylePreset,
+        projectContext,
+        sceneSummary
+    } = options;
 
     if (!apiKey) {
         return {
             success: false,
             mode: 'gemini',
-            error: 'Gemini API key is not configured. Set "tesselforge.geminiApiKey" in VS Code settings.'
+            generationType,
+            error: 'Gemini API key is not configured. Add GEMINI_API_KEY in server secrets or unlock your local encrypted Key Vault.'
         };
     }
 
@@ -108,30 +259,38 @@ export async function generateWithGemini(
         return {
             success: false,
             mode: 'gemini',
+            generationType,
             error: 'Prompt cannot be empty.'
         };
     }
 
     try {
-        const targetModel = (modelName && modelName.trim().length > 0)
-            ? modelName.trim()
-            : 'gemini-3.7-flash';
+        const uniqueModels = resolveCandidateModels(modelName);
+        const targetModel = uniqueModels[0];
+        const systemInstruction = generationType === 'world' ? WORLD_SYSTEM_PROMPT : MODEL_SYSTEM_PROMPT;
 
-        Logger.info(`GeminiPipeline: Generating 3D code for "${prompt}" targeting model ${targetModel}`);
-        const genAI = new GoogleGenerativeAI(apiKey);
+        const styleLine = stylePreset ? `\nVisual style preset: ${stylePreset}.` : '';
+        const existingContinuity = projectContext && projectContext.activeScript
+            ? `\nIf the request extends or complements the current project scene, harmonize materials, scale, and art style with the active project.`
+            : '';
 
-        // Candidate cascade: starts with target model, falls back across all active 3.x/2.5 tiers
-        const candidateModels = [
-            targetModel,
-            'gemini-3.7-flash',
-            'gemini-3.5-flash',
-            'gemini-3.6-flash',
-            'gemini-3.1-flash-lite',
-            'gemini-flash-latest'
-        ];
-        const uniqueModels = [...new Set(candidateModels)];
+        const currentUserMessage = generationType === 'world'
+            ? `Create a rich, cohesive 3D world / environment in Three.js for: ${prompt.trim()}${styleLine}${existingContinuity}\nInclude sculpted terrain, natural horizon framing, instanced foliage/props grounded on the terrain, hero landmarks, and group.userData.environment atmosphere settings.`
+            : `Create a detailed, composite procedural 3D model in Three.js for: ${prompt.trim()}${styleLine}${existingContinuity}\nCenter on X/Z = 0 with base resting on Y = 0, use varied PBR materials, and give every sub-mesh a snake_case name.`;
+
+        const contents = buildProjectContents({
+            projectContext,
+            currentUserMessage,
+            generationType,
+            stylePreset,
+            sceneSummary
+        });
+
+        Logger.info(`GeminiPipeline: Generating ${generationType} for "${prompt.slice(0, 80)}" targeting model ${targetModel}`);
+        const ai = createGeminiClient(apiKey);
 
         let responseText = '';
+        let modelUsed = targetModel;
         let primaryError: string | null = null;
         const errors: string[] = [];
 
@@ -141,36 +300,23 @@ export async function generateWithGemini(
                     Logger.warn(`GeminiPipeline: Cascading to model "${modelToTry}"...`);
                 }
 
-                try {
-                    const model = genAI.getGenerativeModel({
-                        model: modelToTry,
-                        systemInstruction: SYSTEM_PROMPT,
-                        generationConfig: {
-                            temperature: temperature ?? 0.7,
-                            maxOutputTokens: 8192,
-                        }
-                    });
-
-                    const result = await model.generateContent(`Create a 3D model of: ${prompt}`);
-                    responseText = result.response.text();
-                } catch (subErr) {
-                    // Fallback to inline system prompt for models that do not support systemInstruction
-                    Logger.debug(`GeminiPipeline: Retrying "${modelToTry}" with inlined prompt...`);
-                    const model = genAI.getGenerativeModel({
-                        model: modelToTry,
-                        generationConfig: {
-                            temperature: temperature ?? 0.7,
-                            maxOutputTokens: 8192,
-                        }
-                    });
-
-                    const inlinedPrompt = `${SYSTEM_PROMPT}\n\nTask: Create a 3D model of: ${prompt}`;
-                    const result = await model.generateContent(inlinedPrompt);
-                    responseText = result.response.text();
+                const config: Record<string, unknown> = {
+                    systemInstruction
+                };
+                if (!GEMINI_4_MODELS.has(modelToTry) && typeof temperature === 'number') {
+                    config.temperature = temperature;
                 }
 
-                if (responseText && responseText.trim().length > 0) {
-                    Logger.info(`GeminiPipeline: Generation succeeded with model "${modelToTry}".`);
+                const response = await ai.models.generateContent({
+                    model: modelToTry,
+                    contents,
+                    config
+                });
+                responseText = response.text ?? '';
+
+                if (responseText.trim().length > 0) {
+                    modelUsed = modelToTry;
+                    Logger.info(`GeminiPipeline: ${generationType} generation succeeded with model "${modelToTry}".`);
                     break;
                 }
             } catch (err: unknown) {
@@ -188,6 +334,7 @@ export async function generateWithGemini(
             return {
                 success: false,
                 mode: 'gemini',
+                generationType,
                 error: `Gemini API error: ${displayError}`
             };
         }
@@ -198,14 +345,28 @@ export async function generateWithGemini(
             return {
                 success: false,
                 mode: 'gemini',
+                generationType,
                 error: 'Failed to extract valid Three.js code from Gemini response.'
             };
         }
 
-        Logger.info(`GeminiPipeline: Successfully prepared ${code.length} chars of Three.js procedural code.`);
+        const syntaxCheck = validateProceduralSyntax(code);
+        if (!syntaxCheck.valid) {
+            Logger.warn(`GeminiPipeline: Generated code failed syntax check: ${syntaxCheck.error}`);
+            return {
+                success: false,
+                mode: 'gemini',
+                generationType,
+                error: `Generated Three.js script had a syntax error (${syntaxCheck.error}). Please retry.`
+            };
+        }
+
+        Logger.info(`GeminiPipeline: Successfully prepared ${code.length} chars of Three.js ${generationType} code.`);
         return {
             success: true,
             mode: 'gemini',
+            generationType,
+            modelUsed,
             code
         };
     } catch (err: unknown) {
@@ -214,33 +375,33 @@ export async function generateWithGemini(
         return {
             success: false,
             mode: 'gemini',
+            generationType,
             error: `Gemini API error: ${errorMsg}`
         };
     }
 }
 
-const REFINEMENT_SYSTEM_PROMPT = `You are an expert 3D artist and Three.js programmer specializing in procedural asset modification.
-You will be provided with an EXISTING \`createModel(THREE)\` function and a REFINEMENT REQUEST from the user.
-
-Rules:
-1. Modify the existing \`createModel(THREE)\` code to satisfy the user's refinement request.
-2. Maintain the overall structure, base geometry, and function signature \`function createModel(THREE)\`.
-3. Preserve or assign semantic snake_case names (\`.name = "..."\`) for all \`THREE.Mesh\` and sub-\`THREE.Group\` nodes.
-4. You may add, replace, or customize geometries, sub-components, materials (MeshStandardMaterial, MeshPhysicalMaterial), colors, roughness, metalness, textures, or wireframes.
-5. The model must remain centered at origin (0, 0, 0) with the base resting on y = 0.
-6. Keep triangles optimized (< 5000 triangles).
-7. Output ONLY the updated JavaScript function enclosed in \`\`\`javascript ... \`\`\`. Do NOT include any conversational text.`;
-
 export async function refineWithGemini(
-    options: import('./types').GeminiRefinementOptions
+    options: GeminiRefinementOptions
 ): Promise<GenerationResult> {
-    const { originalCode, refinementPrompt, targetMeshName, apiKey, modelName, temperature } = options;
+    const {
+        originalCode,
+        refinementPrompt,
+        targetMeshName,
+        apiKey,
+        modelName,
+        temperature,
+        generationType = 'model',
+        projectContext,
+        sceneSummary
+    } = options;
 
     if (!apiKey) {
         return {
             success: false,
             mode: 'gemini',
-            error: 'Gemini API key is not configured. Set "tesselforge.geminiApiKey" in VS Code settings.'
+            generationType,
+            error: 'Gemini API key is not configured. Add GEMINI_API_KEY in server secrets or unlock your local encrypted Key Vault.'
         };
     }
 
@@ -248,56 +409,61 @@ export async function refineWithGemini(
         return {
             success: false,
             mode: 'gemini',
+            generationType,
             error: 'Refinement prompt cannot be empty.'
         };
     }
 
-    if (!originalCode || originalCode.trim().length === 0) {
+    const baseScript = (originalCode && originalCode.trim().length > 0)
+        ? originalCode
+        : (projectContext?.activeScript || '');
+
+    if (!baseScript || baseScript.trim().length === 0) {
         return generateWithGemini({
             prompt: refinementPrompt,
             apiKey,
             modelName,
-            temperature
+            temperature,
+            generationType,
+            projectContext,
+            sceneSummary
         });
     }
 
     try {
-        const targetModel = (modelName && modelName.trim().length > 0)
-            ? modelName.trim()
-            : 'gemini-3.7-flash';
+        const uniqueModels = resolveCandidateModels(modelName);
+        const targetModel = uniqueModels[0];
 
         const targetLog = targetMeshName ? ` [Target: "${targetMeshName}"]` : '';
-        Logger.info(`GeminiPipeline: Refining 3D code${targetLog} with prompt "${refinementPrompt}" targeting model ${targetModel}`);
-        const genAI = new GoogleGenerativeAI(apiKey);
-
-        const candidateModels = [
-            targetModel,
-            'gemini-3.7-flash',
-            'gemini-3.5-flash',
-            'gemini-3.6-flash',
-            'gemini-3.1-flash-lite',
-            'gemini-flash-latest'
-        ];
-        const uniqueModels = [...new Set(candidateModels)];
+        Logger.info(`GeminiPipeline: Refining ${generationType}${targetLog} with prompt "${refinementPrompt.slice(0, 80)}" targeting model ${targetModel}`);
+        const ai = createGeminiClient(apiKey);
 
         let responseText = '';
+        let modelUsed = targetModel;
         let primaryError: string | null = null;
         const errors: string[] = [];
 
         let targetContext = '';
         if (targetMeshName && targetMeshName.trim()) {
-            targetContext = `\nFOCUSED TARGET SUB-COMPONENT: "${targetMeshName.trim()}"\nApply your modifications specifically to the mesh or group named "${targetMeshName.trim()}" while ensuring harmonious integration with the rest of the model.\n`;
+            targetContext = `\nFOCUSED TARGET SUB-COMPONENT: "${targetMeshName.trim()}"\nApply your modifications specifically to the mesh or group named "${targetMeshName.trim()}" while maintaining harmony with the surrounding project scene.\n`;
         }
 
-        const userPrompt = `EXISTING 3D SCRIPT:
+        const currentUserMessage = `EXISTING 3D SCRIPT:
 \`\`\`javascript
-${originalCode}
+${baseScript}
 \`\`\`
 ${targetContext}
 USER REFINEMENT REQUEST:
-${refinementPrompt}
+${refinementPrompt.trim()}
 
-Please output ONLY the updated createModel(THREE) function in a \`\`\`javascript code block.`;
+Output ONLY the updated createModel(THREE) function in a \`\`\`javascript code block.`;
+
+        const contents = buildProjectContents({
+            projectContext,
+            currentUserMessage,
+            generationType,
+            sceneSummary
+        });
 
         for (const modelToTry of uniqueModels) {
             try {
@@ -305,34 +471,22 @@ Please output ONLY the updated createModel(THREE) function in a \`\`\`javascript
                     Logger.warn(`GeminiPipeline: Cascading refinement to model "${modelToTry}"...`);
                 }
 
-                try {
-                    const model = genAI.getGenerativeModel({
-                        model: modelToTry,
-                        systemInstruction: REFINEMENT_SYSTEM_PROMPT,
-                        generationConfig: {
-                            temperature: temperature ?? 0.6,
-                            maxOutputTokens: 8192,
-                        }
-                    });
-
-                    const result = await model.generateContent(userPrompt);
-                    responseText = result.response.text();
-                } catch (subErr) {
-                    Logger.debug(`GeminiPipeline: Retrying refinement with inlined prompt for "${modelToTry}"...`);
-                    const model = genAI.getGenerativeModel({
-                        model: modelToTry,
-                        generationConfig: {
-                            temperature: temperature ?? 0.6,
-                            maxOutputTokens: 8192,
-                        }
-                    });
-
-                    const inlinedPrompt = `${REFINEMENT_SYSTEM_PROMPT}\n\n${userPrompt}`;
-                    const result = await model.generateContent(inlinedPrompt);
-                    responseText = result.response.text();
+                const config: Record<string, unknown> = {
+                    systemInstruction: REFINEMENT_SYSTEM_PROMPT
+                };
+                if (!GEMINI_4_MODELS.has(modelToTry) && typeof temperature === 'number') {
+                    config.temperature = temperature;
                 }
 
-                if (responseText && responseText.trim().length > 0) {
+                const response = await ai.models.generateContent({
+                    model: modelToTry,
+                    contents,
+                    config
+                });
+                responseText = response.text ?? '';
+
+                if (responseText.trim().length > 0) {
+                    modelUsed = modelToTry;
                     Logger.info(`GeminiPipeline: Refinement succeeded with model "${modelToTry}".`);
                     break;
                 }
@@ -351,6 +505,7 @@ Please output ONLY the updated createModel(THREE) function in a \`\`\`javascript
             return {
                 success: false,
                 mode: 'gemini',
+                generationType,
                 error: `Gemini API error: ${displayError}`
             };
         }
@@ -361,7 +516,19 @@ Please output ONLY the updated createModel(THREE) function in a \`\`\`javascript
             return {
                 success: false,
                 mode: 'gemini',
+                generationType,
                 error: 'Failed to extract valid Three.js code from Gemini refinement response.'
+            };
+        }
+
+        const syntaxCheck = validateProceduralSyntax(code);
+        if (!syntaxCheck.valid) {
+            Logger.warn(`GeminiPipeline: Refined code failed syntax check: ${syntaxCheck.error}`);
+            return {
+                success: false,
+                mode: 'gemini',
+                generationType,
+                error: `Refined Three.js script had a syntax error (${syntaxCheck.error}). Please retry.`
             };
         }
 
@@ -369,6 +536,8 @@ Please output ONLY the updated createModel(THREE) function in a \`\`\`javascript
         return {
             success: true,
             mode: 'gemini',
+            generationType,
+            modelUsed,
             code
         };
     } catch (err: unknown) {
@@ -377,8 +546,8 @@ Please output ONLY the updated createModel(THREE) function in a \`\`\`javascript
         return {
             success: false,
             mode: 'gemini',
+            generationType,
             error: `Gemini API error: ${errorMsg}`
         };
     }
 }
-

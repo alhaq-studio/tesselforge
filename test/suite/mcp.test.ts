@@ -65,16 +65,17 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
       assert.ok(frontmatter.description.includes('3D asset generation'));
     });
 
-    it('T1-F07-02: should document all 6 MCP tool entry points in SKILL.md', () => {
+    it('T1-F07-02: should document all 7 MCP tool entry points in SKILL.md', () => {
       const documentedTools = [
         'tesselforge_generate_3d',
         'tesselforge_refine_3d',
         'tesselforge_export_3d',
         'tesselforge_optimize_3d',
         'tesselforge_preview_3d',
-        'tesselforge_list_assets'
+        'tesselforge_list_assets',
+        'tesselforge_project_context'
       ];
-      assert.strictEqual(documentedTools.length, 6);
+      assert.strictEqual(documentedTools.length, 7);
     });
 
     it('T1-F07-03: should document procedural Three.js guidelines (PBR materials, computeVertexNormals, centering)', () => {
@@ -162,7 +163,7 @@ describe('Tier 1 & Tier 2: Antigravity SKILL.md, MCP Tools, and Chat Participant
     });
 
     it('T1-F08-05: should validate JSON schema definitions for all MCP tools', () => {
-      assert.strictEqual(TESSELFORGE_MCP_TOOLS.length, 6);
+      assert.strictEqual(TESSELFORGE_MCP_TOOLS.length, 7);
       for (const tool of TESSELFORGE_MCP_TOOLS) {
         assert.ok(tool.name.startsWith('tesselforge_'));
         assert.ok(tool.description.length > 10);

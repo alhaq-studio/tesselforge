@@ -103,7 +103,6 @@
     const inputDracoCompression = document.getElementById('input-draco-compression');
     const selectTextureFormat = document.getElementById('select-texture-format');
     const inputMaxPayloadMb = document.getElementById('input-max-payload-mb');
-    const btnOpenVscodeSettings = document.getElementById('btn-open-vscode-settings');
     const btnClearSettings = document.getElementById('btn-clear-settings');
     const btnSaveSettings = document.getElementById('btn-save-settings');
     const selectProviderA = document.getElementById('select-provider-a');
@@ -1501,18 +1500,33 @@
         code = code.replace(/^export\s+default\s+.*?;?\s*$/gm, '');
         code = code.replace(/^export\s+(function|const|let|var|class)/gm, '$1');
 
-        // 3. Remove interface and type declarations
-        code = code.replace(/export\s+(?:interface|type)\s+[\s\S]*?\{[\s\S]*?\};?/g, '');
-        code = code.replace(/(?:interface|type)\s+[\w<>]+\s*(?:=[\s\S]*?;|\{[\s\S]*?\})/g, '');
+        // 3. Fast path: if code already parses as valid JavaScript, do NOT run regex TypeScript stripping
+        try {
+            new Function('THREE', 'scene', code);
+            return code;
+        } catch {
+            // Contains TypeScript syntax — strip TS-only constructs carefully below
+        }
 
-        // 4. Remove TypeScript type assertions and generics: e.g. <THREE.Group>, as THREE.Mesh, as any
-        code = code.replace(/as\s+([A-Za-z0-9_$.<>\[\]]+)/g, '');
-        code = code.replace(/<([A-Za-z0-9_$.]+)>/g, '');
+        // 4. Remove interface and type alias declarations (line-anchored to avoid object literals)
+        code = code.replace(/^[ \t]*(?:export\s+)?interface\s+[A-Za-z_$][\w$<>]*\s*\{[\s\S]*?^\}/gm, '');
+        code = code.replace(/^[ \t]*(?:export\s+)?type\s+[A-Za-z_$][\w$<>]*\s*=[\s\S]*?;/gm, '');
 
-        // 5. Remove parameter and return type annotations:
+        // 5. Remove TypeScript type assertions (strict word boundary on 'as')
+        code = code.replace(/\bas\s+(?:const|any|unknown|never|THREE\.[A-Za-z0-9_$.<>[\]]+|[A-Z][A-Za-z0-9_$.<>[\]]*)/g, '');
         code = code.replace(/:\s*typeof\s+import\([^)]+\)/g, '');
-        code = code.replace(/:\s*(?:THREE\.[A-Za-z0-9_]+|[A-Za-z0-9_]+(?:\[\])?)\s*(\)|,|;|=|\{)/g, '$1');
-        code = code.replace(/:\s*\[[\w\s,]+\]\s*(\)|,|;|=|\{)/g, '$1');
+
+        // 6. Remove return type annotations on functions/arrows: `): THREE.Group {`
+        code = code.replace(/\)\s*:\s*(?:THREE\.[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_$.<>[\]|\s]*)\s*(\{|=>)/g, ') $1');
+
+        // 7. Remove variable declaration type annotations: `const x: THREE.Mesh =`
+        code = code.replace(/\b(const|let|var)\s+([A-Za-z_$][\w$]*)\s*:\s*(?:THREE\.[A-Za-z0-9_]+|[A-Za-z_][A-Za-z0-9_$.<>[\]|\s]*)(?=\s*=)/g, '$1 $2');
+
+        // 8. Remove parameter type annotations inside function parameter lists: `function foo(THREE: any, x: number)`
+        code = code.replace(/(function\s+[A-Za-z_$][\w$]*\s*\()([^)]*)(\))/g, (_, open, params, close) => {
+            const strippedParams = params.replace(/([A-Za-z_$][\w$]*)\??\s*:\s*[^,=)]+/g, '$1');
+            return open + strippedParams + close;
+        });
 
         return code;
     }
@@ -4497,17 +4511,28 @@ export default createModel;
         ];
 
         let meshCount = 0;
+        const usedVarNames = new Set(['group', 'THREE', 'scene']);
         state.currentModel.traverse((child) => {
             if (!child.isMesh) return;
             meshCount++;
-            const varName = child.name ? child.name.replace(/[^a-zA-Z0-9_]/g, '_') : `mesh_${meshCount}`;
+            let baseVar = child.name ? child.name.replace(/[^a-zA-Z0-9_]/g, '_') : `mesh_${meshCount}`;
+            if (!baseVar || /^[0-9]/.test(baseVar)) {
+                baseVar = `mesh_${meshCount}_${baseVar}`;
+            }
+            let varName = baseVar;
+            let suffix = 2;
+            while (usedVarNames.has(varName)) {
+                varName = `${baseVar}_${suffix++}`;
+            }
+            usedVarNames.add(varName);
+
             const geomType = child.geometry ? (child.geometry.type || 'BoxGeometry') : 'BoxGeometry';
-            const mat = child.material || {};
+            const mat = Array.isArray(child.material) ? (child.material[0] || {}) : (child.material || {});
             const colorHex = (mat.color && typeof mat.color.getHexString === 'function') ? '#' + mat.color.getHexString() : '#38bdf8';
             const roughness = mat.roughness !== undefined ? mat.roughness : 0.35;
             const metalness = mat.metalness !== undefined ? mat.metalness : 0.25;
 
-            lines.push(`    // --- Sub-Mesh: ${child.name || varName} ---`);
+            lines.push(`    // --- Sub-Mesh: ${String(child.name || varName).replace(/[\r\n]+/g, ' ')} ---`);
             
             // Geometry Constructor mapping
             let geomCall = 'new THREE.BoxGeometry(1, 1, 1)';
@@ -4521,41 +4546,53 @@ export default createModel;
                 geomCall = 'new THREE.TorusGeometry(0.5, 0.18, 16, 32)';
             } else if (geomType.includes('Plane')) {
                 geomCall = 'new THREE.PlaneGeometry(4, 4)';
-            } else {
+            } else if (THREE && typeof THREE[geomType] === 'function') {
                 geomCall = `new THREE.${geomType}()`;
             }
 
-            const hasPhysical = mat.isMeshPhysicalMaterial || (mat.clearcoat > 0) || (mat.transmission > 0);
+            const hasPhysical = Boolean(
+                mat.isMeshPhysicalMaterial ||
+                (mat.clearcoat > 0) ||
+                (mat.transmission > 0) ||
+                (mat.ior !== undefined && mat.ior !== 1.5)
+            );
             const matClass = hasPhysical ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial';
 
-            lines.push(`    const geom_${varName} = ${geomCall};`);
-            lines.push(`    const mat_${varName} = new THREE.${matClass}({`);
-            lines.push(`        color: '${colorHex}',`);
-            lines.push(`        roughness: ${roughness},`);
-            lines.push(`        metalness: ${metalness}`);
+            const matProps = [
+                `color: '${colorHex}'`,
+                `roughness: ${roughness}`,
+                `metalness: ${metalness}`
+            ];
             if (mat.emissive && typeof mat.emissive.getHexString === 'function' && mat.emissive.getHex() > 0) {
                 const emissiveHex = '#' + mat.emissive.getHexString();
                 const emissiveIntensity = mat.emissiveIntensity !== undefined ? mat.emissiveIntensity : 1.0;
-                lines.push(`        , emissive: '${emissiveHex}'`);
-                lines.push(`        , emissiveIntensity: ${emissiveIntensity}`);
+                matProps.push(`emissive: '${emissiveHex}'`);
+                matProps.push(`emissiveIntensity: ${emissiveIntensity}`);
             }
             if (mat.wireframe) {
-                lines.push(`        , wireframe: true`);
+                matProps.push(`wireframe: true`);
             }
             if (THREE && mat.side === THREE.DoubleSide) {
-                lines.push(`        , side: THREE.DoubleSide`);
+                matProps.push(`side: THREE.DoubleSide`);
             } else if (THREE && mat.side === THREE.BackSide) {
-                lines.push(`        , side: THREE.BackSide`);
+                matProps.push(`side: THREE.BackSide`);
             }
             if (hasPhysical) {
-                if (mat.clearcoat) lines.push(`        , clearcoat: ${mat.clearcoat}`);
-                if (mat.transmission) lines.push(`        , transmission: ${mat.transmission}`);
-                if (mat.ior && mat.ior !== 1.5) lines.push(`        , ior: ${mat.ior}`);
+                if (mat.clearcoat) matProps.push(`clearcoat: ${mat.clearcoat}`);
+                if (mat.transmission) {
+                    matProps.push(`transmission: ${mat.transmission}`);
+                    matProps.push(`thickness: ${mat.thickness !== undefined ? mat.thickness : 0.5}`);
+                }
+                if (mat.ior && mat.ior !== 1.5) matProps.push(`ior: ${mat.ior}`);
             }
+
+            lines.push(`    const geom_${varName} = ${geomCall};`);
+            lines.push(`    const mat_${varName} = new THREE.${matClass}({`);
+            lines.push(`        ${matProps.join(',\n        ')}`);
             lines.push(`    });`);
 
             lines.push(`    const ${varName} = new THREE.Mesh(geom_${varName}, mat_${varName});`);
-            lines.push(`    ${varName}.name = '${child.name || varName}';`);
+            lines.push(`    ${varName}.name = ${JSON.stringify(child.name || varName)};`);
             lines.push(`    ${varName}.position.set(${Number(child.position.x.toFixed(3))}, ${Number(child.position.y.toFixed(3))}, ${Number(child.position.z.toFixed(3))});`);
             lines.push(`    ${varName}.rotation.set(${Number(child.rotation.x.toFixed(3))}, ${Number(child.rotation.y.toFixed(3))}, ${Number(child.rotation.z.toFixed(3))});`);
             lines.push(`    ${varName}.scale.set(${Number(child.scale.x.toFixed(3))}, ${Number(child.scale.y.toFixed(3))}, ${Number(child.scale.z.toFixed(3))});`);
@@ -4725,14 +4762,60 @@ export default createModel;
             });
         }
 
+        function ensurePhysicalMaterial(mesh) {
+            if (!mesh || !mesh.material || !THREE || !THREE.MeshPhysicalMaterial) {
+                return mesh ? mesh.material : null;
+            }
+            const current = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+            if (!current || current.isMeshPhysicalMaterial) {
+                return current;
+            }
+            const physParams = {
+                name: current.name || '',
+                color: current.color ? current.color.clone() : new THREE.Color(0x38bdf8),
+                roughness: current.roughness !== undefined ? current.roughness : 0.35,
+                metalness: current.metalness !== undefined ? current.metalness : 0.25,
+                emissive: current.emissive ? current.emissive.clone() : new THREE.Color(0x000000),
+                emissiveIntensity: current.emissiveIntensity !== undefined ? current.emissiveIntensity : 1.0,
+                side: current.side !== undefined ? current.side : THREE.FrontSide,
+                wireframe: !!current.wireframe,
+                transparent: !!current.transparent,
+                opacity: current.opacity !== undefined ? current.opacity : 1.0,
+                depthWrite: current.depthWrite !== undefined ? current.depthWrite : true,
+                flatShading: !!current.flatShading,
+                vertexColors: !!current.vertexColors,
+                envMapIntensity: current.envMapIntensity !== undefined ? current.envMapIntensity : 1.0,
+                clearcoat: 0.0,
+                transmission: 0.0,
+                ior: 1.5,
+                thickness: 0.5
+            };
+            const mapProps = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'bumpMap', 'alphaMap'];
+            mapProps.forEach((prop) => {
+                if (current[prop]) physParams[prop] = current[prop];
+            });
+            const physMat = new THREE.MeshPhysicalMaterial(physParams);
+            if (typeof current.dispose === 'function') {
+                current.dispose();
+            }
+            if (Array.isArray(mesh.material)) {
+                mesh.material[0] = physMat;
+            } else {
+                mesh.material = physMat;
+            }
+            return physMat;
+        }
+
         // Clearcoat
         if (sliderMatClearcoat) {
             sliderMatClearcoat.addEventListener('input', (e) => {
                 if (!selectedMesh || !selectedMesh.material) return;
                 const v = Math.min(1.0, Math.max(0.0, Number(e.target.value) || 0.0));
                 if (valMatClearcoat) valMatClearcoat.textContent = v.toFixed(2);
-                selectedMesh.material.clearcoat = v;
-                selectedMesh.material.needsUpdate = true;
+                const physMat = ensurePhysicalMaterial(selectedMesh);
+                if (!physMat) return;
+                physMat.clearcoat = v;
+                physMat.needsUpdate = true;
                 syncSceneHierarchyToCode();
             });
         }
@@ -4743,8 +4826,13 @@ export default createModel;
                 if (!selectedMesh || !selectedMesh.material) return;
                 const v = Math.min(1.0, Math.max(0.0, Number(e.target.value) || 0.0));
                 if (valMatTransmission) valMatTransmission.textContent = v.toFixed(2);
-                selectedMesh.material.transmission = v;
-                selectedMesh.material.needsUpdate = true;
+                const physMat = ensurePhysicalMaterial(selectedMesh);
+                if (!physMat) return;
+                physMat.transmission = v;
+                if (v > 0 && (!physMat.thickness || physMat.thickness <= 0)) {
+                    physMat.thickness = 0.5;
+                }
+                physMat.needsUpdate = true;
                 syncSceneHierarchyToCode();
             });
         }
@@ -4755,8 +4843,10 @@ export default createModel;
                 if (!selectedMesh || !selectedMesh.material) return;
                 const v = Math.min(2.33, Math.max(1.0, Number(e.target.value) || 1.5));
                 if (valMatIor) valMatIor.textContent = v.toFixed(2);
-                selectedMesh.material.ior = v;
-                selectedMesh.material.needsUpdate = true;
+                const physMat = ensurePhysicalMaterial(selectedMesh);
+                if (!physMat) return;
+                physMat.ior = v;
+                physMat.needsUpdate = true;
                 syncSceneHierarchyToCode();
             });
         }
@@ -5419,16 +5509,13 @@ export default createModel;
         const targetMeshName = selectedMesh ? (selectedMesh.name || '') : undefined;
         const targetLog = targetMeshName ? ` on [${targetMeshName}]` : '';
 
-        const activeProcProvider = getProviderById(state.activeProceduralProviderId) || (state.providers || []).find(p => p.kind === 'procedural');
-        showLoading(`AI is refining model${targetLog} with: "${prompt}"...`);
+        showLoading(`Gemini AI is refining model${targetLog} with: "${prompt}"...`);
         postMessage({
             type: 'requestRefine',
             prompt: prompt.trim(),
             currentScript,
             targetMeshName,
-            modelName: state.currentModelName || 'Refined Model',
-            providerId: activeProcProvider ? activeProcProvider.id : undefined,
-            provider: activeProcProvider || undefined
+            modelName: state.currentModelName || 'Refined Model'
         });
     }
 
@@ -5932,114 +6019,24 @@ export default createModel;
 
         // Settings & Custom AI Provider Manager
         const PROVIDER_PRESETS = {
-            ollama: {
-                name: 'Ollama Local',
-                kind: 'procedural',
-                protocol: 'openai-compat',
-                baseUrl: 'http://localhost:11434/v1',
-                model: 'qwen2.5-coder:7b',
-                apiKey: '',
-                isLocal: true
-            },
-            lmstudio: {
-                name: 'LM Studio Local',
-                kind: 'procedural',
-                protocol: 'openai-compat',
-                baseUrl: 'http://localhost:1234/v1',
-                model: 'local-model',
-                apiKey: '',
-                isLocal: true
-            },
-            'openai-compat': {
-                name: 'OpenAI-Compatible API',
-                kind: 'procedural',
-                protocol: 'openai-compat',
-                baseUrl: 'https://openrouter.ai/api/v1',
-                model: 'anthropic/claude-3.5-sonnet',
-                apiKey: '',
-                isLocal: false
-            },
-            huggingface: {
-                name: 'Custom HuggingFace Model',
-                kind: 'mesh',
-                protocol: 'huggingface',
-                baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-2',
-                model: 'TencentARC/Hunyuan3D-2',
-                apiKey: '',
-                isLocal: false
-            },
-            'custom-mesh': {
-                name: 'Local Mesh HTTP Server',
-                kind: 'mesh',
-                protocol: 'custom-mesh-http',
-                baseUrl: 'http://localhost:8000/generate',
-                model: 'local-mesh',
-                apiKey: '',
-                isLocal: true
-            },
-            gemini: {
-                name: 'Google Gemini',
-                kind: 'procedural',
-                protocol: 'gemini',
-                baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-                model: 'gemini-2.5-flash',
-                apiKey: '',
-                isLocal: false
-            }
+            ollama: { name: 'Ollama Local', kind: 'procedural', protocol: 'openai-compat', baseUrl: 'http://localhost:11434/v1', model: 'qwen2.5-coder:7b', apiKey: '', isLocal: true },
+            lmstudio: { name: 'LM Studio Local', kind: 'procedural', protocol: 'openai-compat', baseUrl: 'http://localhost:1234/v1', model: 'local-model', apiKey: '', isLocal: true },
+            'openai-compat': { name: 'OpenAI-Compatible API', kind: 'procedural', protocol: 'openai-compat', baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude-3.5-sonnet', apiKey: '', isLocal: false },
+            huggingface: { name: 'Custom HuggingFace Model', kind: 'mesh', protocol: 'huggingface', baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-2', model: 'TencentARC/Hunyuan3D-2', apiKey: '', isLocal: false },
+            'custom-mesh': { name: 'Local Mesh HTTP Server', kind: 'mesh', protocol: 'custom-mesh-http', baseUrl: 'http://localhost:8000/generate', model: 'local-mesh', apiKey: '', isLocal: true },
+            gemini: { name: 'Google Gemini', kind: 'procedural', protocol: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash', apiKey: '', isLocal: false }
         };
 
         function getDefaultProviders() {
             return [
-                {
-                    id: 'builtin-gemini',
-                    name: 'Google Gemini (Default)',
-                    kind: 'procedural',
-                    protocol: 'gemini',
-                    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-                    model: 'gemini-2.5-flash',
-                    apiKey: '',
-                    isLocal: false,
-                    builtIn: true
-                },
-                {
-                    id: 'builtin-hf-hunyuan1',
-                    name: 'Hunyuan3D-1 (TencentARC)',
-                    kind: 'mesh',
-                    protocol: 'huggingface',
-                    baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1',
-                    model: 'TencentARC/Hunyuan3D-1',
-                    apiKey: '',
-                    isLocal: false,
-                    builtIn: true
-                },
-                {
-                    id: 'builtin-hf-hunyuan2',
-                    name: 'Hunyuan3D-2 (High Quality)',
-                    kind: 'mesh',
-                    protocol: 'huggingface',
-                    baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-2',
-                    model: 'TencentARC/Hunyuan3D-2',
-                    apiKey: '',
-                    isLocal: false,
-                    builtIn: true
-                },
-                {
-                    id: 'builtin-hf-triposr',
-                    name: 'TripoSR (StabilityAI Fast Mesh)',
-                    kind: 'mesh',
-                    protocol: 'huggingface',
-                    baseUrl: 'https://api-inference.huggingface.co/models/stabilityai/TripoSR',
-                    model: 'stabilityai/TripoSR',
-                    apiKey: '',
-                    isLocal: false,
-                    builtIn: true
-                }
+                { id: 'builtin-gemini', name: 'Google Gemini (Default)', kind: 'procedural', protocol: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash', apiKey: '', isLocal: false, builtIn: true },
+                { id: 'builtin-hf-hunyuan1', name: 'Hunyuan3D-1 (TencentARC)', kind: 'mesh', protocol: 'huggingface', baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-1', model: 'TencentARC/Hunyuan3D-1', apiKey: '', isLocal: false, builtIn: true },
+                { id: 'builtin-hf-hunyuan2', name: 'Hunyuan3D-2 (High Quality)', kind: 'mesh', protocol: 'huggingface', baseUrl: 'https://api-inference.huggingface.co/models/TencentARC/Hunyuan3D-2', model: 'TencentARC/Hunyuan3D-2', apiKey: '', isLocal: false, builtIn: true },
+                { id: 'builtin-hf-triposr', name: 'TripoSR (StabilityAI Fast Mesh)', kind: 'mesh', protocol: 'huggingface', baseUrl: 'https://api-inference.huggingface.co/models/stabilityai/TripoSR', model: 'stabilityai/TripoSR', apiKey: '', isLocal: false, builtIn: true }
             ];
         }
 
-        if (!Array.isArray(state.providers) || state.providers.length === 0) {
-            state.providers = getDefaultProviders();
-        }
+        if (!Array.isArray(state.providers) || state.providers.length === 0) state.providers = getDefaultProviders();
         if (!state.activeProceduralProviderId) state.activeProceduralProviderId = 'builtin-gemini';
         if (!state.activeMeshProviderId) state.activeMeshProviderId = 'builtin-hf-hunyuan1';
 
@@ -6056,15 +6053,9 @@ export default createModel;
             if (providerProtocolSelect) providerProtocolSelect.value = 'openai-compat';
             if (providerModelInput) providerModelInput.value = '';
             if (providerBaseUrlInput) providerBaseUrlInput.value = '';
-            if (providerApiKeyInput) {
-                providerApiKeyInput.value = '';
-                providerApiKeyInput.type = 'password';
-            }
+            if (providerApiKeyInput) { providerApiKeyInput.value = ''; providerApiKeyInput.type = 'password'; }
             if (providerIsLocalInput) providerIsLocalInput.checked = false;
-            if (providerTestStatus) {
-                providerTestStatus.textContent = '';
-                providerTestStatus.className = 'provider-test-status hidden';
-            }
+            if (providerTestStatus) { providerTestStatus.textContent = ''; providerTestStatus.className = 'provider-test-status hidden'; }
         }
 
         function loadProviderIntoForm(p) {
@@ -6078,10 +6069,7 @@ export default createModel;
             if (providerBaseUrlInput) providerBaseUrlInput.value = p.baseUrl || '';
             if (providerApiKeyInput) providerApiKeyInput.value = p.apiKey || '';
             if (providerIsLocalInput) providerIsLocalInput.checked = Boolean(p.isLocal);
-            if (providerTestStatus) {
-                providerTestStatus.textContent = '';
-                providerTestStatus.className = 'provider-test-status hidden';
-            }
+            if (providerTestStatus) { providerTestStatus.textContent = ''; providerTestStatus.className = 'provider-test-status hidden'; }
         }
 
         function buildSettingsPayload() {
@@ -6114,11 +6102,8 @@ export default createModel;
                     opt.textContent = `${p.name} (${p.model || p.protocol})`;
                     selectProviderA.appendChild(opt);
                 });
-                if (procedural.some(p => p.id === prev)) {
-                    selectProviderA.value = prev;
-                } else if (procedural.length > 0) {
-                    selectProviderA.value = procedural[0].id;
-                }
+                if (procedural.some(p => p.id === prev)) selectProviderA.value = prev;
+                else if (procedural.length > 0) selectProviderA.value = procedural[0].id;
                 state.activeProceduralProviderId = selectProviderA.value;
             }
             if (selectEndpointB) {
@@ -6141,14 +6126,11 @@ export default createModel;
         function renderProvidersList() {
             if (!providersListEl) return;
             providersListEl.innerHTML = '';
-            const providers = state.providers || [];
-            providers.forEach(p => {
+            (state.providers || []).forEach(p => {
                 const card = document.createElement('div');
                 card.className = 'provider-card';
-
                 const info = document.createElement('div');
                 info.className = 'provider-card-info';
-
                 const titleRow = document.createElement('div');
                 titleRow.className = 'provider-card-title-row';
 
@@ -6175,7 +6157,6 @@ export default createModel;
                 const meta = document.createElement('div');
                 meta.className = 'provider-card-meta';
                 meta.textContent = `${p.protocol} | ${p.model || '-'} | ${p.baseUrl || '-'}`;
-
                 info.appendChild(titleRow);
                 info.appendChild(meta);
 
@@ -6260,8 +6241,7 @@ export default createModel;
 
         document.querySelectorAll('.btn-preset-chip').forEach(btn => {
             btn.addEventListener('click', () => {
-                const presetKey = btn.getAttribute('data-preset');
-                const preset = PROVIDER_PRESETS[presetKey];
+                const preset = PROVIDER_PRESETS[btn.getAttribute('data-preset')];
                 if (!preset) return;
                 resetProviderForm();
                 if (providerFormHeading) providerFormHeading.textContent = `New ${preset.name}`;
@@ -6274,41 +6254,13 @@ export default createModel;
             });
         });
 
-        if (btnOpenSettings) {
-            btnOpenSettings.addEventListener('click', () => openSettingsModal('providers'));
-        }
-        if (btnManageApisA) {
-            btnManageApisA.addEventListener('click', () => {
-                if (generateModal) generateModal.classList.add('hidden');
-                openSettingsModal('providers');
-            });
-        }
-        if (btnManageApisB) {
-            btnManageApisB.addEventListener('click', () => {
-                if (generateModal) generateModal.classList.add('hidden');
-                openSettingsModal('providers');
-            });
-        }
-        if (btnCloseSettings && settingsModal) {
-            btnCloseSettings.addEventListener('click', () => {
-                settingsModal.classList.add('hidden');
-            });
-        }
-        if (settingsModal) {
-            settingsModal.addEventListener('click', (e) => {
-                if (e.target === settingsModal) {
-                    settingsModal.classList.add('hidden');
-                }
-            });
-        }
-        if (btnToggleProviderKey && providerApiKeyInput) {
-            btnToggleProviderKey.addEventListener('click', () => {
-                providerApiKeyInput.type = providerApiKeyInput.type === 'password' ? 'text' : 'password';
-            });
-        }
-        if (btnProviderCancel) {
-            btnProviderCancel.addEventListener('click', () => resetProviderForm());
-        }
+        if (btnOpenSettings) btnOpenSettings.addEventListener('click', () => openSettingsModal('providers'));
+        if (btnManageApisA) btnManageApisA.addEventListener('click', () => { if (generateModal) generateModal.classList.add('hidden'); openSettingsModal('providers'); });
+        if (btnManageApisB) btnManageApisB.addEventListener('click', () => { if (generateModal) generateModal.classList.add('hidden'); openSettingsModal('providers'); });
+        if (btnCloseSettings && settingsModal) btnCloseSettings.addEventListener('click', () => settingsModal.classList.add('hidden'));
+        if (settingsModal) settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) settingsModal.classList.add('hidden'); });
+        if (btnToggleProviderKey && providerApiKeyInput) btnToggleProviderKey.addEventListener('click', () => { providerApiKeyInput.type = providerApiKeyInput.type === 'password' ? 'text' : 'password'; });
+        if (btnProviderCancel) btnProviderCancel.addEventListener('click', () => resetProviderForm());
         if (btnProviderTest) {
             btnProviderTest.addEventListener('click', () => {
                 const candidate = {
@@ -6337,46 +6289,21 @@ export default createModel;
                 const protocol = providerProtocolSelect ? providerProtocolSelect.value : 'openai-compat';
                 const apiKey = providerApiKeyInput ? providerApiKeyInput.value.trim() : '';
                 const isLocal = providerIsLocalInput ? providerIsLocalInput.checked : false;
-
                 if (!name || (!baseUrl && !model)) {
                     showNotification('Provider name and Base URL or Model ID are required.', 'warning');
                     return;
                 }
-
-                const existingId = providerEditId ? providerEditId.value.trim() : '';
-                const existing = getProviderById(existingId);
+                const existing = getProviderById(providerEditId ? providerEditId.value.trim() : '');
                 if (existing) {
-                    existing.name = name;
-                    existing.kind = kind;
-                    existing.protocol = protocol;
-                    existing.baseUrl = baseUrl;
-                    existing.model = model;
-                    existing.apiKey = apiKey;
-                    existing.isLocal = isLocal;
+                    existing.name = name; existing.kind = kind; existing.protocol = protocol;
+                    existing.baseUrl = baseUrl; existing.model = model; existing.apiKey = apiKey; existing.isLocal = isLocal;
                 } else {
-                    const newId = `custom-${Date.now()}`;
-                    state.providers.push({
-                        id: newId,
-                        name,
-                        kind,
-                        protocol,
-                        baseUrl,
-                        model,
-                        apiKey,
-                        isLocal,
-                        builtIn: false
-                    });
+                    state.providers.push({ id: `custom-${Date.now()}`, name, kind, protocol, baseUrl, model, apiKey, isLocal, builtIn: false });
                 }
-
                 renderProvidersList();
                 syncProviderSelects();
                 resetProviderForm();
                 postMessage({ type: 'saveSettings', settings: buildSettingsPayload() });
-            });
-        }
-        if (btnOpenVscodeSettings) {
-            btnOpenVscodeSettings.addEventListener('click', () => {
-                postMessage({ type: 'openExternalSettings' });
             });
         }
         if (btnClearSettings) {
@@ -7015,50 +6942,38 @@ export default createModel;
                 }
                 break;
 
+            case 'openSettings':
+                openSettingsModal(message.tab === 'optimization' ? 'optimization' : 'providers');
+                break;
+
             case 'settingsLoaded': {
                 const cfg = message.settings || {};
                 const runtimeLabel = message.runtime === 'extension'
                     ? 'VS Code Extension'
                     : (message.runtime === 'desktop' ? 'Desktop App' : 'Standalone Web App');
                 if (settingsRuntimeBadge) settingsRuntimeBadge.textContent = runtimeLabel;
-                if (btnOpenVscodeSettings) {
-                    btnOpenVscodeSettings.classList.toggle('hidden', message.runtime !== 'extension');
-                }
                 const defaults = getDefaultProviders();
                 let mergedProviders = Array.isArray(cfg.providers) && cfg.providers.length > 0
                     ? cfg.providers.map(p => ({ ...p }))
                     : defaults.map(p => ({ ...p }));
-
                 if (Array.isArray(cfg.customProviders) && cfg.customProviders.length > 0) {
                     const existingIds = new Set(mergedProviders.map(p => p.id));
                     cfg.customProviders.forEach(cp => {
-                        if (cp && cp.id && !existingIds.has(cp.id)) {
-                            mergedProviders.push({ ...cp, builtIn: false });
-                        }
+                        if (cp && cp.id && !existingIds.has(cp.id)) mergedProviders.push({ ...cp, builtIn: false });
                     });
                 }
-
                 mergedProviders = mergedProviders.map(p => {
                     if (p.id === 'builtin-gemini') {
-                        return {
-                            ...p,
-                            apiKey: typeof cfg.geminiApiKey === 'string' ? cfg.geminiApiKey : p.apiKey,
-                            model: typeof cfg.geminiModel === 'string' && cfg.geminiModel ? cfg.geminiModel : p.model
-                        };
+                        return { ...p, apiKey: typeof cfg.geminiApiKey === 'string' ? cfg.geminiApiKey : p.apiKey, model: typeof cfg.geminiModel === 'string' && cfg.geminiModel ? cfg.geminiModel : p.model };
                     }
                     if (p.protocol === 'huggingface' && p.builtIn) {
-                        return {
-                            ...p,
-                            apiKey: typeof cfg.huggingFaceToken === 'string' && cfg.huggingFaceToken ? cfg.huggingFaceToken : p.apiKey
-                        };
+                        return { ...p, apiKey: typeof cfg.huggingFaceToken === 'string' && cfg.huggingFaceToken ? cfg.huggingFaceToken : p.apiKey };
                     }
                     return p;
                 });
-
                 state.providers = mergedProviders;
                 renderProvidersList();
                 syncProviderSelects();
-
                 if (inputAutoOptimize && typeof cfg.autoOptimize === 'boolean') inputAutoOptimize.checked = cfg.autoOptimize;
                 if (inputDracoCompression && typeof cfg.dracoCompression === 'boolean') inputDracoCompression.checked = cfg.dracoCompression;
                 if (selectTextureFormat && typeof cfg.textureFormat === 'string') selectTextureFormat.value = cfg.textureFormat;
@@ -7078,14 +6993,10 @@ export default createModel;
                 break;
             }
 
-            case 'settingsSaved': {
-                if (message.success) {
-                    showNotification('Settings saved locally.', 'success');
-                } else {
-                    showNotification(message.error || 'Failed to save settings.', 'error');
-                }
+            case 'settingsSaved':
+                if (message.success) showNotification('Settings saved.', 'success');
+                else showNotification(message.error || 'Failed to save settings.', 'error');
                 break;
-            }
         }
     });
 

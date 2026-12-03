@@ -85,7 +85,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
   // =========================================================================
   describe('1. MCP Server & Tool Invocation Engine', () => {
     it('MCP-01: should initialize, start, and report standard tool definitions', async () => {
-      assert.strictEqual(mcpServer.getTools().length, 6);
+      assert.strictEqual(mcpServer.getTools().length, 7);
       await mcpServer.start();
       
       const toolNames = mcpServer.getTools().map((t: any) => t.name);
@@ -93,6 +93,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       assert.ok(toolNames.includes('tesselforge_refine_3d'));
       assert.ok(toolNames.includes('tesselforge_export_3d'));
       assert.ok(toolNames.includes('tesselforge_optimize_3d'));
+      assert.ok(toolNames.includes('tesselforge_project_context'));
       assert.ok(toolNames.includes('tesselforge_preview_3d'));
       assert.ok(toolNames.includes('tesselforge_list_assets'));
 
@@ -392,17 +393,11 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'tesselforge' });
         vscode.quickPickAnswer = { mode: 'gemini', label: 'Mode A' };
 
-        let openedSettingsKey = '';
-        vscode.commands.registerCommand('workbench.action.openSettings', (key: string) => {
-          openedSettingsKey = key;
-        });
-
         await executeGenerateModel(mockContext, assetStorage, configManager);
 
         assert.strictEqual(vscode.errorMessages.length, 1);
         assert.ok(vscode.errorMessages[0].includes('Google Gemini API key is not configured'));
-        assert.strictEqual(openedSettingsKey, 'tesselforge.geminiApiKey');
-        assert.strictEqual(ViewportPanel.currentPanel, undefined, 'Generation should not trigger without API key');
+        assert.ok(ViewportPanel.currentPanel, 'Open Settings should open TesselForge Viewport Settings dialog');
       });
 
       it('CMD-02B: should prompt for HuggingFace token if unset, offer "Open Settings" action', async () => {
@@ -410,17 +405,11 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         vscode.onDidChangeConfigurationEmitter.fire({ affectsConfiguration: (s: string) => s === 'tesselforge' });
         vscode.quickPickAnswer = { mode: 'huggingface', label: 'Mode B' };
 
-        let openedSettingsKey = '';
-        vscode.commands.registerCommand('workbench.action.openSettings', (key: string) => {
-          openedSettingsKey = key;
-        });
-
         await executeGenerateModel(mockContext, assetStorage, configManager);
 
         assert.strictEqual(vscode.errorMessages.length, 1);
         assert.ok(vscode.errorMessages[0].includes('HuggingFace Access Token is not configured'));
-        assert.strictEqual(openedSettingsKey, 'tesselforge.huggingFaceToken');
-        assert.strictEqual(ViewportPanel.currentPanel, undefined, 'Generation should not trigger without token');
+        assert.ok(ViewportPanel.currentPanel, 'Open Settings should open TesselForge Viewport Settings dialog');
       });
 
       it('CMD-02C: should cancel cleanly if user dismisses QuickPick', async () => {
@@ -526,16 +515,11 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
       });
     });
 
-    it('CMD-05: tesselforge.openSettings command opens settings UI', async () => {
-      let openedSection = '';
-      vscode.commands.registerCommand('workbench.action.openSettings', (section: string) => {
-        openedSection = section;
-      });
-
+    it('CMD-05: tesselforge.openSettings command opens in-app settings UI', async () => {
       registerCommands(mockContext, assetStorage, configManager);
       await vscode.commands.executeCommand('tesselforge.openSettings');
 
-      assert.strictEqual(openedSection, 'tesselforge');
+      assert.ok(ViewportPanel.currentPanel);
     });
   });
 

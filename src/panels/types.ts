@@ -102,6 +102,7 @@ export type HostToWebviewMessage =
     | { type: 'userManualGenerated'; success: boolean; filePath: string; error?: string }
     | { type: 'settingsLoaded'; runtime: 'extension' | 'web' | 'desktop'; settings: Record<string, unknown> }
     | { type: 'settingsSaved'; success: boolean; error?: string }
+    | { type: 'openSettings'; tab?: 'providers' | 'optimization' }
     | { type: 'providerTestResult'; providerId?: string; ok: boolean; status?: number; latencyMs?: number; message: string };
 
 /**
@@ -133,6 +134,5 @@ export type WebviewToHostMessage =
     | { type: 'generateUserManual' }
     | { type: 'requestSettings' }
     | { type: 'saveSettings'; settings: Record<string, unknown> }
-    | { type: 'openExternalSettings' }
     | { type: 'testProvider'; provider: Record<string, unknown> }
     | { type: 'log'; level: 'info' | 'warn' | 'error'; message: string };

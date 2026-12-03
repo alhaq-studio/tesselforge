@@ -4,7 +4,7 @@
 ### Modern 3D Viewport, AI Asset Synthesis & Web Optimization Studio for VS Code & Antigravity IDE
 **Built by [Al-Haq Studio](https://alhaq.uk)**
 
-[![Version](https://img.shields.io/badge/version-0.1.0-cyan.svg)](https://alhaq.uk)
+[![Version](https://img.shields.io/badge/version-0.2.0-cyan.svg)](https://alhaq.uk)
 [![Tests](https://img.shields.io/badge/tests-325%2F325%20passing-brightgreen.svg)](https://alhaq.uk)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![Platform](https://img.shields.io/badge/platform-VS%20Code%20%7C%20Antigravity%20%7C%20Web-purple.svg)](web/index.html)
@@ -215,7 +215,7 @@ Configure TesselForge via VS Code Settings (`Ctrl+,` or `Cmd+,` searching for `t
 ### Installation
 1. Install from the VS Code Marketplace or load the packaged VSIX:
    ```bash
-   code --install-extension tesselforge-0.1.0.vsix
+   code --install-extension tesselforge-0.2.0.vsix
    ```
 2. Or use the **Standalone Web App** directly by opening [`web/index.html`](web/index.html) in your browser.
 

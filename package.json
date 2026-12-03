@@ -2,7 +2,7 @@
   "name": "tesselforge",
   "displayName": "TesselForge 3D Studio",
   "description": "Interactive 3D viewport, Gemini procedural synthesis, HuggingFace mesh inference, and Draco/WebP web optimization studio for VS Code & Antigravity IDE.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "icon": "media/icon.png",
   "publisher": "alhaq-studio",
   "author": {
@@ -211,6 +211,8 @@
     ]
   },
   "scripts": {
+    "dev": "tsx server.ts",
+    "start": "tsx server.ts",
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./ && node scripts/build-webview.js",
     "watch": "tsc -watch -p ./",
@@ -229,9 +231,13 @@
     "@gltf-transform/core": "^4.1.1",
     "@gltf-transform/extensions": "^4.1.1",
     "@gltf-transform/functions": "^4.1.1",
+    "@google/genai": "^3.7.0",
     "@google/generative-ai": "^0.24.0",
+    "@types/express": "^5.0.6",
     "draco3d": "^1.5.7",
-    "three": "^0.170.0"
+    "express": "^5.3.0",
+    "three": "^0.170.0",
+    "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",

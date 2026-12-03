@@ -3,6 +3,7 @@ import { AssetStorage } from '../storage/AssetStorage';
 import { ConfigManager } from '../config/ConfigManager';
 import { ViewportPanel } from '../panels/ViewportPanel';
 import { Logger } from '../core/Logger';
+import { ProjectContextManager } from '../pipeline/ProjectContextManager';
 import { TESSELFORGE_MCP_TOOLS } from './tools';
 import {
     McpToolDefinition,
@@ -58,6 +59,8 @@ export class McpServer {
                 return this.handlePreview3d(args as unknown as McpPreview3dInput);
             case 'tesselforge_list_assets':
                 return this.handleListAssets(args as unknown as McpListAssetsInput);
+            case 'tesselforge_project_context':
+                return this.handleProjectContext(args);
             default:
                 throw new Error(`Unknown TesselForge MCP Tool: "${name}"`);
         }
@@ -244,5 +247,60 @@ export class McpServer {
                 extension: a.extension
             }))
         };
+    }
+
+    private async handleProjectContext(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+        const assetsDir = (await this.assetStorage.getAssetsDirectoryUri()).fsPath;
+        const manager = new ProjectContextManager(assetsDir);
+        const action = typeof args.action === 'string' ? args.action : 'list';
+        const projectId = typeof args.projectId === 'string' ? args.projectId : undefined;
+
+        switch (action) {
+            case 'create': {
+                const name = typeof args.name === 'string' ? args.name.trim() : '';
+                if (!name) {
+                    throw new Error('Invalid parameter: "name" is required when action is "create".');
+                }
+                const created = manager.createProject({
+                    name,
+                    mode: args.mode === 'world' ? 'world' : 'model',
+                    stylePreset: typeof args.stylePreset === 'string' ? args.stylePreset : undefined,
+                    description: typeof args.description === 'string' ? args.description : undefined
+                });
+                return { success: true, project: manager.toSummary(created), ...manager.listProjects() };
+            }
+            case 'activate': {
+                if (!projectId) {
+                    throw new Error('Invalid parameter: "projectId" is required when action is "activate".');
+                }
+                const activated = manager.setActiveProject(projectId);
+                if (!activated) {
+                    throw new Error(`Project not found: ${projectId}`);
+                }
+                return { success: true, project: manager.toSummary(activated), ...manager.listProjects() };
+            }
+            case 'reset': {
+                const targetId = projectId || manager.listProjects().activeProjectId;
+                const reset = manager.resetProjectContext(targetId);
+                if (!reset) {
+                    throw new Error(`Project not found: ${targetId}`);
+                }
+                return { success: true, reset: true, project: manager.toSummary(reset) };
+            }
+            case 'get': {
+                const project = manager.getProject(projectId);
+                return {
+                    success: true,
+                    project: {
+                        ...manager.toSummary(project),
+                        assets: project.assets,
+                        historyCount: project.history.length
+                    }
+                };
+            }
+            case 'list':
+            default:
+                return { success: true, ...manager.listProjects() };
+        }
     }
 }

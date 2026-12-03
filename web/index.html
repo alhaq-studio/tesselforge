@@ -279,7 +279,7 @@
                 </div>
 
                 <div class="action-group">
-                    <button id="btn-open-settings" class="btn btn-icon" title="Settings &amp; API Keys" aria-label="Settings">
+                    <button id="btn-open-settings" class="btn btn-icon" title="Settings &amp; API Providers" aria-label="Settings">
                         <span class="icon"><i data-lucide="settings"></i></span>
                         <span class="btn-label">Settings</span>
                     </button>
@@ -841,7 +841,7 @@
 
                 <div id="editor-modal-header" class="modal-header editor-header">
                     <div class="modal-title">
-                        <span class="icon"><i data-lucide="file-code-2"></i></span>
+                        <span class="icon">📝</span>
                         <span id="editor-modal-title">Edit Procedural Script</span>
                     </div>
                     <div class="window-controls">
@@ -1033,8 +1033,8 @@
                                     <span class="faq-toggle-arrow"><i data-lucide="chevron-down" class="dropdown-chevron"></i></span>
                                 </summary>
                                 <div class="faq-answer">
-                                    <p><strong>1. Google Gemini (Procedural 3D Mode A):</strong> Get a free API key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/app/apikey</a>. In VS Code, open Settings (<kbd>Ctrl+,</kbd>), search for <code>tesselforge.geminiApiKey</code>, and paste your key (or set <code>GEMINI_API_KEY</code> in your environment).</p>
-                                    <p style="margin-top: 6px;"><strong>2. HuggingFace (Neural Mesh Mode B):</strong> Get a free User Access Token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">huggingface.co/settings/tokens</a>. In VS Code Settings, configure <code>tesselforge.huggingFaceToken</code> (or set <code>HUGGINGFACE_TOKEN</code> in your environment).</p>
+                                    <p><strong>1. Google Gemini &amp; Custom LLMs (Procedural Mode A):</strong> Click <strong>Settings</strong> in the top toolbar to open TesselForge's built-in <strong>API Providers</strong> dialog. Add a free Gemini key (<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/app/apikey</a>) or configure local Ollama / LM Studio / OpenAI-compatible endpoints.</p>
+                                    <p style="margin-top: 6px;"><strong>2. HuggingFace &amp; Custom Mesh APIs (Mode B):</strong> Get a free User Access Token at <a href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">huggingface.co/settings/tokens</a> and add it—or any custom HuggingFace model / local mesh HTTP server—in the in-app <strong>Settings → API Providers</strong> tab.</p>
                                     <p style="margin-top: 6px;"><strong>3. Standalone Web App:</strong> Input your keys directly in the AI Generate dialog where they are stored locally in your browser's secure <code>localStorage</code>.</p>
                                     <p style="margin-top: 6px;"><strong>4. Offline Mode:</strong> Core 3D viewport viewing, transform gizmos, primitive building, PBR material editing, physics, and multi-format exports require <em>zero</em> API keys and work 100% offline!</p>
                                 </div>
@@ -1107,7 +1107,7 @@
                     <div class="modal-title">
                         <span class="icon"><i data-lucide="settings"></i></span>
                         <span>TesselForge Settings</span>
-                        <span id="settings-runtime-badge" class="settings-badge">Standalone Web App</span>
+                        <span id="settings-runtime-badge" class="settings-badge">Standalone App</span>
                     </div>
                     <button id="btn-close-settings" class="btn-close" title="Close Settings" aria-label="Close Settings"><i data-lucide="x"></i></button>
                 </div>
@@ -1238,11 +1238,10 @@
                             </div>
                         </div>
 
-                        <p class="settings-hint">Providers and API keys are stored locally on your device (browser localStorage in Web mode, local config in Desktop mode, or VS Code User Settings in Extension mode) and are never sent to TesselForge servers.</p>
+                        <p class="settings-hint">Providers and API keys are stored locally on your device and are never sent to TesselForge servers.</p>
                     </div>
 
                     <div class="settings-footer">
-                        <button type="button" id="btn-open-vscode-settings" class="btn btn-secondary hidden">Open VS Code Settings</button>
                         <div class="settings-footer-right">
                             <button type="button" id="btn-clear-settings" class="btn btn-secondary">Clear All Keys</button>
                             <button type="button" id="btn-save-settings" class="btn btn-primary">Save Settings</button>

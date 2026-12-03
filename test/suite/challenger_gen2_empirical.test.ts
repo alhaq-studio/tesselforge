@@ -372,14 +372,9 @@ describe('Challenger 2 Gen 2: Empirical Stress & Adversarial Verification Suite'
       assert.ok(ViewportPanel.currentPanel);
     });
 
-    it('Command 5: tesselforge.openSettings triggers workbench settings', async () => {
-      let openedTarget = '';
-      vscode.commands.registerCommand('workbench.action.openSettings', (section: string) => {
-        openedTarget = section;
-      });
-
+    it('Command 5: tesselforge.openSettings opens in-app settings dialog', async () => {
       await vscode.commands.executeCommand('tesselforge.openSettings');
-      assert.strictEqual(openedTarget, 'tesselforge');
+      assert.ok(ViewportPanel.currentPanel);
     });
   });
 

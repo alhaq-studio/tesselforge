@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.2.0] - 2026-12-03
+
+### Added
+- **Rebranded to TesselForge 3D Studio** (`tesselforge`, `https://github.com/alhaq-studio/tesselforge`).
+- **Two-Flavor Architecture**: Shared viewport engine powering both the VS Code / Antigravity Extension and Standalone Web/PWA + Electron Desktop (Linux/Win/macOS) builds (`npm run build:all`).
+- **In-App Settings & Custom AI Provider Manager**: Add, edit, test, and remove custom local or remote providers (Ollama, LM Studio, OpenAI-compatible APIs, HuggingFace models/endpoints, custom local/remote Mesh HTTP APIs, and Google Gemini) directly in the studio UI.
+- **Universal MCP Stdio Server**: Supports both `Content-Length` and NDJSON framing with persistent project context (`tesselforge_project_context`).
+
+---
+
 ## [0.1.0] - 2026-08-16
 
 ### 🚀 Added
