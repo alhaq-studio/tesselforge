@@ -193,13 +193,13 @@ const landingHtml = `<!doctype html>
       <pre>Download tesselforge-plugin-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/.gemini/config/plugins/tesselforge, and tell me when it is ready to enable in Plugins Manager.</pre>
     </div>
     <div class="tab-panel" id="tab-vscode" role="tabpanel">
-      <p>Install the extension (includes the 3D viewport and <code>@tesselforge</code> GitHub Copilot chat participant):</p>
+      <p>Install from the <a href="https://marketplace.visualstudio.com/items?itemName=alhaq-studio.tesselforge" target="_blank" rel="noreferrer" style="color:#c5a059;">VS Code Marketplace</a> (includes the 3D viewport and <code>@tesselforge</code> GitHub Copilot chat participant):</p>
       <pre>code --install-extension alhaq-studio.tesselforge</pre>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
       <pre>Ask me first whether I want to install TesselForge from the VS Code Marketplace (alhaq-studio.tesselforge), Open VSX, or download the .vsix / plugin zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option.</pre>
     </div>
     <div class="tab-panel" id="tab-ovsx" role="tabpanel">
-      <p>Install from Open VSX or download the <code>.vsix</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>:</p>
+      <p>Install from <a href="https://open-vsx.org/extension/alhaq-studio/tesselforge" target="_blank" rel="noreferrer" style="color:#c5a059;">Open VSX</a> or download the <code>.vsix</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>:</p>
       <pre>cursor --install-extension alhaq-studio.tesselforge</pre>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
       <pre>Ask me first whether I want to install TesselForge from Open VSX (alhaq-studio.tesselforge), the VS Code Marketplace, or download the .vsix / plugin zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option in my IDE.</pre>

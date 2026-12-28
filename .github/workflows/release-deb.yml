@@ -1,4 +1,4 @@
-name: Release Linux (.deb & AppImage) and VSIX
+name: Release Linux, Windows, Plugin & VSIX
 
 on:
   push:
@@ -32,7 +32,10 @@ jobs:
         run: npm test
 
       - name: Package VSIX
-        run: npm run package
+        run: node ./node_modules/@vscode/vsce/vsce package
+
+      - name: Package portable MCP plugin zip
+        run: node scripts/package-plugin.js --zip
 
       - name: Install desktop dependencies
         working-directory: desktop
@@ -45,18 +48,58 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: tesselforge-release-artifacts
+          name: tesselforge-linux-and-plugin-artifacts
           path: |
             *.vsix
+            dist-release/tesselforge-plugin-*.zip
             desktop/dist/*.deb
             desktop/dist/*.AppImage
 
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release (Linux, Plugin & VSIX)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
             *.vsix
+            dist-release/tesselforge-plugin-*.zip
             desktop/dist/*.deb
             desktop/dist/*.AppImage
           generate_release_notes: true
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Build extension & standalone web assets
+        run: npm run build:all
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+
+      - name: Build Windows installer (.exe)
+        working-directory: desktop
+        run: npm run build:win
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tesselforge-windows-artifacts
+          path: desktop/dist/*.exe
+
+      - name: Publish Windows installer to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: desktop/dist/*.exe

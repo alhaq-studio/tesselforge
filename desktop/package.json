@@ -1,7 +1,7 @@
 {
   "name": "tesselforge-desktop",
   "productName": "TesselForge 3D Studio",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "Standalone Desktop & Linux 3D Studio for TesselForge (Three.js viewport, Gemini synthesis, HuggingFace inference, Draco/WebP optimization).",
   "main": "main.js",
   "author": "Al-Haq Studio <https://alhaq.uk>",
@@ -35,6 +35,7 @@
     ],
     "linux": {
       "executableName": "tesselforge",
+      "artifactName": "tesselforge-${version}-linux-${arch}.${ext}",
       "target": [
         "deb",
         "AppImage"
@@ -43,6 +44,7 @@
       "icon": "../media/icon.png"
     },
     "win": {
+      "artifactName": "tesselforge-${version}-win-${arch}.${ext}",
       "target": [
         "nsis"
       ],

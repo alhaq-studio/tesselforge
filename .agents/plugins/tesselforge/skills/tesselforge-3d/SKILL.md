@@ -12,6 +12,12 @@ description: >-
 TesselForge is the 3D asset creation, inspection, and optimization toolkit for VS Code, Antigravity IDE, and any MCP-compatible host.
 All hosts share the single canonical viewport (`src/engine/viewportHtml.ts`) and MCP tool engine (`src/server/agentHub.ts`).
 
+## Distribution & Marketplaces
+- **VS Code Marketplace**: https://marketplace.visualstudio.com/items?itemName=alhaq-studio.tesselforge
+- **Open VSX Registry**: https://open-vsx.org/extension/alhaq-studio/tesselforge
+- **Releases & Offline MCP Bundle**: https://github.com/alhaq-studio/tesselforge/releases
+- **Web Studio**: https://forge.alhaq.uk
+
 --------------------------------------------------------------------------------
 
 ## Capabilities & Architecture
