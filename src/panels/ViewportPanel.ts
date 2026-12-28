@@ -13,6 +13,7 @@ import { HostToWebviewMessage, WebviewToHostMessage } from './types';
 import { generateWithGemini } from '../pipeline/GeminiPipeline';
 import { generateWithHuggingFace } from '../pipeline/HuggingFacePipeline';
 import { optimizeGlb } from '../optimization/OptimizationEngine';
+import { getViewportHtml } from '../engine/viewportHtml';
 
 export class ViewportPanel {
     // Map tracking multiple open panels across tabs and editor columns
@@ -1103,6 +1104,28 @@ Click **Export ▾** in the top toolbar to export in:
      * Constructs the webview HTML with Content Security Policy and Webview URIs
      */
     private getWebviewHtml(webview: vscode.Webview): string {
+        const nonce = ViewportPanel.getNonce();
+
+        // Strict CSP Policy for the canonical self-contained viewport
+        const cspPolicy = [
+            `default-src 'none'`,
+            `img-src ${webview.cspSource} blob: data:`,
+            `style-src ${webview.cspSource} 'unsafe-inline'`,
+            `script-src 'nonce-${nonce}' 'unsafe-eval'`,
+            `connect-src ${webview.cspSource} blob: data:`,
+            `font-src ${webview.cspSource} data:`
+        ].join('; ');
+
+        let html = getViewportHtml();
+        html = html.replace(
+            '<head>',
+            `<head>\n<meta http-equiv="Content-Security-Policy" content="${cspPolicy}" />`
+        );
+        html = html.replace(/<script>/g, `<script nonce="${nonce}">`);
+        return html;
+    }
+
+    private _legacyUnusedWebviewHtml(webview: vscode.Webview): string {
         const nonce = ViewportPanel.getNonce();
 
         // URIs for styles and scripts
