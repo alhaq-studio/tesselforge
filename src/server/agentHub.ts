@@ -10,6 +10,7 @@ import { logEngine } from '../engine/logger';
 import { getManifold, manifoldToBufferGeometry } from '../engine/manifoldBridge';
 import { createSharedMaterialPresets } from '../engine/materials';
 import { writeGeometryAsObj } from '../engine/exportObj';
+import { writeGeometryAsGlb } from '../engine/exportGlb';
 import type { ManifoldShape } from '../engine/manifoldBridge';
 import { TESSELFORGE_VIEWPORT_HTML, TESSELFORGE_VIEWPORT_URI } from '../engine/viewportHtml';
 
@@ -383,6 +384,13 @@ async function executeAgentTool(
             const safeName = partId.replace(/[^a-zA-Z0-9_-]/g, '_');
             const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
             const exported = writeGeometryAsObj(geo, outPath, safeName);
+            const glbPath = path.join(deps.assetsDir, `${safeName}.glb`);
+            const exportedGlb = writeGeometryAsGlb(geo, glbPath, safeName, {
+                name: materialKey,
+                color: mat.color.getHex(),
+                metallic: mat.metalness,
+                roughness: mat.roughness
+            });
 
             logEngine('info', 'mcp', 'tesselforge_build_part finished', {
                 partId,
@@ -474,6 +482,13 @@ async function executeAgentTool(
             const safeName = outId.replace(/[^a-zA-Z0-9_-]/g, '_');
             const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
             const exported = writeGeometryAsObj(geo, outPath, safeName);
+            const glbPath = path.join(deps.assetsDir, `${safeName}.glb`);
+            const exportedGlb = writeGeometryAsGlb(geo, glbPath, safeName, {
+                name: materialKey,
+                color: mat.color.getHex(),
+                metallic: mat.metalness,
+                roughness: mat.roughness
+            });
 
             logEngine('info', 'mcp', 'tesselforge_transform finished', {
                 solidId,
@@ -541,6 +556,13 @@ async function executeAgentTool(
             const safeName = outId.replace(/[^a-zA-Z0-9_-]/g, '_');
             const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
             const exported = writeGeometryAsObj(geo, outPath, safeName);
+            const glbPath = path.join(deps.assetsDir, `${safeName}.glb`);
+            const exportedGlb = writeGeometryAsGlb(geo, glbPath, safeName, {
+                name: materialKey,
+                color: mat.color.getHex(),
+                metallic: mat.metalness,
+                roughness: mat.roughness
+            });
 
             logEngine('info', 'mcp', 'tesselforge_boolean finished', {
                 op,
