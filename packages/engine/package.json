@@ -1,0 +1,8 @@
+{
+  "name": "@tesselforge/engine",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Shared host-agnostic CAD engine, contracts, logger, exporter, and canonical viewport for TesselForge.",
+  "main": "./index.ts",
+  "types": "./index.ts"
+}

@@ -1115,6 +1115,9 @@ Click **Export ▾** in the top toolbar to export in:
         const threeJsUri = webview.asWebviewUri(
             vscode.Uri.joinPath(this.extensionUri, 'media', 'viewport', 'three.bundle.js')
         );
+        const threeLiveUri = webview.asWebviewUri(
+            vscode.Uri.joinPath(this.extensionUri, 'media', 'viewport', 'three-live-viewer.min.js')
+        );
         const jsUri = webview.asWebviewUri(
             vscode.Uri.joinPath(this.extensionUri, 'media', 'viewport', 'viewport.js')
         );
@@ -1138,6 +1141,7 @@ Click **Export ▾** in the top toolbar to export in:
                 html = html.replace(/\{\{CSS_URI\}\}/g, cssUri.toString());
                 html = html.replace(/\{\{LUCIDE_URI\}\}/g, lucideUri.toString());
                 html = html.replace(/\{\{THREE_JS_URI\}\}/g, threeJsUri.toString());
+                html = html.replace(/\{\{THREE_LIVE_URI\}\}/g, threeLiveUri.toString());
                 html = html.replace(/\{\{JS_URI\}\}/g, jsUri.toString());
                 html = html.replace(/\{\{NONCE\}\}/g, nonce);
                 return html;

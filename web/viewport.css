@@ -87,6 +87,7 @@ html, body {
     z-index: 50;
     pointer-events: auto;
     overflow: visible;
+    min-width: 0;
 }
 
 .toolbar-left {
@@ -95,6 +96,7 @@ html, body {
     gap: 5px;
     flex-shrink: 0;
     overflow: visible;
+    min-width: 0;
 }
 
 .toolbar-center {
@@ -104,6 +106,7 @@ html, body {
     flex-shrink: 0;
     margin: 0 2px;
     overflow: visible;
+    min-width: 0;
 }
 
 .toolbar-right {
@@ -112,6 +115,7 @@ html, body {
     gap: 3px;
     flex-shrink: 0;
     overflow: visible;
+    min-width: 0;
 }
 
 .tool-actions {
@@ -3135,6 +3139,15 @@ kbd {
         height: 36px;
         padding: 0 4px;
         gap: 3px;
+        justify-content: flex-start;
+        max-width: calc(100vw - 12px);
+    }
+    .toolbar-left,
+    .toolbar-center,
+    .toolbar-right,
+    .tool-actions,
+    .action-group {
+        min-width: 0;
     }
     .side-drawer {
         top: 46px;
@@ -3163,21 +3176,34 @@ kbd {
 /* 4. Ultra-Compact / Side-by-Side Split View (<= 680px) */
 @media screen and (max-width: 680px) {
     .toolbar {
-        top: 4px;
-        left: 4px;
-        right: 4px;
-        height: 34px;
-        padding: 0 3px;
-        gap: 2px;
+        top: max(4px, env(safe-area-inset-top));
+        left: max(4px, env(safe-area-inset-left));
+        right: max(4px, env(safe-area-inset-right));
+        height: auto;
+        min-height: 34px;
+        max-height: min(92px, 24vh);
+        padding: 3px;
+        gap: 3px;
         justify-content: flex-start;
+        flex-wrap: wrap;
+        overflow-x: hidden;
+        overflow-y: auto;
+        align-content: flex-start;
     }
     .toolbar-center {
-        margin: 0 1px;
+        margin: 0;
+        order: 3;
     }
     .toolbar-right {
         margin-left: auto;
         overflow: visible;
+        flex: 1 1 auto;
+        justify-content: flex-end;
+        flex-wrap: wrap;
     }
+    .toolbar-left { flex: 0 1 auto; }
+    .toolbar-right .tool-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .toolbar-right .action-group { flex: 0 0 auto; }
     .history-btn-group {
         display: none;
     }
@@ -3195,7 +3221,8 @@ kbd {
         right: 4px;
         width: calc(100vw - 8px);
         max-width: 270px;
-        max-height: calc(100vh - 50px);
+        max-height: calc(100dvh - 52px - env(safe-area-inset-top));
+        overflow: auto;
         z-index: 65;
     }
     .refine-floating-bar {
@@ -3235,18 +3262,31 @@ kbd {
     }
 }
 
+@media screen and (max-width: 420px) {
+    .toolbar .brand-group,
+    #btn-open-settings .btn-label,
+    #btn-open-generate .btn-label-short { display: none; }
+    .toolbar .btn { min-width: 28px; }
+    .toolbar-right .action-group { gap: 2px; }
+    .inspector-card { left: 4px; width: auto; max-width: none; }
+}
+
 /* 5. Height-constrained / Short screens (<= 520px height) */
 @media screen and (max-height: 520px) {
     .toolbar {
         top: 2px;
-        height: 32px;
+        max-height: 28vh;
+        min-height: 30px;
+        height: auto;
+        flex-wrap: wrap;
+        overflow-y: auto;
     }
     .side-drawer {
         top: 36px;
         bottom: 4px;
     }
     .inspector-card {
-        max-height: calc(100vh - 38px);
+        max-height: calc(100dvh - 38px);
         bottom: 4px;
     }
     .refine-floating-bar {

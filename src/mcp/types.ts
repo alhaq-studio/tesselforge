@@ -3,6 +3,7 @@ export interface McpToolProperty {
     description: string;
     enum?: string[];
     default?: unknown;
+    items?: { type: string };
 }
 
 export interface McpToolInputSchema {
@@ -14,6 +15,7 @@ export interface McpToolInputSchema {
 export interface McpToolDefinition {
     name: string;
     description: string;
+    _meta?: Record<string, unknown>;
     inputSchema: McpToolInputSchema;
 }
 

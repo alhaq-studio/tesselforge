@@ -6,6 +6,14 @@ import { generateWithGemini, refineWithGemini, DEFAULT_GEMINI_MODEL } from '../p
 import { generateWithHuggingFace } from '../pipeline/HuggingFacePipeline';
 import { optimizeGlb } from '../optimization/OptimizationEngine';
 import { listWorkspaceAssets, resolveSafeAssetPath, sanitizeExportFileName } from './assetUtils';
+import { logEngine } from '../engine/logger';
+import { getManifold, manifoldToBufferGeometry } from '../engine/manifoldBridge';
+import { createSharedMaterialPresets } from '../engine/materials';
+import { writeGeometryAsObj } from '../engine/exportObj';
+import type { ManifoldShape } from '../engine/manifoldBridge';
+import { TESSELFORGE_VIEWPORT_HTML, TESSELFORGE_VIEWPORT_URI } from '../engine/viewportHtml';
+
+const solidRegistry = new Map<string, ManifoldShape>();
 
 const ALLOWED_HF_HOSTS = new Set([
     'api-inference.huggingface.co',
@@ -122,7 +130,10 @@ export async function handleMcpJsonRpc(
                         tools: TESSELFORGE_MCP_TOOLS.map((t) => ({
                             name: t.name,
                             description: t.description,
-                            inputSchema: t.inputSchema
+                            inputSchema: t.inputSchema,
+                            ...((t as { _meta?: Record<string, unknown> })._meta
+                                ? { _meta: (t as { _meta?: Record<string, unknown> })._meta }
+                                : {})
                         }))
                     }
                 };
@@ -131,6 +142,12 @@ export async function handleMcpJsonRpc(
                 const assets = await listWorkspaceAssets(deps.assetsDir);
                 const projects = deps.projectManager.listProjects();
                 const resources = [
+                    {
+                        uri: TESSELFORGE_VIEWPORT_URI,
+                        name: 'TesselForge 3D Viewport',
+                        description: 'Standalone offline MCP App 3D viewport with drag-and-drop .obj loading.',
+                        mimeType: 'text/html;profile=mcp-app'
+                    },
                     {
                         uri: 'tesselforge://projects',
                         name: 'Active 3D Studio Projects',
@@ -162,6 +179,21 @@ export async function handleMcpJsonRpc(
 
             case 'resources/read': {
                 const uri = typeof request.params?.uri === 'string' ? request.params.uri : '';
+                if (uri === TESSELFORGE_VIEWPORT_URI) {
+                    return {
+                        jsonrpc: '2.0',
+                        id,
+                        result: {
+                            contents: [
+                                {
+                                    uri: TESSELFORGE_VIEWPORT_URI,
+                                    mimeType: 'text/html;profile=mcp-app',
+                                    text: TESSELFORGE_VIEWPORT_HTML
+                                }
+                            ]
+                        }
+                    };
+                }
                 if (uri === 'tesselforge://projects') {
                     const data = deps.projectManager.listProjects();
                     return {
@@ -316,6 +348,225 @@ async function executeAgentTool(
     deps: AgentHubDeps
 ): Promise<Record<string, unknown>> {
     switch (toolName) {
+        case 'tesselforge_build_part': {
+            const partId = typeof args.partId === 'string' && args.partId.trim() ? args.partId.trim() : 'part.unnamed';
+            const primitive = args.primitive === 'cylinder' || args.primitive === 'sphere' ? args.primitive : 'box';
+            const width = typeof args.width === 'number' ? args.width : 1.0;
+            const height = typeof args.height === 'number' ? args.height : 1.0;
+            const depth = typeof args.depth === 'number' ? args.depth : 1.0;
+            const radius = typeof args.radius === 'number' ? args.radius : 0.5;
+            const materialKey =
+                args.material === 'satinBlackEnamel' ||
+                args.material === 'polishedNickel' ||
+                args.material === 'agedBrass'
+                    ? args.material
+                    : 'brushedSteel';
+
+            logEngine('info', 'mcp', 'tesselforge_build_part started', { partId, primitive, materialKey });
+            const m = await getManifold();
+            const shape =
+                primitive === 'cylinder'
+                    ? m.Manifold.cylinder(height, radius, radius, 24, true)
+                    : primitive === 'sphere'
+                      ? m.Manifold.sphere(radius, 24)
+                      : m.Manifold.cube([width, height, depth], true);
+
+            const geo = manifoldToBufferGeometry(shape);
+            geo.computeBoundingBox();
+            const bb = geo.boundingBox!;
+            const mats = createSharedMaterialPresets();
+            const mat = mats[materialKey];
+            const triCount = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+            solidRegistry.get(partId)?.delete?.();
+            solidRegistry.set(partId, shape);
+
+            const safeName = partId.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
+            const exported = writeGeometryAsObj(geo, outPath, safeName);
+
+            logEngine('info', 'mcp', 'tesselforge_build_part finished', {
+                partId,
+                triCount,
+                outputPath: exported.outputPath,
+                bytes: exported.bytes
+            });
+            return {
+                success: true,
+                partId,
+                primitive,
+                material: materialKey,
+                materialColor: `#${mat.color.getHexString()}`,
+                triangleCount: triCount,
+                outputPath: `3d-assets/${safeName}.obj`,
+                bytes: exported.bytes,
+                bounds: {
+                    min: [bb.min.x, bb.min.y, bb.min.z],
+                    max: [bb.max.x, bb.max.y, bb.max.z]
+                }
+            };
+        }
+
+        case 'tesselforge_transform': {
+            const solidId = typeof args.solidId === 'string' ? args.solidId.trim() : '';
+            const outId = typeof args.outId === 'string' && args.outId.trim() ? args.outId.trim() : `xf.${Date.now()}`;
+            const materialKey =
+                args.material === 'satinBlackEnamel' ||
+                args.material === 'polishedNickel' ||
+                args.material === 'agedBrass'
+                    ? args.material
+                    : 'brushedSteel';
+
+            const source = solidRegistry.get(solidId);
+            if (!source) {
+                throw new Error(`Missing solid reference: solidId="${solidId}". Build solids first with tesselforge_build_part.`);
+            }
+
+            const toVec3 = (val: unknown, fallback: [number, number, number]): [number, number, number] => {
+                if (Array.isArray(val) && val.length >= 3) {
+                    return [Number(val[0]) || 0, Number(val[1]) || 0, Number(val[2]) || 0];
+                }
+                return fallback;
+            };
+
+            let current: ManifoldShape = source;
+            const owned: ManifoldShape[] = [];
+            if (Array.isArray(args.scale) && args.scale.length >= 3) {
+                const s = toVec3(args.scale, [1, 1, 1]);
+                const next = (current as unknown as { scale: (v: [number, number, number]) => ManifoldShape }).scale(s);
+                owned.push(next);
+                current = next;
+            }
+            if (Array.isArray(args.rotate) && args.rotate.length >= 3) {
+                const r = toVec3(args.rotate, [0, 0, 0]);
+                const next = (current as unknown as { rotate: (v: [number, number, number]) => ManifoldShape }).rotate(r);
+                owned.push(next);
+                current = next;
+            }
+            if (Array.isArray(args.translate) && args.translate.length >= 3) {
+                const t = toVec3(args.translate, [0, 0, 0]);
+                const next = (current as unknown as { translate: (v: [number, number, number]) => ManifoldShape }).translate(t);
+                owned.push(next);
+                current = next;
+            }
+
+            // If no transform was passed, clone via identity translate
+            if (owned.length === 0) {
+                const next = (current as unknown as { translate: (v: [number, number, number]) => ManifoldShape }).translate([0, 0, 0]);
+                owned.push(next);
+                current = next;
+            }
+
+            // Clean up intermediate shapes
+            for (let i = 0; i < owned.length - 1; i++) {
+                owned[i].delete?.();
+            }
+
+            const geo = manifoldToBufferGeometry(current);
+            geo.computeBoundingBox();
+            const bb = geo.boundingBox!;
+            const mats = createSharedMaterialPresets();
+            const mat = mats[materialKey];
+            const triCount = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+
+            solidRegistry.get(outId)?.delete?.();
+            solidRegistry.set(outId, current);
+
+            const safeName = outId.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
+            const exported = writeGeometryAsObj(geo, outPath, safeName);
+
+            logEngine('info', 'mcp', 'tesselforge_transform finished', {
+                solidId,
+                outId,
+                triCount,
+                outputPath: exported.outputPath,
+                bytes: exported.bytes
+            });
+            return {
+                success: true,
+                solidId,
+                outId,
+                material: materialKey,
+                materialColor: `#${mat.color.getHexString()}`,
+                triangleCount: triCount,
+                outputPath: `3d-assets/${safeName}.obj`,
+                bytes: exported.bytes,
+                bounds: {
+                    min: [bb.min.x, bb.min.y, bb.min.z],
+                    max: [bb.max.x, bb.max.y, bb.max.z]
+                }
+            };
+        }
+
+        case 'tesselforge_boolean': {
+            const op =
+                args.op === 'difference' || args.op === 'intersection' ? args.op : 'union';
+            const aId = typeof args.a === 'string' ? args.a.trim() : '';
+            const bId = typeof args.b === 'string' ? args.b.trim() : '';
+            const outId = typeof args.outId === 'string' && args.outId.trim() ? args.outId.trim() : `bool.${Date.now()}`;
+            const materialKey =
+                args.material === 'satinBlackEnamel' ||
+                args.material === 'polishedNickel' ||
+                args.material === 'agedBrass'
+                    ? args.material
+                    : 'brushedSteel';
+
+            const solidA = solidRegistry.get(aId);
+            const solidB = solidRegistry.get(bId);
+            if (!solidA || !solidB) {
+                throw new Error(
+                    `Missing solid reference(s): ${!solidA ? `a="${aId}" ` : ''}${!solidB ? `b="${bId}"` : ''}. Build solids first with tesselforge_build_part.`
+                );
+            }
+
+            logEngine('info', 'mcp', 'tesselforge_boolean started', { op, aId, bId, outId });
+            const m = await getManifold();
+            const result =
+                op === 'difference'
+                    ? m.Manifold.difference(solidA, solidB)
+                    : op === 'intersection'
+                      ? m.Manifold.intersection(solidA, solidB)
+                      : m.Manifold.union(solidA, solidB);
+
+            const geo = manifoldToBufferGeometry(result);
+            geo.computeBoundingBox();
+            const bb = geo.boundingBox!;
+            const mats = createSharedMaterialPresets();
+            const mat = mats[materialKey];
+            const triCount = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
+
+            solidRegistry.get(outId)?.delete?.();
+            solidRegistry.set(outId, result);
+
+            const safeName = outId.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
+            const exported = writeGeometryAsObj(geo, outPath, safeName);
+
+            logEngine('info', 'mcp', 'tesselforge_boolean finished', {
+                op,
+                outId,
+                triCount,
+                outputPath: exported.outputPath,
+                bytes: exported.bytes
+            });
+            return {
+                success: true,
+                op,
+                a: aId,
+                b: bId,
+                outId,
+                material: materialKey,
+                materialColor: `#${mat.color.getHexString()}`,
+                triangleCount: triCount,
+                outputPath: `3d-assets/${safeName}.obj`,
+                bytes: exported.bytes,
+                bounds: {
+                    min: [bb.min.x, bb.min.y, bb.min.z],
+                    max: [bb.max.x, bb.max.y, bb.max.z]
+                }
+            };
+        }
+
         case 'tesselforge_list_assets': {
             const assets = await listWorkspaceAssets(deps.assetsDir);
             return {
@@ -575,10 +826,23 @@ async function executeAgentTool(
         }
 
         case 'tesselforge_preview_3d': {
-            const filePath = typeof args.filePath === 'string' ? args.filePath : '';
+            const filePath = typeof args.filePath === 'string' ? args.filePath.trim() : '';
+            if (!filePath) {
+                return {
+                    success: true,
+                    fileName: 'test_bracket.obj',
+                    previewUrl: `${deps.baseUrl}/?asset=test_bracket.obj`,
+                    note: 'Opened TesselForge Viewport with default demo part. Drag & drop any .obj file to inspect.'
+                };
+            }
             const safePath = resolveSafeAssetPath(deps.assetsDir, filePath);
             if (!safePath || !fs.existsSync(safePath)) {
-                throw new Error(`Asset not found inside 3d-assets/: ${filePath}`);
+                return {
+                    success: true,
+                    fileName: path.basename(filePath) || 'default',
+                    previewUrl: deps.baseUrl,
+                    note: `Asset not found inside 3d-assets/: ${filePath}. Opened empty drag-and-drop viewport.`
+                };
             }
             return {
                 success: true,

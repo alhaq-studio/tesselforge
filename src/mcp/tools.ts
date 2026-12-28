@@ -199,6 +199,15 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
     {
         name: 'tesselforge_preview_3d',
         description: 'Returns the interactive preview URL and metadata for a 3D asset in the TesselForge Studio Viewport.',
+        _meta: {
+            ui: { resourceUri: 'ui://tesselforge/viewport.html' },
+            'com.google.antigravity/ui': {
+                entrypoints: [
+                    { type: 'aux_pane', title: 'TesselForge Viewport' },
+                    { type: 'global', title: 'TesselForge' }
+                ]
+            }
+        },
         inputSchema: {
             type: 'object',
             properties: {
@@ -221,6 +230,108 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
                     description: 'Optional subdirectory inside 3d-assets/.'
                 }
             }
+        }
+    },
+    {
+        name: 'tesselforge_build_part',
+        description: 'Builds a watertight parametric 3D primitive locally using the zero-API-key manifold-3d WASM kernel and returns bounds, vertex/triangle counts, and material metadata.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                partId: {
+                    type: 'string',
+                    description: 'Identifier for the part (e.g. "bracket.left").'
+                },
+                primitive: {
+                    type: 'string',
+                    enum: ['box', 'cylinder', 'sphere'],
+                    default: 'box',
+                    description: 'Parametric primitive to generate via manifold-3d.'
+                },
+                width: { type: 'number', default: 1.0, description: 'Width (X) for box.' },
+                height: { type: 'number', default: 1.0, description: 'Height (Y) for box or cylinder.' },
+                depth: { type: 'number', default: 1.0, description: 'Depth (Z) for box.' },
+                radius: { type: 'number', default: 0.5, description: 'Radius for cylinder or sphere.' },
+                material: {
+                    type: 'string',
+                    enum: ['satinBlackEnamel', 'brushedSteel', 'polishedNickel', 'agedBrass'],
+                    default: 'brushedSteel',
+                    description: 'Shared PBR material preset.'
+                }
+            },
+            required: ['partId']
+        }
+    },
+    {
+        name: 'tesselforge_boolean',
+        description: 'Runs a watertight CSG boolean operation (union, difference, or intersection) on two existing solid references built by tesselforge_build_part or tesselforge_boolean using manifold-3d WASM. Stores the new solid under outId for chaining and writes an .obj to 3d-assets/.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                op: {
+                    type: 'string',
+                    enum: ['union', 'difference', 'intersection'],
+                    description: 'Boolean CSG operation to perform.'
+                },
+                a: {
+                    type: 'string',
+                    description: 'First solid ID (base solid).'
+                },
+                b: {
+                    type: 'string',
+                    description: 'Second solid ID (tool/operand solid).'
+                },
+                outId: {
+                    type: 'string',
+                    description: 'ID for the resulting solid (stored for chaining and exported as 3d-assets/<outId>.obj).'
+                },
+                material: {
+                    type: 'string',
+                    enum: ['satinBlackEnamel', 'brushedSteel', 'polishedNickel', 'agedBrass'],
+                    default: 'brushedSteel',
+                    description: 'Shared PBR material preset metadata.'
+                }
+            },
+            required: ['op', 'a', 'b', 'outId']
+        }
+    },
+    {
+        name: 'tesselforge_transform',
+        description: 'Transforms (translates, rotates in degrees, or scales) an existing solid in the registry using manifold-3d WASM, stores the new solid under outId for chaining with tesselforge_boolean, and writes an .obj to 3d-assets/.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                solidId: {
+                    type: 'string',
+                    description: 'Existing solid ID to transform.'
+                },
+                outId: {
+                    type: 'string',
+                    description: 'ID for the transformed solid (stored for chaining and exported as 3d-assets/<outId>.obj).'
+                },
+                translate: {
+                    type: 'array',
+                    items: { type: 'number' },
+                    description: 'Translation vector [x, y, z].'
+                },
+                rotate: {
+                    type: 'array',
+                    items: { type: 'number' },
+                    description: 'Rotation angles in degrees [rx, ry, rz].'
+                },
+                scale: {
+                    type: 'array',
+                    items: { type: 'number' },
+                    description: 'Scale factors [sx, sy, sz].'
+                },
+                material: {
+                    type: 'string',
+                    enum: ['satinBlackEnamel', 'brushedSteel', 'polishedNickel', 'agedBrass'],
+                    default: 'brushedSteel',
+                    description: 'Shared PBR material preset metadata.'
+                }
+            },
+            required: ['solidId', 'outId']
         }
     }
 ];
