@@ -1,5 +1,6 @@
 .vscode/**
 .vscode-test/**
+.github/**
 src/**
 test/**
 scripts/**
@@ -10,6 +11,19 @@ tsconfig.json
 **/*.map
 **/*.ts
 desktop/**
+3d-assets/**
+apps/**
+web/**
+rust-kernel/**
+packages/**
+dist-release/**
+*.vsix
+DESKTOP_PLAN.md
+MONOREPO_PLAN.md
+ORIGINAL_REQUEST.md
+PROJECT.md
+TEST_INFRA.md
+TEST_READY.md
 node_modules/@types/**
 node_modules/typescript/**
 node_modules/eslint/**

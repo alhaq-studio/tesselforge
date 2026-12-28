@@ -37,6 +37,20 @@ if (fs.existsSync(manifoldSrc)) {
   console.warn('[WARNING] node_modules/manifold-3d not found; skipping.');
 }
 
+// Copy canonical SKILL.md into workspace and installed plugin directories
+const canonicalSkill = path.join(rootDir, 'SKILL.md');
+if (fs.existsSync(canonicalSkill)) {
+  const skillTargets = [
+    path.join(rootDir, '.agents', 'plugins', 'tesselforge', 'skills', 'tesselforge-3d', 'SKILL.md'),
+    path.join(pluginDir, 'skills', 'tesselforge-3d', 'SKILL.md')
+  ];
+  for (const target of skillTargets) {
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(canonicalSkill, target);
+  }
+  console.log('[OK] Synced canonical SKILL.md to workspace and installed plugin.');
+}
+
 // Write portable mcp_config.json using official ${PLUGIN_ROOT} and ${PLUGIN_DATA}
 const mcpConfig = {
   mcpServers: {
@@ -52,3 +66,17 @@ fs.writeFileSync(mcpConfigPath, JSON.stringify(mcpConfig, null, 2) + '\n', 'utf8
 
 console.log('[OK] Updated portable mcp_config.json at:', mcpConfigPath);
 console.log('[OK] Plugin packaging complete.');
+
+// Optional release archive: node scripts/package-plugin.js --zip
+if (process.argv.includes('--zip')) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  const releaseDir = path.join(rootDir, 'dist-release');
+  fs.mkdirSync(releaseDir, { recursive: true });
+  const zipPath = path.join(releaseDir, `tesselforge-antigravity-plugin-${pkg.version}.zip`);
+  try {
+    execSync(`zip -rq "${zipPath}" .`, { cwd: pluginDir, stdio: 'inherit' });
+    console.log('[OK] Created plugin archive:', zipPath);
+  } catch (err) {
+    console.warn('[WARNING] Could not create zip archive (is zip installed?):', err.message);
+  }
+}

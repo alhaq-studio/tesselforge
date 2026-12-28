@@ -1,0 +1,178 @@
+{
+  "metadata": {
+    "version": 4.6,
+    "type": "Object",
+    "generator": "Object3D.toJSON"
+  },
+  "geometries": [
+    {
+      "uuid": "9eb9c3e2-0184-4b69-9653-6f409a681b64",
+      "type": "CylinderGeometry",
+      "radiusTop": 0.9,
+      "radiusBottom": 1,
+      "height": 0.12,
+      "radialSegments": 32,
+      "heightSegments": 1,
+      "openEnded": false,
+      "thetaStart": 0,
+      "thetaLength": 6.283185307179586
+    },
+    {
+      "uuid": "d564b276-bb40-4793-a544-cbd65e3f7dea",
+      "type": "SphereGeometry",
+      "radius": 0.5,
+      "widthSegments": 48,
+      "heightSegments": 32,
+      "phiStart": 0,
+      "phiLength": 6.283185307179586,
+      "thetaStart": 0,
+      "thetaLength": 3.141592653589793
+    }
+  ],
+  "materials": [
+    {
+      "uuid": "cc8fcac2-40ab-4e06-ba43-3a3996fcc774",
+      "type": "MeshStandardMaterial",
+      "color": 2565930,
+      "roughness": 0.8,
+      "metalness": 0.2,
+      "emissive": 0,
+      "envMapRotation": [
+        0,
+        0,
+        0,
+        "XYZ"
+      ],
+      "envMapIntensity": 1,
+      "blendColor": 0
+    },
+    {
+      "uuid": "179ff7b0-7d16-4b64-a4ae-22e6bfb9ec5d",
+      "type": "MeshStandardMaterial",
+      "color": 3718648,
+      "roughness": 0.2,
+      "metalness": 0.85,
+      "emissive": 0,
+      "envMapRotation": [
+        0,
+        0,
+        0,
+        "XYZ"
+      ],
+      "envMapIntensity": 1,
+      "blendColor": 0
+    }
+  ],
+  "object": {
+    "uuid": "d9f84325-056a-430f-98fb-9fa643f0f88b",
+    "type": "Group",
+    "name": "default_pbr_showcase",
+    "layers": 1,
+    "matrix": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "up": [
+      0,
+      1,
+      0
+    ],
+    "children": [
+      {
+        "uuid": "488b83e9-8880-43d9-aefb-c6a78aaf90bb",
+        "type": "Mesh",
+        "receiveShadow": true,
+        "userData": {
+          "physics": {
+            "bodyType": "none",
+            "collider": "auto",
+            "mass": 1,
+            "restitution": 0.3,
+            "friction": 0.5
+          }
+        },
+        "layers": 1,
+        "matrix": [
+          3.1579392076842843,
+          -0.672952839110698,
+          0.3702086396928187,
+          0,
+          0.4908100567986046,
+          2.1853375191525735,
+          -0.21425549124684287,
+          0,
+          -0.09091924637340623,
+          0.11737544475145688,
+          0.9889169305903756,
+          0,
+          -2.25,
+          0,
+          -1,
+          1
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "geometry": "9eb9c3e2-0184-4b69-9653-6f409a681b64",
+        "material": "cc8fcac2-40ab-4e06-ba43-3a3996fcc774"
+      },
+      {
+        "uuid": "69daf18e-ccff-4a35-b65b-cc40ebfde783",
+        "type": "Mesh",
+        "castShadow": true,
+        "receiveShadow": true,
+        "userData": {
+          "physics": {
+            "bodyType": "none",
+            "collider": "auto",
+            "mass": 1,
+            "restitution": 0.3,
+            "friction": 0.5
+          }
+        },
+        "layers": 1,
+        "matrix": [
+          0.729229530284212,
+          0.681211040595429,
+          -0.06462051015242955,
+          0,
+          -0.6721146901309378,
+          0.7307957596232653,
+          0.11916123961611078,
+          0,
+          0.12839834684161977,
+          -0.043463500636137596,
+          0.9907697959873382,
+          0,
+          -4.5,
+          0.5,
+          -1.25,
+          1
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "geometry": "d564b276-bb40-4793-a544-cbd65e3f7dea",
+        "material": "179ff7b0-7d16-4b64-a4ae-22e6bfb9ec5d"
+      }
+    ]
+  }
+}

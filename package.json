@@ -2,7 +2,7 @@
   "name": "tesselforge",
   "displayName": "TesselForge 3D Studio",
   "description": "Interactive 3D viewport, Gemini procedural synthesis, HuggingFace mesh inference, and Draco/WebP web optimization studio for VS Code & Antigravity IDE.",
-  "version": "0.2.0",
+  "version": "0.1.0",
   "icon": "media/icon.png",
   "publisher": "alhaq-studio",
   "author": {
