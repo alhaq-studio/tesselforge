@@ -9,8 +9,38 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 [![Platform](https://img.shields.io/badge/platform-VS%20Code%20%7C%20Antigravity%20%7C%20Web-purple.svg)](web/index.html)
 [![Web App](https://img.shields.io/badge/Web%20App-Standalone%20Browser%20Studio-orange.svg)](web/index.html)
+[![VS Code Marketplace](https://img.shields.io/badge/VS%20Code%20Marketplace-alhaq--studio.tesselforge-007ACC.svg)](https://marketplace.visualstudio.com/items?itemName=alhaq-studio.tesselforge)
+[![Open VSX](https://img.shields.io/badge/Open%20VSX-alhaq--studio.tesselforge-a60ee5.svg)](https://open-vsx.org/extension/alhaq-studio/tesselforge)
 
 </div>
+
+---
+
+## Install & Marketplaces
+
+- **VS Code Marketplace**: [alhaq-studio.tesselforge](https://marketplace.visualstudio.com/items?itemName=alhaq-studio.tesselforge) (`code --install-extension alhaq-studio.tesselforge`)
+- **Open VSX Registry** (Cursor, Windsurf, VSCodium): [alhaq-studio.tesselforge](https://open-vsx.org/extension/alhaq-studio/tesselforge)
+- **Antigravity Plugin & Offline MCP Bundle**: [GitHub Releases](https://github.com/alhaq-studio/tesselforge/releases)
+- **Web Studio**: [forge.alhaq.uk](https://forge.alhaq.uk)
+
+### Antigravity Plugin & Offline MCP Setup
+
+1. Download `tesselforge-plugin-0.1.0.zip` from [GitHub Releases](https://github.com/alhaq-studio/tesselforge/releases) and extract it:
+   ```bash
+   unzip tesselforge-plugin-0.1.0.zip -d ~/.gemini/config/plugins/tesselforge
+   ```
+2. Validate locally with the Antigravity CLI:
+   ```bash
+   agy plugin validate ~/.gemini/config/plugins/tesselforge --strict
+   ```
+3. Enable **tesselforge** in the Plugins Manager.
+
+#### Included MCP Tools (`src/server/agentHub.ts`)
+- **Local Solid / CSG (`manifold-3d`, offline)**: `tesselforge_build_part`, `tesselforge_transform`, `tesselforge_boolean` (exports both `.obj` and PBR `.glb`).
+- **AI Generation, Refinement & Export**: `tesselforge_generate_3d`, `tesselforge_refine_3d`, `tesselforge_export_3d`.
+- **Optimization & Workspace**: `tesselforge_optimize_3d`, `tesselforge_preview_3d`, `tesselforge_list_assets`, `tesselforge_project_context`.
+
+See [SKILL.md](SKILL.md) for full parameter documentation and guidelines.
 
 ---
 

@@ -51,6 +51,15 @@ if (fs.existsSync(canonicalSkill)) {
   console.log('[OK] Synced canonical SKILL.md to workspace and installed plugin.');
 }
 
+// Copy plugin logo asset into installed plugin
+const iconSrc = path.join(rootDir, 'media', 'icon.png');
+if (fs.existsSync(iconSrc)) {
+  const logoDest = path.join(pluginDir, 'assets', 'logo.png');
+  fs.mkdirSync(path.dirname(logoDest), { recursive: true });
+  fs.copyFileSync(iconSrc, logoDest);
+  console.log('[OK] Bundled plugin logo at:', logoDest);
+}
+
 // Write portable mcp_config.json using official ${PLUGIN_ROOT} and ${PLUGIN_DATA}
 const mcpConfig = {
   mcpServers: {
