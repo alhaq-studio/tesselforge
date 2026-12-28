@@ -4,6 +4,8 @@ const { execSync } = require('child_process');
 
 const rootDir = path.resolve(__dirname, '..');
 const webDistDir = path.join(rootDir, 'apps', 'web', 'dist');
+const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+const version = pkg.version;
 
 console.log('[TesselForge] Compiling core engine...');
 execSync('npm run compile', { cwd: rootDir, stdio: 'inherit' });
@@ -105,6 +107,32 @@ const landingHtml = `<!doctype html>
   }
   .card h2 { font-size: 15px; margin-bottom: 8px; color: #e6e9ef; }
   .card p { font-size: 13.5px; color: #9aa5b1; }
+  .install-section { margin-top: 56px; }
+  .install-section h2 { font-size: 20px; margin-bottom: 8px; }
+  .install-lead { font-size: 14px; color: #9aa5b1; margin-bottom: 18px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tab-btn {
+    background: #161920;
+    border: 1px solid #22262e;
+    color: #9aa5b1;
+    padding: 7px 14px;
+    border-radius: 4px;
+    font: 600 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    cursor: pointer;
+  }
+  .tab-btn.active { border-color: #c5a059; color: #c5a059; background: rgba(197,160,89,0.08); }
+  .tab-panel { display: none; background: #161920; border: 1px solid #22262e; border-radius: 6px; padding: 18px; }
+  .tab-panel.active { display: block; }
+  .tab-panel p { font-size: 13px; color: #9aa5b1; margin-bottom: 10px; }
+  pre {
+    background: #0b0d11;
+    border: 1px solid #22262e;
+    border-radius: 4px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #e6e9ef;
+  }
   footer {
     max-width: 1120px;
     margin: 0 auto;
@@ -149,11 +177,69 @@ const landingHtml = `<!doctype html>
       <p>The same engine powers the web app, the portable Antigravity MCP plugin, and the planned Tauri v2 desktop shell.</p>
     </div>
   </section>
+  <section class="install-section" id="install">
+    <h2>Install for your IDE</h2>
+    <p class="install-lead">Use the same local-first TesselForge engine and MCP tools across VS Code, GitHub Copilot, Antigravity IDE, Cursor, and any MCP client.</p>
+    <div class="tabs" role="tablist" aria-label="IDE installation options">
+      <button class="tab-btn active" type="button" data-tab="antigravity" role="tab" aria-selected="true">Antigravity IDE</button>
+      <button class="tab-btn" type="button" data-tab="vscode" role="tab" aria-selected="false">VS Code &amp; Copilot</button>
+      <button class="tab-btn" type="button" data-tab="ovsx" role="tab" aria-selected="false">Cursor / Windsurf / VSCodium</button>
+      <button class="tab-btn" type="button" data-tab="mcp" role="tab" aria-selected="false">Any MCP Client (Offline)</button>
+    </div>
+    <div class="tab-panel active" id="tab-antigravity" role="tabpanel">
+      <p>Download <code>tesselforge-plugin-${version}.zip</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>, extract into your Antigravity plugins directory, and enable <strong>tesselforge</strong> in Plugins Manager.</p>
+      <pre>unzip tesselforge-plugin-${version}.zip -d ~/.gemini/config/plugins/tesselforge</pre>
+      <p style="margin-top:12px;">Or ask your agent to set it up:</p>
+      <pre>Download tesselforge-plugin-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/.gemini/config/plugins/tesselforge, and tell me when it is ready to enable in Plugins Manager.</pre>
+    </div>
+    <div class="tab-panel" id="tab-vscode" role="tabpanel">
+      <p>Install the extension (includes the 3D viewport and <code>@tesselforge</code> GitHub Copilot chat participant):</p>
+      <pre>code --install-extension alhaq-studio.tesselforge</pre>
+      <p style="margin-top:12px;">Or ask your agent to set it up:</p>
+      <pre>Ask me first whether I want to install TesselForge from the VS Code Marketplace (alhaq-studio.tesselforge), Open VSX, or download the .vsix / plugin zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option.</pre>
+    </div>
+    <div class="tab-panel" id="tab-ovsx" role="tabpanel">
+      <p>Install from Open VSX or download the <code>.vsix</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>:</p>
+      <pre>cursor --install-extension alhaq-studio.tesselforge</pre>
+      <p style="margin-top:12px;">Or ask your agent to set it up:</p>
+      <pre>Ask me first whether I want to install TesselForge from Open VSX (alhaq-studio.tesselforge), the VS Code Marketplace, or download the .vsix / plugin zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option in my IDE.</pre>
+    </div>
+    <div class="tab-panel" id="tab-mcp" role="tabpanel">
+      <p>1. Download the standalone offline bundle (<a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">tesselforge-plugin-${version}.zip</a>) and extract it locally (includes <code>manifold-3d</code> WASM; requires Node.js):</p>
+      <pre>unzip tesselforge-plugin-${version}.zip -d ~/tesselforge-mcp</pre>
+      <p style="margin-top:12px;">2. Add it to your MCP client config (Claude Desktop, Codex CLI, Cline, Continue):</p>
+      <pre>{
+  "mcpServers": {
+    "tesselforge": {
+      "command": "node",
+      "args": ["/path/to/tesselforge-mcp/runtime/dist/mcp/McpStdioServer.js"]
+    }
+  }
+}</pre>
+      <p style="margin-top:12px;">Or ask your agent to set it up:</p>
+      <pre>Download tesselforge-plugin-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/tesselforge-mcp, and add an MCP stdio server entry named "tesselforge" running node on ~/tesselforge-mcp/runtime/dist/mcp/McpStdioServer.js in my client config. If my IDE does not support full plugins, also copy ~/tesselforge-mcp/skills/tesselforge-3d/SKILL.md into my IDE's skills/instructions folder so you know how to use the tools.</pre>
+    </div>
+  </section>
 </main>
 <footer>
   <span>TesselForge by Al-Haq Studio</span>
   <span>Built for local-first 3D workflows</span>
 </footer>
+<script>
+  document.querySelectorAll('.tab-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var target = btn.getAttribute('data-tab');
+      document.querySelectorAll('.tab-btn').forEach(function(b) {
+        var active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('.tab-panel').forEach(function(p) {
+        p.classList.toggle('active', p.id === 'tab-' + target);
+      });
+    });
+  });
+</script>
 </body>
 </html>`;
 

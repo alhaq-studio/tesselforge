@@ -72,7 +72,7 @@ if (process.argv.includes('--zip')) {
   const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   const releaseDir = path.join(rootDir, 'dist-release');
   fs.mkdirSync(releaseDir, { recursive: true });
-  const zipPath = path.join(releaseDir, `tesselforge-antigravity-plugin-${pkg.version}.zip`);
+  const zipPath = path.join(releaseDir, `tesselforge-plugin-${pkg.version}.zip`);
   try {
     execSync(`zip -rq "${zipPath}" .`, { cwd: pluginDir, stdio: 'inherit' });
     console.log('[OK] Created plugin archive:', zipPath);
