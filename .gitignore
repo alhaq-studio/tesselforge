@@ -12,3 +12,14 @@ yarn-error.log*
 .env
 .env.local
 .env.*.local
+
+# Release packages and local build output
+dist-release/
+apps/web/dist/
+rust-kernel/target/
+
+# Workspace runtime assets and generated web copies
+3d-assets/
+web/3d-assets/
+.defaults-seeded
+/laptop_15in_pro.glb

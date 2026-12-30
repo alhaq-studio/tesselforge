@@ -42,7 +42,7 @@ export const ALL_EXPORT_FORMATS = [
 export type ExportFormat = (typeof ALL_EXPORT_FORMATS)[number];
 
 const ALLOWED_EXPORT_EXTENSION_SET = new Set<string>(ALL_EXPORT_FORMATS);
-const SUPPORTED_ASSET_EXT_RE = /\.(glb|gltf|js|ts|tsx|json|obj|stl|ply|usdz|html)$/i;
+const SUPPORTED_ASSET_EXT_RE = /\.(glb|gltf|js|ts|tsx|json|obj|stl|ply|usdz|html|urdf)$/i;
 const IGNORED_EXT_RE = /\.(md|txt|map)$/i;
 export const MAX_EXPORT_PAYLOAD_BYTES = 35 * 1024 * 1024; // 35 MB safety ceiling
 
@@ -81,6 +81,27 @@ export function resolveSafeAssetPath(baseDir: string, requestedPath: string): st
     // Reject dotfiles in nested segments
     const segments = rel.split(path.sep);
     if (segments.some((seg) => seg.startsWith('.'))) {
+        return null;
+    }
+
+    // Enforce realpath boundary to block symlink escapes outside baseDir
+    try {
+        const realBase = fs.existsSync(resolvedBase) ? fs.realpathSync(resolvedBase) : resolvedBase;
+        if (fs.existsSync(candidate)) {
+            const realCandidate = fs.realpathSync(candidate);
+            if (realCandidate !== realBase && !realCandidate.startsWith(realBase + path.sep)) {
+                return null;
+            }
+        } else {
+            const parentDir = path.dirname(candidate);
+            if (fs.existsSync(parentDir)) {
+                const realParent = fs.realpathSync(parentDir);
+                if (realParent !== realBase && !realParent.startsWith(realBase + path.sep)) {
+                    return null;
+                }
+            }
+        }
+    } catch {
         return null;
     }
 
@@ -211,12 +232,18 @@ export function categorizeAssetMetadata(
     } else if (extension === 'glb' || extension === 'gltf') {
         type = 'mesh';
         format = extension;
+    } else if (extension === 'urdf') {
+        type = 'model';
+        format = 'urdf';
     }
 
     let category: WebCategorizedAsset['category'] = 'General 3D';
     const tags: string[] = [format.toUpperCase()];
 
-    if (/river|bridge|land|terrain|water|tree|pine|birch|oak|rock|boulder|mountain|sanctuary|island|forest|meadow|grass|world|biome|valley/i.test(lowerName)) {
+    if (extension === 'urdf') {
+        category = 'Sci-Fi & Tech';
+        tags.push('Robotics', 'URDF');
+    } else if (/river|bridge|land|terrain|water|tree|pine|birch|oak|rock|boulder|mountain|sanctuary|island|forest|meadow|grass|world|biome|valley/i.test(lowerName)) {
         category = 'Nature & World';
         tags.push('Nature', 'Environment');
     } else if (/cyberpunk|energy|core|beacon|robot|drone|thruster|glow|laser|tech|sci_?fi/i.test(lowerName)) {
@@ -243,7 +270,7 @@ export function categorizeAssetMetadata(
 
     const cleanTitle = fileName
         .replace(/\.scene\.json$/i, '')
-        .replace(/\.(glb|gltf|js|ts|tsx|json|obj|stl|ply|usdz|html)$/i, '')
+        .replace(/\.(glb|gltf|js|ts|tsx|json|obj|stl|ply|usdz|html|urdf)$/i, '')
         .replace(/_/g, ' ')
         .replace(/\b\w/g, (c) => c.toUpperCase());
 

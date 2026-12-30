@@ -271,11 +271,50 @@ ipcMain.handle('tesselforge:optimizeModel', async (_event, payload) => {
     };
 });
 
+function getDesktopAssetsDir() {
+    if (app.isPackaged) {
+        return path.join(app.getPath('userData'), '3d-assets');
+    }
+    return path.join(__dirname, '..', '3d-assets');
+}
+
+function seedDesktopDefaultAssets(targetDir) {
+    if (!fs.existsSync(targetDir)) {
+        fs.mkdirSync(targetDir, { recursive: true });
+    }
+    const markerPath = path.join(targetDir, '.defaults-seeded');
+    if (fs.existsSync(markerPath)) {
+        return;
+    }
+    const candidates = [
+        path.join(__dirname, 'default-assets'),
+        path.join(__dirname, '..', 'media', 'default-assets')
+    ];
+    const sourceDir = candidates.find((dir) => fs.existsSync(dir));
+    if (!sourceDir) {
+        return;
+    }
+    const copied = [];
+    for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
+        if (!entry.isFile() || !/\.(glb|gltf|obj|stl|ply|urdf)$/i.test(entry.name)) continue;
+        const dstFile = path.join(targetDir, entry.name);
+        if (!fs.existsSync(dstFile)) {
+            fs.copyFileSync(path.join(sourceDir, entry.name), dstFile);
+            copied.push(entry.name);
+        }
+    }
+    fs.writeFileSync(
+        markerPath,
+        JSON.stringify({ seededAt: new Date().toISOString(), files: copied }, null, 2) + '\n',
+        'utf8'
+    );
+}
+
 ipcMain.handle('tesselforge:listAssets', () => {
-    const assetsDir = path.join(__dirname, '..', '3d-assets');
+    const assetsDir = getDesktopAssetsDir();
     if (!fs.existsSync(assetsDir)) return [];
     return fs.readdirSync(assetsDir)
-        .filter(name => /\.(glb|gltf|obj|stl|ply|js|ts|tsx|json)$/i.test(name))
+        .filter(name => !name.startsWith('.') && /\.(glb|gltf|obj|stl|ply|js|ts|tsx|json)$/i.test(name))
         .map(name => {
             const fullPath = path.join(assetsDir, name);
             const stat = fs.statSync(fullPath);
@@ -301,6 +340,7 @@ ipcMain.handle('tesselforge:saveFile', async (_event, payload) => {
 });
 
 app.whenReady().then(() => {
+    seedDesktopDefaultAssets(getDesktopAssetsDir());
     createWindow();
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();

@@ -57,6 +57,7 @@ import { PLYExporter } from 'three/examples/jsm/exporters/PLYExporter.js';
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import URDFLoader from 'urdf-loader';
 
 const fullThree = Object.assign({}, THREE, {
   OrbitControls,
@@ -68,6 +69,7 @@ const fullThree = Object.assign({}, THREE, {
   OBJLoader,
   STLLoader,
   PLYLoader,
+  URDFLoader,
   GLTFExporter,
   OBJExporter,
   STLExporter,
@@ -79,10 +81,12 @@ const fullThree = Object.assign({}, THREE, {
 if (typeof window !== 'undefined') {
   window.THREE = fullThree;
   window.MeshoptDecoder = MeshoptDecoder;
+  window.URDFLoader = URDFLoader;
 }
 if (typeof globalThis !== 'undefined') {
   globalThis.THREE = fullThree;
   globalThis.MeshoptDecoder = MeshoptDecoder;
+  globalThis.URDFLoader = URDFLoader;
 }
 export default fullThree;
 `;

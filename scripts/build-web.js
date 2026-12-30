@@ -18,6 +18,27 @@ fs.mkdirSync(webDistDir, { recursive: true });
 const studioFile = path.join(webDistDir, 'studio.html');
 fs.writeFileSync(studioFile, studioHtml, 'utf8');
 
+const defaultAssetsSrc = path.join(rootDir, 'media', 'default-assets');
+if (fs.existsSync(defaultAssetsSrc)) {
+  const webAssetsDir = path.join(webDistDir, '3d-assets');
+  fs.mkdirSync(webAssetsDir, { recursive: true });
+  const manifestAssets = [];
+  for (const entry of fs.readdirSync(defaultAssetsSrc, { withFileTypes: true })) {
+    if (!entry.isFile() || !/\.(glb|gltf|obj|stl|ply|urdf)$/i.test(entry.name)) continue;
+    fs.copyFileSync(path.join(defaultAssetsSrc, entry.name), path.join(webAssetsDir, entry.name));
+    manifestAssets.push({
+      fileName: entry.name,
+      relativePath: `3d-assets/${entry.name}`
+    });
+  }
+  fs.writeFileSync(
+    path.join(webAssetsDir, 'manifest.json'),
+    JSON.stringify({ assets: manifestAssets }, null, 2) + '\n',
+    'utf8'
+  );
+  console.log(`[OK] Bundled ${manifestAssets.length} default asset(s) into apps/web/dist/3d-assets/`);
+}
+
 const landingHtml = `<!doctype html>
 <html lang="en">
 <head>

@@ -770,12 +770,12 @@ export class ViewportPanel {
 
             case 'generateUserManual': {
                 try {
-                    const manualContent = `# 🚀 TesselForge: Universal 3D Asset Authoring & Procedural Synthesis Engine
+                    const manualContent = `# TesselForge: Universal 3D Asset Authoring & Procedural Synthesis Engine
 ## Comprehensive User Manual & Operational Guide
 
 ---
 
-### 📖 Table of Contents
+### Table of Contents
 1. [Introduction & Overview](#1-introduction--overview)
 2. [Viewport Modes & Navigation](#2-viewport-modes--navigation)
 3. [Studio TransformControls & Direct Canvas Manipulation](#3-studio-transformcontrols--direct-canvas-manipulation)
@@ -804,7 +804,7 @@ TesselForge provides 3 primary viewport modes:
 - **Pan Camera:** Right Click + Drag or \`Shift\` + Left Click + Drag
 - **Zoom:** Mouse Wheel
 - **Frame Object:** Press \`F\` or \`Home\`
-- **Preset Camera Views:** Top (\`Numpad 7\`), Front (\`Numpad 1\`), Right (\`Numpad 3\`), or use the **📷 View ▾** toolbar menu.
+- **Preset Camera Views:** Top (\`Numpad 7\`), Front (\`Numpad 1\`), Right (\`Numpad 3\`), or use the **View** toolbar menu.
 
 ---
 
@@ -831,12 +831,12 @@ TesselForge provides 3 primary viewport modes:
 
 ### 4. Primitive Spawning & Non-Destructive Lifecycle
 - **Spawn Primitives (\`Shift + A\`):** Instantly inject procedural primitives:
-  - 📦 Box
-  - 🔮 Sphere
-  - 🥫 Cylinder
-  - 🔺 Cone
-  - 🍩 Torus
-  - 📄 Plane
+  - Box
+  - Sphere
+  - Cylinder
+  - Cone
+  - Torus
+  - Plane
 - **Dynamic Shape Morphing:** Switch shapes on-the-fly using the Shape dropdown in the side drawer inspector without losing transform offsets.
 - **Duplicate (\`Ctrl + D\`):** Clones the active mesh with an offset.
 - **Delete (\`Delete\` / \`Backspace\`):** Recursively frees GPU buffers and removes the mesh from the scene graph.
@@ -845,7 +845,7 @@ TesselForge provides 3 primary viewport modes:
 ---
 
 ### 5. Visual PBR Material & Texture Studio
-Open the **🎨 Material** tab in the Side Drawer:
+Open the **Material** tab in the Side Drawer:
 - **Base Color:** Real-time color picker and hex input.
 - **Roughness & Metalness:** Precision sliders from 0.0 to 1.0.
 - **Emissive Glow:** Emissive color and intensity controls.
@@ -864,7 +864,7 @@ Under the **Physics & Dynamics** section in the Side Drawer:
 ---
 
 ### 7. AI Procedural Generation & AST Reverse-Sync
-- **AI 3D Synthesis (\`✨ AI Generate\`):** Generate procedural 3D models from natural language prompts using Gemini AI.
+- **AI 3D Synthesis (\`AI Generate\`):** Generate procedural 3D models from natural language prompts using Gemini AI.
 - **AST Reverse-Sync:** Any transformations, shape changes, or material modifications made in the 3D viewport automatically write back to clean procedural JavaScript code.
 - **Floating Code Editor:** Press the code icon in the Outliner or Library to open the floating, draggable, resizable script editor.
 
@@ -1188,7 +1188,7 @@ Click **Export ▾** in the top toolbar to export in:
         <canvas id="viewport-canvas"></canvas>
         <header id="viewport-toolbar" class="glass-panel toolbar">
             <div class="brand-group">
-                <div class="brand-logo">🔷</div>
+                <div class="brand-logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="TesselForge Logo"><polygon points="12 2 22 7.5 22 16.5 12 22 2 16.5 2 7.5 12 2"/><line x1="12" y1="22" x2="12" y2="12"/><line x1="22" y1="7.5" x2="12" y2="12"/><line x1="2" y1="7.5" x2="12" y2="12"/></svg></div>
                 <div class="brand-text">
                     <span class="brand-name">TesselForge</span>
                     <span class="brand-badge">3D Studio</span>
@@ -1196,21 +1196,21 @@ Click **Export ▾** in the top toolbar to export in:
             </div>
             <div class="toolbar-divider"></div>
             <div class="tool-actions">
-                <button id="btn-wireframe" class="btn btn-icon" title="Toggle Wireframe Mode">🕸️ Wireframe</button>
-                <button id="btn-reset-camera" class="btn btn-icon" title="Reset Camera">🎯 Fit</button>
-                <button id="btn-grid" class="btn btn-icon active" title="Toggle Grid">📐 Grid</button>
-                <button id="btn-axes" class="btn btn-icon active" title="Toggle Axes">🧭 Axes</button>
-                <button id="btn-auto-rotate" class="btn btn-icon" title="Toggle Turntable">🔄 Rotate</button>
-                <button id="btn-export" class="btn btn-icon" title="Export GLB">💾 Export</button>
+                <button id="btn-wireframe" class="btn btn-icon" title="Toggle Wireframe Mode">Wireframe</button>
+                <button id="btn-reset-camera" class="btn btn-icon" title="Reset Camera">Fit</button>
+                <button id="btn-grid" class="btn btn-icon active" title="Toggle Grid">Grid</button>
+                <button id="btn-axes" class="btn btn-icon active" title="Toggle Axes">Axes</button>
+                <button id="btn-auto-rotate" class="btn btn-icon" title="Toggle Turntable">Rotate</button>
+                <button id="btn-export" class="btn btn-icon" title="Export GLB">Export</button>
             </div>
             <div class="toolbar-spacer"></div>
             <div class="action-group">
-                <button id="btn-open-generate" class="btn btn-primary">✨ AI Generate...</button>
+                <button id="btn-open-generate" class="btn btn-primary">AI Generate...</button>
             </div>
         </header>
         <aside id="inspector-hud" class="glass-panel inspector-card">
             <div class="inspector-header">
-                <span>📊 Live Inspector</span>
+                <span>Live Inspector</span>
                 <button id="btn-toggle-hud" class="btn-minimize">_</button>
             </div>
             <div id="inspector-content" class="inspector-body">

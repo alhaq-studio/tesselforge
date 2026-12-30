@@ -38,7 +38,7 @@ export class Logger {
         if (this.outputChannel) {
             this.outputChannel.appendLine(formatted);
         } else {
-            console.log(formatted);
+            console.error(formatted);
         }
     }
 

@@ -2,7 +2,7 @@
   "name": "tesselforge",
   "displayName": "TesselForge 3D Studio",
   "description": "Agent-first, local-first 3D studio and CAD inspector with manifold-3d solid modeling, Three.js WebGL viewport, PBR GLB export, and MCP tools.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "icon": "media/icon.png",
   "publisher": "alhaq-studio",
   "author": {
@@ -230,6 +230,7 @@
     "test": "node --experimental-strip-types test/runTest.ts"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@gltf-transform/core": "^4.1.1",
     "@gltf-transform/extensions": "^4.1.1",
     "@gltf-transform/functions": "^4.1.1",
@@ -240,7 +241,8 @@
     "express": "^5.3.0",
     "manifold-3d": "^4.0.0",
     "three": "^0.170.0",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "urdf-loader": "^0.13.1"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",

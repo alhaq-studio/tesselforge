@@ -85,7 +85,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
   // =========================================================================
   describe('1. MCP Server & Tool Invocation Engine', () => {
     it('MCP-01: should initialize, start, and report standard tool definitions', async () => {
-      assert.strictEqual(mcpServer.getTools().length, 7);
+      assert.strictEqual(mcpServer.getTools().length, 23);
       await mcpServer.start();
       
       const toolNames = mcpServer.getTools().map((t: any) => t.name);

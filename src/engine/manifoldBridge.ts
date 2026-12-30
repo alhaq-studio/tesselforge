@@ -68,5 +68,33 @@ export function manifoldToBufferGeometry(shape: ManifoldShape): THREE.BufferGeom
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(mesh.triVerts), 1));
   geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+
+  // Generate normalized [0, 1] box-projected UVs so textured GLB parts render cleanly
+  const bb = geometry.boundingBox!;
+  const sizeX = Math.max(1e-6, bb.max.x - bb.min.x);
+  const sizeY = Math.max(1e-6, bb.max.y - bb.min.y);
+  const sizeZ = Math.max(1e-6, bb.max.z - bb.min.z);
+  const normAttr = geometry.getAttribute("normal");
+  const uvs = new Float32Array(vertCount * 2);
+  for (let i = 0; i < vertCount; i++) {
+    const x = positions[i * 3];
+    const y = positions[i * 3 + 1];
+    const z = positions[i * 3 + 2];
+    const ax = Math.abs(normAttr.getX(i));
+    const ay = Math.abs(normAttr.getY(i));
+    const az = Math.abs(normAttr.getZ(i));
+    if (az >= ax && az >= ay) {
+      uvs[i * 2] = (x - bb.min.x) / sizeX;
+      uvs[i * 2 + 1] = (y - bb.min.y) / sizeY;
+    } else if (ay >= ax && ay >= az) {
+      uvs[i * 2] = (x - bb.min.x) / sizeX;
+      uvs[i * 2 + 1] = (z - bb.min.z) / sizeZ;
+    } else {
+      uvs[i * 2] = (z - bb.min.z) / sizeZ;
+      uvs[i * 2 + 1] = (y - bb.min.y) / sizeY;
+    }
+  }
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
   return geometry;
 }

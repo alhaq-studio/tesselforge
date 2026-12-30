@@ -48,3 +48,24 @@ html = html
 
 fs.writeFileSync(standaloneHtmlPath, html, 'utf8');
 console.log('[TesselForge Standalone] Generated web/index.html from media/viewport/index.html');
+
+const defaultAssetsSrc = path.join(projectRoot, 'media', 'default-assets');
+if (fs.existsSync(defaultAssetsSrc)) {
+    const standaloneAssetsDir = path.join(webDir, '3d-assets');
+    fs.mkdirSync(standaloneAssetsDir, { recursive: true });
+    const manifestAssets = [];
+    for (const entry of fs.readdirSync(defaultAssetsSrc, { withFileTypes: true })) {
+        if (!entry.isFile() || !/\.(glb|gltf|obj|stl|ply|urdf)$/i.test(entry.name)) continue;
+        fs.copyFileSync(path.join(defaultAssetsSrc, entry.name), path.join(standaloneAssetsDir, entry.name));
+        manifestAssets.push({
+            fileName: entry.name,
+            relativePath: `3d-assets/${entry.name}`
+        });
+    }
+    fs.writeFileSync(
+        path.join(standaloneAssetsDir, 'manifest.json'),
+        JSON.stringify({ assets: manifestAssets }, null, 2) + '\n',
+        'utf8'
+    );
+    console.log(`[TesselForge Standalone] Bundled ${manifestAssets.length} default asset(s) into web/3d-assets/`);
+}

@@ -547,7 +547,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
 
       const html = panel.panel.webview.html;
       assert.ok(html.includes('TesselForge 3D Viewport'));
-      assert.ok(html.includes('viewport-canvas'));
+      assert.ok(html.includes('id="stage"'));
       assert.ok(html.includes('Content-Security-Policy'));
       assert.ok(html.includes('nonce-'));
     });
@@ -1790,7 +1790,7 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
 
       const fileData = await vscode.workspace.fs.readFile(manualUri);
       const text = Buffer.from(fileData).toString('utf8');
-      assert.ok(text.includes('# 🚀 TesselForge: Universal 3D Asset Authoring'));
+      assert.ok(text.includes('# TesselForge: Universal 3D Asset Authoring'));
       assert.ok(text.includes('TransformControls'));
       assert.ok(text.includes('Keyboard Shortcuts'));
     });

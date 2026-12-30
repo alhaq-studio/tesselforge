@@ -1,9 +1,11 @@
 export interface McpToolProperty {
     type: string;
-    description: string;
+    description?: string;
     enum?: string[];
     default?: unknown;
-    items?: { type: string };
+    items?: McpToolProperty;
+    properties?: Record<string, McpToolProperty>;
+    required?: string[];
 }
 
 export interface McpToolInputSchema {
@@ -21,7 +23,7 @@ export interface McpToolDefinition {
 
 export interface McpGenerate3dInput {
     prompt: string;
-    pipeline?: 'gemini' | 'huggingface';
+    pipeline?: 'local' | 'gemini' | 'huggingface';
     model?: string;
     filename?: string;
     format?: 'glb' | 'gltf' | 'obj' | 'stl' | 'ply' | 'usdz' | 'html' | 'js' | 'json';

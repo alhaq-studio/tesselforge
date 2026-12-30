@@ -23,6 +23,7 @@ export async function optimizeGlb(
         const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 
         // Register draco3d encoder & decoder
+        let dracoReady = false;
         try {
             // @ts-expect-error draco3d does not ship TypeScript declarations
             const draco3d = await import('draco3d');
@@ -34,6 +35,7 @@ export async function optimizeGlb(
                     'draco3d.encoder': encoder,
                     'draco3d.decoder': decoder
                 });
+                dracoReady = true;
             }
         } catch (dracoLoadErr) {
             Logger.warn(`OptimizationEngine: Failed to load draco3d modules: ${dracoLoadErr}`);
@@ -57,29 +59,35 @@ export async function optimizeGlb(
             Logger.debug('OptimizationEngine: Dedup transform queued.');
         }
 
-        // 3. Texture compression / resize
+        // 3. Texture compression / resize (only when sharp encoder is available)
         let texturesProcessed = 0;
         const textures = document.getRoot().listTextures();
         if (textures.length > 0) {
             const maxTexSize = options.maxTextureSize || 1024;
-            // textureCompress handles resize + format conversion
             try {
-                transforms.push(
-                    textureCompress({
-                        resize: [maxTexSize, maxTexSize],
-                    })
-                );
-                texturesProcessed = textures.length;
-                Logger.debug(`OptimizationEngine: Texture compress/resize queued (max ${maxTexSize}px).`);
+                const sharpMod = await import('sharp').catch(() => null);
+                const sharpFn = (sharpMod as any)?.default ?? sharpMod;
+                if (typeof sharpFn === 'function') {
+                    transforms.push(
+                        textureCompress({
+                            encoder: sharpFn,
+                            resize: [maxTexSize, maxTexSize],
+                        })
+                    );
+                    texturesProcessed = textures.length;
+                    Logger.debug(`OptimizationEngine: Texture compress/resize queued (max ${maxTexSize}px).`);
+                } else {
+                    Logger.warn('OptimizationEngine: sharp encoder unavailable in standalone bundle; skipping textureCompress.');
+                }
             } catch (texErr: unknown) {
                 const msg = texErr instanceof Error ? texErr.message : String(texErr);
                 Logger.warn(`OptimizationEngine: Texture compression setup skipped: ${msg}`);
             }
         }
 
-        // 4. Apply Draco compression
+        // 4. Apply Draco compression (only when draco3d WASM loaded)
         let dracoApplied = false;
-        if (options.enableDraco !== false) {
+        if (options.enableDraco !== false && dracoReady) {
             try {
                 transforms.push(
                     draco({
@@ -101,9 +109,18 @@ export async function optimizeGlb(
             }
         }
 
-        // Execute all transforms
+        // Execute all transforms (redirect stdout console.log to stderr so JSON-RPC stdio stays clean)
         if (transforms.length > 0) {
-            await document.transform(...transforms);
+            const origConsoleLog = console.log;
+            const origConsoleInfo = console.info;
+            console.log = (...a: unknown[]) => console.error(...a);
+            console.info = (...a: unknown[]) => console.error(...a);
+            try {
+                await document.transform(...transforms);
+            } finally {
+                console.log = origConsoleLog;
+                console.info = origConsoleInfo;
+            }
         }
 
         // Write optimized Document back to GLB binary
