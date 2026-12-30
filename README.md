@@ -36,9 +36,9 @@ Rendered headlessly at **2K (`2560x1440`)** using TesselForge's built-in `tessel
 
 ### Antigravity Plugin & Offline MCP Setup
 
-1. Download `tesselforge-plugin-0.2.0.zip` from [GitHub Releases](https://github.com/alhaq-studio/tesselforge/releases) and extract it:
+1. Download `tesselforge-antigravity-0.2.0.zip` from [GitHub Releases](https://github.com/alhaq-studio/tesselforge/releases) and extract it:
    ```bash
-   unzip tesselforge-plugin-0.2.0.zip -d ~/.gemini/config/plugins/tesselforge
+   unzip tesselforge-antigravity-0.2.0.zip -d ~/.gemini/config/plugins/tesselforge
    ```
 2. Validate locally with the Antigravity CLI:
    ```bash
