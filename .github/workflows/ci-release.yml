@@ -46,6 +46,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist-release/tesselforge-plugin-*.zip
+            dist-release/tesselforge-cursor-*.zip
+            dist-release/tesselforge-antigravity-*.zip
+            dist-release/tesselforge-copilot-*.zip
             *.vsix
           generate_release_notes: true

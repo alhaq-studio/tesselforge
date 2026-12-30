@@ -51,7 +51,9 @@ jobs:
           name: tesselforge-linux-and-plugin-artifacts
           path: |
             *.vsix
-            dist-release/tesselforge-plugin-*.zip
+            dist-release/tesselforge-cursor-*.zip
+            dist-release/tesselforge-antigravity-*.zip
+            dist-release/tesselforge-copilot-*.zip
             desktop/dist/*.deb
             desktop/dist/*.AppImage
 
@@ -61,7 +63,9 @@ jobs:
         with:
           files: |
             *.vsix
-            dist-release/tesselforge-plugin-*.zip
+            dist-release/tesselforge-cursor-*.zip
+            dist-release/tesselforge-antigravity-*.zip
+            dist-release/tesselforge-copilot-*.zip
             desktop/dist/*.deb
             desktop/dist/*.AppImage
           generate_release_notes: true
