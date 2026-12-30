@@ -414,13 +414,17 @@ export function getViewportHtml(): string {
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="1"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
       <span>Grid</span>
     </button>
-    <button id="btnRotate" type="button" class="active icon-btn" title="Auto-Rotate (ON)" aria-label="Toggle Auto-Rotate" style="display:inline-flex;align-items:center;gap:4px;">
+    <button id="btnRotate" type="button" class="icon-btn" title="Auto-Rotate (OFF)" aria-label="Toggle Auto-Rotate" style="display:inline-flex;align-items:center;gap:4px;">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
       <span>Spin</span>
     </button>
     <button id="btnBg" type="button" class="icon-btn" title="Theme: Light (switch to Dark)" aria-label="Toggle Light or Dark Background" style="display:inline-flex;align-items:center;gap:4px;">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       <span>Theme</span>
+    </button>
+    <button id="btnWireframe" type="button" class="icon-btn" title="Toggle Wireframe" aria-label="Toggle Wireframe" style="display:inline-flex;align-items:center;gap:4px;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <span>Wire</span>
     </button>
     <button id="btnReset" type="button" class="icon-btn" title="Reset Camera &amp; Lighting" aria-label="Reset Camera and Lighting" style="display:inline-flex;align-items:center;gap:4px;">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
@@ -590,6 +594,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
   var btnInspector = document.getElementById('btnInspector');
   var btnExport = document.getElementById('btnExport');
   var btnReset = document.getElementById('btnReset');
+  var btnWireframe = document.getElementById('btnWireframe');
   var rngExposure = document.getElementById('rngExposure');
   var rngKey = document.getElementById('rngKey');
   var rngFov = document.getElementById('rngFov');
@@ -614,9 +619,21 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     return;
   }
 
+  var vscodeApi = null;
+  try {
+    if (typeof acquireVsCodeApi === 'function') {
+      vscodeApi = acquireVsCodeApi();
+    }
+  } catch (e) {}
+  var isVsCodeHost = !!(vscodeApi && typeof vscodeApi.postMessage === 'function');
+  function postToVsCodeHost(msg) {
+    if (!isVsCodeHost) return;
+    try { vscodeApi.postMessage(msg); } catch (e) {}
+  }
+
   var darkBg = false;
   var showGrid = true;
-  var autoRotate = true;
+  var autoRotate = false;
   var currentObject = null;
 
   var scene = new THREE.Scene();
@@ -725,6 +742,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
   var currentCameraPreset = 'iso';
   var selectedPartId = null;
   var lastViewportCmdSeq = 0;
+  var hostWireframeEnabled = false;
 
   function frameObject(obj, preset) {
     if (preset) currentCameraPreset = preset;
@@ -817,6 +835,64 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
       });
     });
   });
+
+  function syncWireframeButton() {
+    if (!btnWireframe) return;
+    btnWireframe.classList.toggle('active', hostWireframeEnabled);
+    btnWireframe.setAttribute('title', hostWireframeEnabled ? 'Toggle Wireframe (ON)' : 'Toggle Wireframe');
+  }
+
+  function reportViewportOverride(action) {
+    var state = typeof getViewportState === 'function' ? getViewportState() : {};
+    var payload = {
+      type: 'viewportOverride',
+      action: action,
+      wireframe: hostWireframeEnabled,
+      cameraPreset: currentCameraPreset,
+      viewportState: state
+    };
+    if (isVsCodeHost) {
+      postToVsCodeHost(payload);
+      return;
+    }
+    if (window.parent && window.parent !== window && typeof window.parent.postMessage === 'function') {
+      try {
+        window.parent.postMessage({
+          jsonrpc: '2.0',
+          method: 'ui/notifications/viewport-state',
+          params: payload
+        }, '*');
+      } catch (e) {}
+    }
+  }
+
+  function applyHostWireframe() {
+    if (currentObject) {
+      if (hostWireframeEnabled) {
+        currentObject.traverse(function (c) {
+          if (!c.isMesh || !c.material) return;
+          var mats = Array.isArray(c.material) ? c.material : [c.material];
+          mats.forEach(function (mat) {
+            mat.wireframe = true;
+            mat.needsUpdate = true;
+          });
+        });
+      } else {
+        applyShadingMode(activeShade);
+      }
+    }
+    syncWireframeButton();
+  }
+
+  function setHostWireframe(enabled, reportManual) {
+    if (typeof enabled === 'boolean') {
+      hostWireframeEnabled = enabled;
+    } else {
+      hostWireframeEnabled = !hostWireframeEnabled;
+    }
+    applyHostWireframe();
+    if (reportManual) reportViewportOverride('wireframe');
+  }
 
   // Exploded View state & helpers
   var explodePct = 0;
@@ -1089,7 +1165,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
       partInspectEl.appendChild(document.createElement('br'));
       partInspectEl.appendChild(document.createTextNode('W: ' + s.x.toFixed(2) + ' | H: ' + s.y.toFixed(2) + ' | D: ' + s.z.toFixed(2)));
     }
-    if (!isStandaloneWeb && typeof window.__tfRequestTool === 'function') {
+    if (!isStandaloneWeb && !isVsCodeHost && typeof window.__tfRequestTool === 'function') {
       var pt = [
         Math.round(hit.point.x * 10000) / 10000,
         Math.round(hit.point.y * 10000) / 10000,
@@ -1291,7 +1367,8 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
       sectionOffset: sectionOffsetPct,
       explode: explodePct,
       selectedPartId: selectedPartId,
-      jointValues: getCurrentJointValues()
+      jointValues: getCurrentJointValues(),
+      wireframe: hostWireframeEnabled
     };
   }
 
@@ -1438,6 +1515,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
       clearUrdfJoints();
     }
     applyShadingMode(activeShade);
+    applyHostWireframe();
     updateInspection(currentObject);
     frameObject(currentObject, window.__TF_HEADLESS_PRESET__ || 'iso');
     statsEl.textContent = '[OK] ' + label;
@@ -1997,6 +2075,10 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
           });
         return;
       }
+      if (isVsCodeHost) {
+        postToVsCodeHost({ type: 'loadWorkspaceAsset', filePath: relPath, relativePath: relPath });
+        return;
+      }
       if (typeof window.__tfRequestTool === 'function') {
         window.__tfRequestTool('tesselforge_preview_3d', { filePath: relPath });
       }
@@ -2097,6 +2179,12 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     openExportModal(null);
   });
 
+  if (btnWireframe) {
+    btnWireframe.addEventListener('click', function () {
+      setHostWireframe(undefined, true);
+    });
+  }
+
   btnReset.addEventListener('click', function () {
     renderer.toneMappingExposure = 1.0;
     keyLight.intensity = 1.8;
@@ -2108,6 +2196,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     resetExplodedView();
     resetSectionPlane();
     if (currentObject) frameObject(currentObject, 'iso');
+    reportViewportOverride('resetCamera');
   });
 
   var tfDragDepth = 0;
@@ -2314,6 +2403,123 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     var bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
+  }
+
+  function loadHostModelBase64(b64, fileName, fileSize) {
+    if (!b64) return;
+    var bytes = decodeBase64ToBytes(b64);
+    var name = fileName || 'model.glb';
+    loadModelFile(new File([bytes], name, { type: 'model/gltf-binary' }));
+    if (fileSize) {
+      statsEl.textContent = '[INFO] Loading ' + name + ' (' + fileSize + ' bytes)';
+    }
+  }
+
+  function sanitizeHostProceduralCode(code) {
+    var text = String(code || '');
+    var fence = String.fromCharCode(96) + String.fromCharCode(96) + String.fromCharCode(96);
+    var start = text.indexOf(fence);
+    if (start !== -1) {
+      var after = text.slice(start + 3);
+      var nl = after.indexOf('\\n');
+      if (nl !== -1) after = after.slice(nl + 1);
+      var end = after.indexOf(fence);
+      if (end !== -1) after = after.slice(0, end);
+      text = after;
+    }
+    return text.trim();
+  }
+
+  function evalHostProceduralCode(code, prompt) {
+    var clean = sanitizeHostProceduralCode(code);
+    if (!clean) {
+      statsEl.textContent = '[ERROR] Procedural code was empty';
+      postToVsCodeHost({ type: 'codeError', error: 'Procedural code was empty' });
+      return;
+    }
+    try {
+      var factory = new Function(
+        'THREE',
+        '"use strict";\\n' + clean + '\\n' +
+        'if (typeof createModel === "function") return createModel(THREE);\\n' +
+        'if (typeof createMesh === "function") return createMesh(THREE);\\n' +
+        'if (typeof group !== "undefined" && group && group.isObject3D) return group;\\n' +
+        'return null;'
+      );
+      var result = factory(THREE);
+      if (!result || !result.isObject3D) {
+        throw new Error('createModel(THREE) did not return a THREE.Object3D');
+      }
+      setCodeContent(clean);
+      setActiveModel(result, prompt || 'Procedural model');
+      postToVsCodeHost({ type: 'codeExecuted', success: true });
+    } catch (err) {
+      var message = err && err.message ? err.message : String(err);
+      statsEl.textContent = '[ERROR] Procedural eval failed: ' + message;
+      postToVsCodeHost({ type: 'codeError', error: message });
+    }
+  }
+
+  function handleVsCodeHostMessage(msg) {
+    if (!msg || typeof msg.type !== 'string') return false;
+    switch (msg.type) {
+      case 'loadModel':
+      case 'loadOptimizedModel':
+        loadHostModelBase64(msg.glbBase64, msg.fileName, msg.fileSize);
+        return true;
+      case 'loadGlbBinary':
+        if (msg.payload) loadHostModelBase64(msg.payload.buffer, msg.payload.filename);
+        return true;
+      case 'evalProceduralCode':
+      case 'loadProceduralCode':
+        evalHostProceduralCode(msg.code, msg.prompt);
+        return true;
+      case 'executeProceduralScript':
+        if (msg.payload) evalHostProceduralCode(msg.payload.script, msg.payload.prompt);
+        return true;
+      case 'refineCompleted':
+        if (msg.code) evalHostProceduralCode(msg.code, msg.prompt || msg.modelName);
+        return true;
+      case 'setWireframe':
+        if (msg.payload && typeof msg.payload.enabled === 'boolean') setHostWireframe(msg.payload.enabled);
+        else if (typeof msg.enabled === 'boolean') setHostWireframe(msg.enabled);
+        else setHostWireframe();
+        return true;
+      case 'toggleWireframe':
+        setHostWireframe();
+        return true;
+      case 'resetCamera':
+        if (currentObject) frameObject(currentObject, 'iso');
+        return true;
+      case 'setGridVisibility':
+        showGrid = msg.payload ? !!msg.payload.visible : !!msg.visible;
+        grid.visible = showGrid;
+        axes.visible = showGrid;
+        if (btnGrid) btnGrid.classList.toggle('active', showGrid);
+        return true;
+      case 'setAutoRotate':
+        autoRotate = msg.payload ? !!msg.payload.enabled : !!msg.enabled;
+        controls.autoRotate = autoRotate;
+        if (btnRotate) btnRotate.classList.toggle('active', autoRotate);
+        return true;
+      case 'showLoading':
+        statsEl.textContent = '[INFO] ' + (msg.message || (msg.payload && msg.payload.message) || 'Loading...');
+        return true;
+      case 'hideLoading':
+        return true;
+      case 'showError':
+      case 'reportError':
+        statsEl.textContent = '[ERROR] ' + (msg.message || (msg.payload && msg.payload.message) || 'Error');
+        return true;
+      case 'workspaceAssetsLoaded':
+        if (Array.isArray(msg.assets)) handleToolResultPayload({ assets: msg.assets });
+        return true;
+      case 'exportModel':
+        if (typeof openExportModal === 'function') openExportModal(null);
+        return true;
+      default:
+        return false;
+    }
   }
 
   var btnLiveEl = document.getElementById('btnLive');
@@ -2595,6 +2801,22 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
   var tfInitId = 0;
   var tfPendingTools = {};
   window.__tfRequestTool = function (name, args) {
+    if (isVsCodeHost) {
+      if (name === 'tesselforge_list_assets') {
+        postToVsCodeHost({ type: 'requestWorkspaceAssets' });
+        listAssetsInFlight = false;
+        return;
+      }
+      if (name === 'tesselforge_preview_3d' && args && args.filePath) {
+        postToVsCodeHost({ type: 'loadWorkspaceAsset', filePath: args.filePath, relativePath: args.filePath });
+        return;
+      }
+      if (name === 'tesselforge_get_scene_delta') {
+        livePollInFlight = false;
+        return;
+      }
+      return;
+    }
     if (name === 'tesselforge_get_scene_delta') livePollInFlight = true;
     if (name === 'tesselforge_list_assets') listAssetsInFlight = true;
     var id = ++tfRpcId;
@@ -2616,6 +2838,9 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
   window.addEventListener('message', function (event) {
     var msg = event && event.data;
     if (!msg || typeof msg !== 'object') return;
+    if (typeof msg.type === 'string' && handleVsCodeHostMessage(msg)) {
+      return;
+    }
     if (msg.method === 'ping' && msg.id !== undefined) {
       try {
         window.parent.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
@@ -2712,8 +2937,10 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     }
   });
 
-  var isStandaloneWeb = !window.parent || window.parent === window;
-  if (!isStandaloneWeb) {
+  var isStandaloneWeb = !isVsCodeHost && (!window.parent || window.parent === window);
+  if (isVsCodeHost) {
+    postToVsCodeHost({ type: 'webviewReady' });
+  } else if (!isStandaloneWeb) {
     tfInitId = ++tfRpcId;
     try {
       window.parent.postMessage({
