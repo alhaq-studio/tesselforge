@@ -19,6 +19,7 @@ async function main() {
   const suiteFiles = [
     path.join(__dirname, 'suite', 'core.test.ts'),
     path.join(__dirname, 'suite', 'viewport.test.ts'),
+    path.join(__dirname, 'suite', 'authoringTools.test.ts'),
     path.join(__dirname, 'suite', 'gemini.test.ts'),
     path.join(__dirname, 'suite', 'huggingface.test.ts'),
     path.join(__dirname, 'suite', 'optimization.test.ts'),
