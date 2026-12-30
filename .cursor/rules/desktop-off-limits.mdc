@@ -1,0 +1,12 @@
+---
+description: Desktop app is a separate product; do not change it unless explicitly requested
+alwaysApply: true
+---
+
+# Desktop app is off-limits
+
+Do not change the desktop app. The desktop is a separate, different app from the IDE extension and web studio, even though it uses the same engine (`src/engine/viewportHtml.ts`).
+
+Desktop-only changes are off-limits unless explicitly requested. The IDE extension and web studio are the focus.
+
+Leave desktop-only paths alone unless the user explicitly asks, including `desktop/`, Electron `web/` standalone copies used by desktop, and desktop packaging scripts.

@@ -76,8 +76,7 @@ function main() {
 
     if (!skipPackage && !isDryRun) {
         console.log(`[INFO] Packaging ${vsixFilename} via vsce...`);
-        const vsceBin = path.join(rootDir, 'node_modules', '@vscode', 'vsce', 'vsce');
-        const pkgRes = spawnSync(process.execPath, [vsceBin, 'package'], {
+        const pkgRes = spawnSync(process.execPath, [path.join(rootDir, 'scripts', 'package-extension.js')], {
             cwd: rootDir,
             stdio: 'inherit'
         });

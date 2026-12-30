@@ -135,4 +135,5 @@ export type WebviewToHostMessage =
     | { type: 'requestSettings' }
     | { type: 'saveSettings'; settings: Record<string, unknown> }
     | { type: 'testProvider'; provider: Record<string, unknown> }
-    | { type: 'log'; level: 'info' | 'warn' | 'error'; message: string };
+    | { type: 'log'; level: 'info' | 'warn' | 'error'; message: string }
+    | { type: 'viewportOverride'; action: 'wireframe' | 'resetCamera'; wireframe?: boolean; cameraPreset?: string; viewportState?: Record<string, unknown> };

@@ -17,6 +17,12 @@
   "build": {
     "appId": "uk.alhaq.tesselforge",
     "productName": "TesselForge 3D Studio",
+    "extraFiles": [
+      {
+        "from": "../changelogs/desktop.md",
+        "to": "CHANGELOG.md"
+      }
+    ],
     "files": [
       "main.js",
       "preload.js",

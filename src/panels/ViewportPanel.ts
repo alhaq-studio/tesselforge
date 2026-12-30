@@ -599,6 +599,16 @@ export class ViewportPanel {
                 }
                 break;
 
+            case 'viewportOverride': {
+                const action = (message as any).action || 'unknown';
+                Logger.info(`Viewport manual override: ${action}`, {
+                    wireframe: (message as any).wireframe,
+                    cameraPreset: (message as any).cameraPreset,
+                    viewportState: (message as any).viewportState
+                });
+                break;
+            }
+
             case 'modelMetricsUpdated':
             case 'metricsUpdated': {
                 const metrics = (message as any).metrics || (message as any).payload;
@@ -1106,20 +1116,22 @@ Click **Export ▾** in the top toolbar to export in:
     private getWebviewHtml(webview: vscode.Webview): string {
         const nonce = ViewportPanel.getNonce();
 
-        // Strict CSP Policy for the canonical self-contained viewport
+        // Single effective CSP for the VS Code/Cursor webview. Replace the
+        // canonical MCP/web policy instead of stacking a second meta tag.
         const cspPolicy = [
             `default-src 'none'`,
             `img-src ${webview.cspSource} blob: data:`,
             `style-src ${webview.cspSource} 'unsafe-inline'`,
-            `script-src 'nonce-${nonce}' 'unsafe-eval'`,
+            `script-src 'nonce-${nonce}' 'unsafe-eval' 'wasm-unsafe-eval'`,
             `connect-src ${webview.cspSource} blob: data:`,
-            `font-src ${webview.cspSource} data:`
+            `font-src ${webview.cspSource} data:`,
+            `worker-src blob:`
         ].join('; ');
 
         let html = getViewportHtml();
         html = html.replace(
-            '<head>',
-            `<head>\n<meta http-equiv="Content-Security-Policy" content="${cspPolicy}" />`
+            /<meta http-equiv="Content-Security-Policy" content="[^"]*"\s*\/>/,
+            `<meta http-equiv="Content-Security-Policy" content="${cspPolicy}" />`
         );
         html = html.replace(/<script>/g, `<script nonce="${nonce}">`);
         return html;

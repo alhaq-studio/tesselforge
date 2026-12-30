@@ -1,5 +1,21 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import {
+  getViewportAuthoringToolbarHtml,
+  getViewportAuthoringToolsCss,
+  getViewportAuthoringToolsScript
+} from './viewportAuthoringTools';
+import {
+  resolveViewportFeatureFlags,
+  ViewportFeatureFlags
+} from './viewportFeatureFlags';
+
+export {
+  DEFAULT_VIEWPORT_FEATURE_FLAGS,
+  STUDIO_AUTHORING_TOOLS_SETTING_KEY,
+  resolveViewportFeatureFlags
+} from './viewportFeatureFlags';
+export type { ViewportFeatureFlags } from './viewportFeatureFlags';
 
 /**
  * Canonical, zero-CDN, zero-port MCP App 3D Viewport (ui://tesselforge/viewport.html).
@@ -25,9 +41,18 @@ function loadThreeBundle(): string {
   return '';
 }
 
-export function getViewportHtml(): string {
+export interface GetViewportHtmlOptions {
+  /** Optional settings-like object. Missing values keep authoring tools off. */
+  features?: Partial<ViewportFeatureFlags> | Record<string, unknown> | null;
+}
+
+export function getViewportHtml(options?: GetViewportHtmlOptions): string {
   const threeJs = loadThreeBundle();
   const safeThreeJs = threeJs.replace(/<\/script>/gi, '<\\/script>');
+  const features = resolveViewportFeatureFlags(options && options.features);
+  const authoringCss = features.studioAuthoringTools ? `${getViewportAuthoringToolsCss()}\n` : '';
+  const authoringToolbar = features.studioAuthoringTools ? `${getViewportAuthoringToolbarHtml()}\n` : '';
+  const authoringScript = features.studioAuthoringTools ? getViewportAuthoringToolsScript() : '';
 
   return `<!doctype html>
 <html lang="en">
@@ -389,7 +414,7 @@ export function getViewportHtml(): string {
   .tf-btn-primary:hover {
     background: #b59048;
   }
-</style>
+${authoringCss}</style>
 </head>
 <body>
 <div id="bar">
@@ -430,7 +455,7 @@ export function getViewportHtml(): string {
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
       <span>Reset</span>
     </button>
-    <button id="btnCode" type="button" title="Toggle 3D / Code View" aria-label="Toggle Code View">Code</button>
+${authoringToolbar}    <button id="btnCode" type="button" title="Toggle 3D / Code View" aria-label="Toggle Code View">Code</button>
     <button id="btnClay" type="button" title="Toggle PBR Material / Clay Structure View" aria-label="Toggle Clay View">Clay</button>
     <button id="btnLive" type="button" class="active" title="Toggle Live Modeling Sync (ON)" aria-label="Toggle Live Sync">Live</button>
     <button id="btnRender" type="button" title="Render current view as PNG" aria-label="Render PNG Snapshot">Render</button>
@@ -3071,7 +3096,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     renderer.render(scene, camera);
     if (window.__TF_HEADLESS_READY__) headlessFramesAfterReady++;
   }
-  animate();
+${authoringScript}  animate();
 })();
 </script>
 </body>

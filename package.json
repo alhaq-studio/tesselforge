@@ -15,7 +15,7 @@
     "url": "https://github.com/alhaq-studio/tesselforge"
   },
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.109.0"
   },
   "categories": [
     "Other",
@@ -208,6 +208,14 @@
           }
         ]
       }
+    ],
+    "chatSkills": [
+      { "path": "./skills/generate/SKILL.md" },
+      { "path": "./skills/optimize/SKILL.md" },
+      { "path": "./skills/preview/SKILL.md" },
+      { "path": "./skills/refine/SKILL.md" },
+      { "path": "./skills/export/SKILL.md" },
+      { "path": "./skills/help/SKILL.md" }
     ]
   },
   "scripts": {
@@ -224,7 +232,7 @@
     "build:all": "node scripts/build-all.js",
     "serve:web": "python3 -m http.server 4173 --bind 127.0.0.1 --directory web",
     "lint": "eslint src --ext ts",
-    "package": "vsce package",
+    "package": "node scripts/package-extension.js",
     "publish:ovsx": "node scripts/publish-ovsx.js",
     "publish:ovsx:dry": "node scripts/publish-ovsx.js --dry-run",
     "test": "node --experimental-strip-types test/runTest.ts"

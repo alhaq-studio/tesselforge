@@ -550,6 +550,31 @@ describe('Tier 1 & Tier 2: Viewport Engine & Webview RPC Protocol', () => {
       assert.ok(html.includes('id="stage"'));
       assert.ok(html.includes('Content-Security-Policy'));
       assert.ok(html.includes('nonce-'));
+      assert.ok(html.includes('worker-src blob:'));
+      assert.equal((html.match(/Content-Security-Policy/g) || []).length, 1);
+      assert.ok(html.includes('acquireVsCodeApi'));
+      assert.ok(html.includes("case 'loadModel'"));
+      assert.ok(html.includes('evalHostProceduralCode'));
+      assert.ok(html.includes("case 'setWireframe'"));
+      assert.ok(html.includes('workspaceAssetsLoaded'));
+      assert.ok(html.includes('webviewReady'));
+      assert.ok(!html.includes('btn-mode-preview'));
+      assert.ok(!html.includes('btn-mode-studio'));
+      assert.ok(!html.includes('btn-mode-wireframe'));
+      assert.ok(!html.includes('setViewportMode'));
+      assert.ok(!html.includes('new THREE.TransformControls'));
+      assert.ok(html.includes('id="btnWireframe"'));
+      assert.ok(html.includes('id="btnReset"'));
+      assert.ok(html.includes("reportViewportOverride('wireframe')") || html.includes('reportViewportOverride("wireframe")') || html.includes("setHostWireframe(undefined, true)"));
+      assert.ok(html.includes("reportViewportOverride('resetCamera')"));
+      assert.ok(html.includes("type: 'viewportOverride'"));
+      assert.ok(html.includes("case 'resetCamera'"));
+      assert.ok(html.includes('var autoRotate = false;'));
+      assert.ok(!html.includes('var autoRotate = true;'));
+      assert.ok(html.includes('id="btnRotate" type="button" class="icon-btn" title="Auto-Rotate (OFF)"'));
+      assert.ok(!html.includes('id="btnRotate" type="button" class="active icon-btn" title="Auto-Rotate (ON)"'));
+      assert.ok(html.includes('controls.autoRotate = autoRotate;'));
+      assert.ok(html.includes("case 'setAutoRotate'"));
     });
 
     it('VP-02: createOrShow should reuse existing panel instance', () => {

@@ -6,6 +6,7 @@ out
 .vscode-test
 *.tsbuildinfo
 *.log
+.changelog-ide-package.bak
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

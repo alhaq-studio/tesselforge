@@ -18,6 +18,10 @@ rust-kernel/**
 packages/**
 dist-release/**
 *.vsix
+.changelog-ide-package.bak
+changelogs/plugin.md
+changelogs/web-studio.md
+changelogs/desktop.md
 DESKTOP_PLAN.md
 MONOREPO_PLAN.md
 ORIGINAL_REQUEST.md

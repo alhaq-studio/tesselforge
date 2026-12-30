@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { copyPackageChangelog } = require('./copy-package-changelog');
 
 const rootDir = path.resolve(__dirname, '..');
 const webDistDir = path.join(rootDir, 'apps', 'web', 'dist');
@@ -17,6 +18,8 @@ const studioHtml = getViewportHtml();
 fs.mkdirSync(webDistDir, { recursive: true });
 const studioFile = path.join(webDistDir, 'studio.html');
 fs.writeFileSync(studioFile, studioHtml, 'utf8');
+const webChangelog = copyPackageChangelog('web-studio', webDistDir);
+console.log('[OK] Wrote web studio changelog to', webChangelog);
 
 const defaultAssetsSrc = path.join(rootDir, 'media', 'default-assets');
 if (fs.existsSync(defaultAssetsSrc)) {
