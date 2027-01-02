@@ -14,6 +14,11 @@ import { generateWithGemini } from '../pipeline/GeminiPipeline';
 import { generateWithHuggingFace } from '../pipeline/HuggingFacePipeline';
 import { optimizeGlb } from '../optimization/OptimizationEngine';
 import { getViewportHtml } from '../engine/viewportHtml';
+import { collectUrdfLocalMeshMap } from '../server/urdfMeshMap';
+
+const MODEL_EXTENSIONS = ['glb', 'gltf', 'obj', 'stl', 'ply', 'urdf'];
+const DEFAULT_MODEL_PARTS = ['media', 'default-assets', 'laptop_15in_pro.glb'];
+const MAX_CHAT_CONTEXT_CHARS = 20000;
 
 export class ViewportPanel {
     // Map tracking multiple open panels across tabs and editor columns
@@ -39,6 +44,7 @@ export class ViewportPanel {
     public readonly panelId: string;
     public assetStorage?: AssetStorage;
     public configManager?: ConfigManager;
+    private contentRequested = false;
 
     private constructor(
         panel: vscode.WebviewPanel,
@@ -167,23 +173,33 @@ export class ViewportPanel {
      */
     public async postMessage(message: HostToWebviewMessage): Promise<boolean> {
         if (!this.panel) return false;
+        if (['loadModel', 'loadGlbBinary', 'loadOptimizedModel', 'evalProceduralCode', 'loadProceduralCode', 'executeProceduralScript', 'showLoading'].includes(message.type)) {
+            this.contentRequested = true;
+        }
         return this.panel.webview.postMessage(message);
     }
 
     /**
      * Loads a 3D model into the viewport from a workspace file URI
      */
-    public async loadModelFromUri(uri: vscode.Uri): Promise<void> {
+    public async loadModelFromUri(uri: vscode.Uri, urdfRootDir?: string): Promise<void> {
+        this.contentRequested = true;
         try {
             const data = await vscode.workspace.fs.readFile(uri);
             const base64 = Buffer.from(data).toString('base64');
             const fileName = uri.path.split('/').pop() || 'model.glb';
 
+            // URDF meshes are confined to the file's own folder unless the caller widens it.
+            const urdfMeshMap = /\.urdf$/i.test(fileName)
+                ? collectUrdfLocalMeshMap(uri.fsPath, urdfRootDir || path.dirname(uri.fsPath)).meshMap
+                : undefined;
+
             await this.postMessage({
                 type: 'loadModel',
                 glbBase64: base64,
                 fileName,
-                fileSize: data.byteLength
+                fileSize: data.byteLength,
+                ...(urdfMeshMap ? { urdfMeshMap } : {})
             });
             Logger.info(`Loaded model into viewport: ${fileName} (${data.byteLength} bytes)`);
         } catch (err: unknown) {
@@ -263,18 +279,53 @@ export class ViewportPanel {
     /**
      * Scans and sends categorized workspace assets to the webview
      */
-    public async sendWorkspaceAssets(): Promise<void> {
-        if (!this.assetStorage) return;
+    public async sendWorkspaceAssets(): Promise<number | undefined> {
+        if (!this.assetStorage) return undefined;
         try {
-            const assets = await this.assetStorage.listCategorizedAssets();
+            const assets = await this.assetStorage.listCategorizedAssets(undefined, false);
             await this.postMessage({
                 type: 'workspaceAssetsLoaded',
                 assets
             });
             Logger.info(`Sent ${assets.length} categorized workspace assets to webview.`);
+            return assets.length;
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err);
             Logger.warn(`Failed to list workspace assets: ${msg}`);
+        }
+    }
+
+    /** Shows the bundled sample model without writing to the workspace. */
+    private async loadDefaultModel(): Promise<void> {
+        if (this.contentRequested) return;
+        const uri = vscode.Uri.joinPath(this.extensionUri, ...DEFAULT_MODEL_PARTS);
+        let data: Uint8Array;
+        try {
+            data = await vscode.workspace.fs.readFile(uri);
+        } catch {
+            Logger.warn(`Default model not found: ${uri.fsPath}`);
+            return;
+        }
+        if (this.contentRequested) return;
+        await this.loadModelFromBuffer(data, DEFAULT_MODEL_PARTS[2]);
+    }
+
+    private async attachToChat(label: string, context: string): Promise<void> {
+        const text = `${label}\n\n${context}`.slice(0, MAX_CHAT_CONTEXT_CHARS);
+        try {
+            if (/^Visual Studio Code/i.test(vscode.env.appName || '')) {
+                try {
+                    await vscode.commands.executeCommand('workbench.action.chat.open', { query: text, isPartialQuery: true });
+                    await this.postMessage({ type: 'attachToChatResult', ok: true, mode: 'chat' });
+                    return;
+                } catch (err: unknown) {
+                    Logger.warn(`Could not open chat, copying context instead: ${err instanceof Error ? err.message : String(err)}`);
+                }
+            }
+            await vscode.env.clipboard.writeText(text);
+            await this.postMessage({ type: 'attachToChatResult', ok: true, mode: 'clipboard' });
+        } catch (err: unknown) {
+            await this.postMessage({ type: 'attachToChatResult', ok: false, error: err instanceof Error ? err.message : String(err) });
         }
     }
 
@@ -543,9 +594,15 @@ export class ViewportPanel {
         }
         switch (message.type) {
             case 'webviewReady':
-            case 'ready':
+            case 'ready': {
                 Logger.info('Webview 3D Viewport is ready.');
-                await this.sendWorkspaceAssets();
+                const count = await this.sendWorkspaceAssets();
+                if (!count) await this.loadDefaultModel();
+                break;
+            }
+
+            case 'attachToChat':
+                await this.attachToChat(String(message.label || 'TesselForge'), String(message.context || ''));
                 break;
 
             case 'requestWorkspaceAssets':
@@ -564,8 +621,13 @@ export class ViewportPanel {
                         const code = Buffer.from(data).toString('utf8');
                         const promptName = path.basename(filePath, path.extname(filePath)).replace(/_/g, ' ');
                         await this.evalProceduralCode(code, promptName);
-                    } else if (ext === 'glb' || ext === 'gltf') {
+                    } else if (ext === 'urdf') {
+                        const root = await this.assetStorage.getAssetsDirectoryUri(false);
+                        await this.loadModelFromUri(uri, root.fsPath);
+                    } else if (MODEL_EXTENSIONS.includes(ext)) {
                         await this.loadModelFromUri(uri);
+                    } else {
+                        await this.showError(`Unsupported asset format ".${ext}". Supported: ${[...MODEL_EXTENSIONS, 'js'].join(', ')}.`);
                     }
                 } catch (loadErr: unknown) {
                     const errStr = loadErr instanceof Error ? loadErr.message : String(loadErr);

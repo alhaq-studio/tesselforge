@@ -35,7 +35,9 @@
     "mcp"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onWebviewPanel:tesselforge.viewport"
+  ],
   "contributes": {
     "commands": [
       {
@@ -84,14 +86,13 @@
           "command": "tesselforge.openSettings"
         },
         {
-          "command": "tesselforge.previewAsset",
-          "when": "false"
+          "command": "tesselforge.previewAsset"
         }
       ],
       "explorer/context": [
         {
           "command": "tesselforge.previewAsset",
-          "when": "resourceExtname =~ /\\.(glb|gltf)$/i",
+          "when": "resourceExtname =~ /\\.(glb|gltf|obj|stl|ply|urdf|js)$/i",
           "group": "navigation@1"
         },
         {

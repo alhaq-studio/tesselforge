@@ -228,6 +228,8 @@ declare module 'vscode' {
 
     export namespace env {
         export function openExternal(target: Uri): Thenable<boolean>;
+        export const appName: string;
+        export const clipboard: { writeText(value: string): Thenable<void> };
     }
 
     export interface ExtensionContext {

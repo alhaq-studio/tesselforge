@@ -43,7 +43,7 @@ export class AssetStorage {
      * Resolves and verifies the target assets directory within the active workspace.
      * Throws an error if no workspace is open or if directory escapes workspace root.
      */
-    public async getAssetsDirectoryUri(): Promise<vscode.Uri> {
+    public async getAssetsDirectoryUri(create = true): Promise<vscode.Uri> {
         const workspaceFolders = vscode.workspace.workspaceFolders;
         if (!workspaceFolders || workspaceFolders.length === 0) {
             throw new Error('No active workspace folder is open. Please open a workspace to store and manage 3D assets.');
@@ -63,6 +63,8 @@ export class AssetStorage {
         }
 
         const targetDirUri = vscode.Uri.file(targetFsPath);
+
+        if (!create) return targetDirUri;
 
         // Auto-create directory if it doesn't exist
         try {
@@ -127,14 +129,14 @@ export class AssetStorage {
     /**
      * Lists all 3D assets (.glb, .gltf) in the assets directory or subfolder.
      */
-    public async listAssets(subfolder?: string): Promise<AssetInfo[]> {
+    public async listAssets(subfolder?: string, createDir = true): Promise<AssetInfo[]> {
         const workspaceFolders = vscode.workspace.workspaceFolders;
         if (!workspaceFolders || workspaceFolders.length === 0) {
             throw new Error('No active workspace folder is open.');
         }
 
         const rootFsPath = path.resolve(workspaceFolders[0].uri.fsPath);
-        const baseDirUri = await this.getAssetsDirectoryUri();
+        const baseDirUri = await this.getAssetsDirectoryUri(createDir);
         const baseFsPath = path.resolve(baseDirUri.fsPath);
 
         const targetFsPath = subfolder
@@ -161,7 +163,7 @@ export class AssetStorage {
             if (name.startsWith('.')) {
                 continue;
             }
-            if (type === vscode.FileType.File && /\.(glb|gltf|js|json|obj|stl|ply|usdz)$/i.test(name) && !/\.(md|txt|map)$/i.test(name)) {
+            if (type === vscode.FileType.File && /\.(glb|gltf|js|json|obj|stl|ply|usdz|urdf)$/i.test(name) && !/\.(md|txt|map)$/i.test(name)) {
                 const fileUri = vscode.Uri.joinPath(targetDirUri, name);
                 try {
                     const stat = await vscode.workspace.fs.stat(fileUri);
@@ -186,8 +188,8 @@ export class AssetStorage {
      * Lists and enriches all 3D assets in the assets directory with deep categorization,
      * tags, formatted sizes, and procedural script contents for instantaneous loading.
      */
-    public async listCategorizedAssets(subfolder?: string): Promise<CategorizedAsset[]> {
-        const rawAssets = await this.listAssets(subfolder);
+    public async listCategorizedAssets(subfolder?: string, createDir = true): Promise<CategorizedAsset[]> {
+        const rawAssets = await this.listAssets(subfolder, createDir);
         const categorized: CategorizedAsset[] = [];
 
         for (const asset of rawAssets) {
@@ -258,7 +260,7 @@ export class AssetStorage {
 
             // Clean display title
             const cleanTitle = asset.name
-                .replace(/\.(glb|gltf|js|json|obj|stl)$/i, '')
+                .replace(/\.(glb|gltf|js|json|obj|stl|ply|urdf)$/i, '')
                 .replace(/_/g, ' ')
                 .replace(/\b\w/g, c => c.toUpperCase());
 
