@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: [main, feat/tesselforge-0.2.0]
 
 permissions:
   contents: write
