@@ -93,10 +93,15 @@ export function resolveSafeAssetPath(baseDir: string, requestedPath: string): st
                 return null;
             }
         } else {
-            const parentDir = path.dirname(candidate);
-            if (fs.existsSync(parentDir)) {
-                const realParent = fs.realpathSync(parentDir);
-                if (realParent !== realBase && !realParent.startsWith(realBase + path.sep)) {
+            // Writers create missing parents, so check the nearest existing ancestor.
+            // lstat also stops at a dangling symlink, which realpath then rejects.
+            let ancestor = candidate;
+            while (ancestor !== resolvedBase && !fs.lstatSync(ancestor, { throwIfNoEntry: false })) {
+                ancestor = path.dirname(ancestor);
+            }
+            if (ancestor !== resolvedBase) {
+                const realAncestor = fs.realpathSync(ancestor);
+                if (realAncestor !== realBase && !realAncestor.startsWith(realBase + path.sep)) {
                     return null;
                 }
             }

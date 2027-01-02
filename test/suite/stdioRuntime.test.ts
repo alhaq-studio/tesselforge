@@ -163,6 +163,18 @@ describe('resolvedPath reuse', () => {
       await assert.rejects(call('tesselforge_refine_3d', { prompt: 'x', assetPath: bad }), /not found/);
     }
   });
+
+  it('rejects new nested paths beneath a symlink that leaves the folder', { skip: process.platform === 'win32' }, async () => {
+    const outsideDir = fs.mkdtempSync(path.join(root, 'escape-'));
+    fs.symlinkSync(outsideDir, path.join(assetsDir, 'link'));
+    fs.symlinkSync(path.join(outsideDir, 'gone'), path.join(assetsDir, 'dangling'));
+    for (const bad of ['link/newdir/a.glb', 'link/newdir/deeper/a.glb', path.join(assetsDir, 'link/newdir/a.glb'), 'dangling/newdir/a.glb']) {
+      assert.strictEqual(resolveConfinedAssetPath(assetsDir, bad), null, bad);
+      await assert.rejects(call('tesselforge_optimize_3d', { inputPath: 'cube_asm.glb', outputPath: bad }), /Invalid outputPath/);
+    }
+    assert.deepStrictEqual(fs.readdirSync(outsideDir), []);
+    assert.strictEqual(resolveConfinedAssetPath(assetsDir, 'fresh/nested/a.glb'), path.join(assetsDir, 'fresh/nested/a.glb'));
+  });
 });
 
 describe('Preview', () => {
