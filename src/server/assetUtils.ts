@@ -93,10 +93,15 @@ export function resolveSafeAssetPath(baseDir: string, requestedPath: string): st
                 return null;
             }
         } else {
-            const parentDir = path.dirname(candidate);
-            if (fs.existsSync(parentDir)) {
-                const realParent = fs.realpathSync(parentDir);
-                if (realParent !== realBase && !realParent.startsWith(realBase + path.sep)) {
+            // Writers create missing parents, so check the nearest existing ancestor.
+            // lstat also stops at a dangling symlink, which realpath then rejects.
+            let ancestor = candidate;
+            while (ancestor !== resolvedBase && !fs.lstatSync(ancestor, { throwIfNoEntry: false })) {
+                ancestor = path.dirname(ancestor);
+            }
+            if (ancestor !== resolvedBase) {
+                const realAncestor = fs.realpathSync(ancestor);
+                if (realAncestor !== realBase && !realAncestor.startsWith(realBase + path.sep)) {
                     return null;
                 }
             }
@@ -156,6 +161,34 @@ export function resolveInputAssetPath(
 
     // Legacy form: "/model.glb" used as a path rooted at the assets directory.
     return existing(resolveSafeAssetPath(baseDir, requestedPath));
+}
+
+/**
+ * Resolves a path that must stay inside baseDir. Accepts relative paths and
+ * absolute paths inside baseDir, including files that do not exist yet.
+ */
+export function resolveConfinedAssetPath(baseDir: string, requestedPath: string): string | null {
+    if (!requestedPath || typeof requestedPath !== 'string' || requestedPath.includes('\0')) {
+        return null;
+    }
+    if (!path.isAbsolute(requestedPath)) {
+        return resolveSafeAssetPath(baseDir, requestedPath);
+    }
+    const resolved = path.resolve(requestedPath);
+    const resolvedBase = path.resolve(baseDir);
+    const bases = [resolvedBase];
+    try {
+        const realBase = fs.realpathSync(resolvedBase);
+        if (realBase !== resolvedBase) bases.push(realBase);
+    } catch {
+        // A missing assets directory has no realpath.
+    }
+    for (const base of bases) {
+        if (resolved.startsWith(base + path.sep)) {
+            return resolveSafeAssetPath(resolvedBase, '3d-assets/' + path.relative(base, resolved));
+        }
+    }
+    return null;
 }
 
 /**

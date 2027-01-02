@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { applyCopilotSkillNames } = require('./skill-names');
 const { copyPackageChangelog } = require('./copy-package-changelog');
 
 const rootDir = path.resolve(__dirname, '..');
@@ -79,7 +80,7 @@ const sharpStubPath = path.join(runtimeDir, 'sharp-stub.cjs');
 fs.writeFileSync(sharpStubPath, 'module.exports = null;\n', 'utf8');
 console.log('[TesselForge] Bundling McpStdioServer.js with esbuild...');
 execSync(
-  `npx -y esbuild "${mcpEntry}" --bundle --platform=node --target=node20 --external:manifold-3d --external:vscode --alias:sharp="${sharpStubPath}" --outfile="${mcpBundleOut}"`,
+  `npx -y esbuild@0.28.2 "${mcpEntry}" --bundle --platform=node --target=node20 --external:manifold-3d --external:vscode --alias:sharp="${sharpStubPath}" --outfile="${mcpBundleOut}"`,
   { cwd: rootDir, stdio: 'inherit' }
 );
 fs.rmSync(sharpStubPath, { force: true });
@@ -89,7 +90,7 @@ if (fs.existsSync(manifoldSrc)) {
   copyDir(manifoldSrc, path.join(runtimeDir, 'node_modules', 'manifold-3d'));
   console.log('[TesselForge] Bundled manifold-3d WASM runtime.');
 } else {
-  console.warn('[WARNING] node_modules/manifold-3d not found; skipping.');
+  throw new Error('node_modules/manifold-3d not found. Run npm ci before packaging.');
 }
 
 const dracoDir = path.join(rootDir, 'node_modules', 'draco3d');
@@ -110,7 +111,6 @@ if (fs.existsSync(defaultAssetsSrc)) {
 const canonicalSkill = path.join(rootDir, 'SKILL.md');
 if (fs.existsSync(canonicalSkill)) {
   const skillTargets = [
-    path.join(rootDir, '.agents', 'plugins', 'tesselforge', 'skills', 'tesselforge-3d', 'SKILL.md'),
     path.join(buildDir, 'skills', 'tesselforge-3d', 'SKILL.md')
   ];
   for (const target of skillTargets) {
@@ -210,7 +210,7 @@ writeJson(path.join(antigravityOut, 'plugin.json'), {
   logo: 'assets/logo.png',
   suggestedPrompts: [
     'Generate a 3D model from this prompt with TesselForge',
-    'Optimize the current GLB with Draco and WebP',
+    'Optimize the current GLB with Draco',
     'Preview the latest 3D asset in the TesselForge viewport'
   ],
   author,
@@ -254,6 +254,7 @@ writeJson(path.join(copilotOut, 'mcp.json'), {
     }
   }
 });
+applyCopilotSkillNames(copilotOut);
 console.log('[OK] GitHub Copilot plugin output:', copilotOut);
 
 console.log('[OK] Plugin packaging complete.');
@@ -265,11 +266,7 @@ if (process.argv.includes('--zip')) {
     [copilotOut, path.join(releaseDir, `tesselforge-copilot-${version}.zip`)]
   ];
   for (const [srcDir, zipPath] of archives) {
-    try {
-      zipDirectory(srcDir, zipPath);
-      console.log('[OK] Created plugin archive:', zipPath);
-    } catch (err) {
-      console.warn('[WARNING] Could not create zip archive:', zipPath, err.message);
-    }
+    zipDirectory(srcDir, zipPath);
+    console.log('[OK] Created plugin archive:', zipPath);
   }
 }

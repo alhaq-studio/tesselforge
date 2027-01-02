@@ -35,7 +35,9 @@
     "mcp"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onWebviewPanel:tesselforge.viewport"
+  ],
   "contributes": {
     "commands": [
       {
@@ -84,14 +86,13 @@
           "command": "tesselforge.openSettings"
         },
         {
-          "command": "tesselforge.previewAsset",
-          "when": "false"
+          "command": "tesselforge.previewAsset"
         }
       ],
       "explorer/context": [
         {
           "command": "tesselforge.previewAsset",
-          "when": "resourceExtname =~ /\\.(glb|gltf)$/i",
+          "when": "resourceExtname =~ /\\.(glb|gltf|obj|stl|ply|urdf|js)$/i",
           "group": "navigation@1"
         },
         {
@@ -208,14 +209,6 @@
           }
         ]
       }
-    ],
-    "chatSkills": [
-      { "path": "./skills/generate/SKILL.md" },
-      { "path": "./skills/optimize/SKILL.md" },
-      { "path": "./skills/preview/SKILL.md" },
-      { "path": "./skills/refine/SKILL.md" },
-      { "path": "./skills/export/SKILL.md" },
-      { "path": "./skills/help/SKILL.md" }
     ]
   },
   "scripts": {
@@ -229,6 +222,7 @@
     "build:web": "node scripts/build-webview.js && node scripts/build-standalone.js && node scripts/build-web.js",
     "build:desktop": "node scripts/build-desktop.js",
     "package:plugin": "node scripts/package-plugin.js",
+    "check:packages": "node scripts/check-packages.js",
     "build:all": "node scripts/build-all.js",
     "serve:web": "python3 -m http.server 4173 --bind 127.0.0.1 --directory web",
     "lint": "eslint src --ext ts",

@@ -73,7 +73,8 @@ export interface ViewportConfig {
  * Messages dispatched from VS Code Extension Host -> Webview 3D Viewport
  */
 export type HostToWebviewMessage =
-    | { type: 'loadModel'; glbBase64: string; fileName: string; fileSize: number }
+    | { type: 'loadModel'; glbBase64: string; fileName: string; fileSize: number; urdfMeshMap?: Record<string, { mimeType: string; base64: string }> }
+    | { type: 'attachToChatResult'; ok: boolean; mode?: 'chat' | 'clipboard'; error?: string }
     | { type: 'loadGlbBinary'; payload: { buffer: ArrayBuffer | Uint8Array | string; filename: string } }
     | { type: 'evalProceduralCode'; code: string; prompt: string }
     | { type: 'loadProceduralCode'; code: string; prompt: string }
@@ -128,6 +129,7 @@ export type WebviewToHostMessage =
     | { type: 'requestOptimize'; glbBase64: string; fileName: string }
     | { type: 'requestBatchOptimize' }
     | { type: 'requestWorkspaceAssets' }
+    | { type: 'attachToChat'; label: string; context: string }
     | { type: 'loadWorkspaceAsset'; filePath?: string; relativePath?: string; format?: string; fileName?: string }
     | { type: 'deleteWorkspaceAsset'; filePath?: string; relativePath?: string }
     | { type: 'saveAssetToWorkspace'; payload?: { buffer?: ArrayBuffer; glbBase64?: string; subfolder?: string; filename?: string }; buffer?: ArrayBuffer; glbBase64?: string; filename?: string }

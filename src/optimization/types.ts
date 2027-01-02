@@ -17,6 +17,7 @@ export interface OptimizationStats {
     compressionRatio: number;
     dracoApplied: boolean;
     texturesProcessed: number;
+    texturesSkipped?: number;
     payloadUnderBudget: boolean;
     durationMs: number;
 }

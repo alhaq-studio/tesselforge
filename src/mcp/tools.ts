@@ -14,6 +14,9 @@ export const ALL_MCP_EXPORT_FORMATS = [
     'json'
 ];
 
+/** Formats tesselforge_export_3d can convert to from a .glb, .gltf, or .obj source. */
+export const MCP_CONVERSION_FORMATS = ['glb', 'gltf', 'obj', 'stl', 'ply'];
+
 export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
     {
         name: 'tesselforge_generate_3d',
@@ -65,7 +68,7 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
                 },
                 filename: {
                     type: 'string',
-                    description: 'Optional filename for saving the generated asset into 3d-assets/.'
+                    description: 'Optional filename for saving the generated asset into 3d-assets/. Gemini output is always saved as a .js file.'
                 },
                 format: {
                     type: 'string',
@@ -84,7 +87,7 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: 'tesselforge_refine_3d',
-        description: 'Applies targeted natural language delta modifications to an existing procedural Three.js model or 3D world within the active project context using Gemini.',
+        description: 'Applies targeted natural language delta modifications to an existing procedural Three.js model or 3D world within the active project context using Gemini. The result is saved as a new .js file.',
         inputSchema: {
             type: 'object',
             properties: {
@@ -106,7 +109,11 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
                 },
                 assetPath: {
                     type: 'string',
-                    description: 'Optional path to existing .js procedural script in 3d-assets/ to read and refine.'
+                    description: 'Optional path to an existing .js procedural script inside 3d-assets/, relative or absolute (such as resolvedPath).'
+                },
+                filename: {
+                    type: 'string',
+                    description: 'Optional filename for the refined .js script. If omitted, a new name is chosen.'
                 },
                 model: {
                     type: 'string',
@@ -155,18 +162,18 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: 'tesselforge_export_3d',
-        description: 'Exports or converts 3D assets across all 11 supported formats: GLB, GLTF, OBJ, STL, PLY, Apple USDZ, Interactive HTML Viewer, JS, TS, React Three Fiber TSX, and Three.js Scene JSON.',
+        description: `Converts a .glb, .gltf, or .obj asset to one of these formats: ${MCP_CONVERSION_FORMATS.join(', ')}. Other listed formats can only be copied unchanged.`,
         inputSchema: {
             type: 'object',
             properties: {
                 format: {
                     type: 'string',
                     enum: ALL_MCP_EXPORT_FORMATS,
-                    description: 'Target export format.'
+                    description: `Target export format. Conversion supports: ${MCP_CONVERSION_FORMATS.join(', ')}.`
                 },
                 inputPath: {
                     type: 'string',
-                    description: 'Optional path to input asset in 3d-assets/. If omitted, exports the active viewport or project model.'
+                    description: 'Path to the input asset, relative to 3d-assets/ or absolute. Required unless objContent is given.'
                 },
                 outputPath: {
                     type: 'string',
@@ -182,17 +189,17 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: 'tesselforge_optimize_3d',
-        description: 'Applies Draco geometry compression and texture pruning on an existing 3D asset (.glb/.gltf) inside 3d-assets/ for web delivery.',
+        description: 'Applies Draco geometry compression, pruning, and deduplication to a .glb asset inside 3d-assets/. Textures are resized only when a texture encoder is available; otherwise the result includes a warning.',
         inputSchema: {
             type: 'object',
             properties: {
                 inputPath: {
                     type: 'string',
-                    description: 'Workspace-relative path to the .glb/.gltf file inside 3d-assets/ to optimize.'
+                    description: 'Path to the .glb file inside 3d-assets/, relative or absolute (such as resolvedPath).'
                 },
                 outputPath: {
                     type: 'string',
-                    description: 'Optional output path inside 3d-assets/. If omitted, optimizes in-place.'
+                    description: 'Optional output path inside 3d-assets/, relative or absolute. If omitted, overwrites the input.'
                 },
                 draco: {
                     type: 'boolean',
@@ -202,13 +209,12 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
                 textureFormat: {
                     type: 'string',
                     enum: ['webp', 'png', 'jpeg'],
-                    default: 'webp',
-                    description: 'Target format for texture transcoding.'
+                    description: 'Ignored. Textures keep their original format.'
                 },
                 maxTextureSize: {
                     type: 'number',
                     default: 1024,
-                    description: 'Maximum texture width and height in pixels.'
+                    description: 'Maximum texture width and height in pixels, used only when a texture encoder is available.'
                 }
             },
             required: ['inputPath']
@@ -216,7 +222,7 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
     },
     {
         name: 'tesselforge_preview_3d',
-        description: 'Returns the interactive preview URL and metadata for a 3D asset in the TesselForge Studio Viewport.',
+        description: 'Returns metadata and model data for previewing a 3D asset in the TesselForge viewport. Hosts with MCP App support open the interactive viewport. Otherwise use tesselforge_render_png for an image.',
         _meta: {
             ui: { resourceUri: 'ui://tesselforge/viewport.html' },
             'com.google.antigravity/ui': {

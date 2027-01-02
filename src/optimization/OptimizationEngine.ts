@@ -145,6 +145,7 @@ export async function optimizeGlb(
                 compressionRatio,
                 dracoApplied,
                 texturesProcessed,
+                texturesSkipped: textures.length - texturesProcessed,
                 payloadUnderBudget: optimizedSizeBytes <= maxPayload,
                 durationMs: Date.now() - startTime
             }

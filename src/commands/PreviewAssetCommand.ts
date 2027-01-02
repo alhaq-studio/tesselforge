@@ -1,4 +1,7 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import * as vscode from 'vscode';
+import { getUserAssetsDir } from '../mcp/assetsLocation';
 import { ViewportPanel } from '../panels/ViewportPanel';
 import { AssetStorage } from '../storage/AssetStorage';
 import { ConfigManager } from '../config/ConfigManager';
@@ -14,11 +17,13 @@ export async function executePreviewAsset(
 
     let targetUri = uri;
     if (!targetUri) {
+        const pluginAssetsDir = process.env['TESSELFORGE_ASSETS_DIR']?.trim() || getUserAssetsDir();
         const selected = await vscode.window.showOpenDialog({
             canSelectFiles: true,
             canSelectFolders: false,
             canSelectMany: false,
-            filters: { '3D Assets': ['glb', 'gltf'] },
+            filters: { '3D Assets': ['glb', 'gltf', 'obj', 'stl', 'ply', 'urdf', 'js'] },
+            ...(fs.existsSync(pluginAssetsDir) ? { defaultUri: vscode.Uri.file(path.resolve(pluginAssetsDir)) } : {}),
             title: 'Select 3D Asset to Preview'
         });
 
@@ -33,7 +38,13 @@ export async function executePreviewAsset(
 
     try {
         const panel = ViewportPanel.render(context.extensionUri, assetStorage, configManager);
-        await panel.loadModelFromUri(targetUri);
+        if (/\.js$/i.test(targetUri.fsPath)) {
+            const data = await vscode.workspace.fs.readFile(targetUri);
+            const name = path.basename(targetUri.fsPath, path.extname(targetUri.fsPath)).replace(/_/g, ' ');
+            await panel.evalProceduralCode(Buffer.from(data).toString('utf8'), name);
+        } else {
+            await panel.loadModelFromUri(targetUri);
+        }
     } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         Logger.error(`Failed to preview 3D asset: ${errorMsg}`);

@@ -2573,10 +2573,22 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     return bytes;
   }
 
-  function loadHostModelBase64(b64, fileName, fileSize) {
+  // Keeps Delete and Attach to Chat from targeting a previously selected asset.
+  function resetHostSelection(name) {
+    if (!modelSel) return;
+    modelSel.value = '';
+    if (btnDeleteEl) btnDeleteEl.disabled = true;
+    syncDropdownSelection(name);
+  }
+
+  function loadHostModelBase64(b64, fileName, fileSize, urdfMeshMap) {
     if (!b64) return;
     var bytes = decodeBase64ToBytes(b64);
     var name = fileName || 'model.glb';
+    if (isVsCodeHost) {
+      activeUrdfMeshMap = (/\\.urdf$/i.test(name) && urdfMeshMap && typeof urdfMeshMap === 'object') ? urdfMeshMap : null;
+      resetHostSelection(name);
+    }
     loadModelFile(new File([bytes], name, { type: 'model/gltf-binary' }));
     if (fileSize) {
       statsEl.textContent = '[INFO] Loading ' + name + ' (' + fileSize + ' bytes)';
@@ -2618,6 +2630,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
       if (!result || !result.isObject3D) {
         throw new Error('createModel(THREE) did not return a THREE.Object3D');
       }
+      if (isVsCodeHost) resetHostSelection(String(prompt || '').replace(/ /g, '_') + '.js');
       setCodeContent(clean);
       setActiveModel(result, prompt || 'Procedural model');
       postToVsCodeHost({ type: 'codeExecuted', success: true });
@@ -2633,7 +2646,10 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     switch (msg.type) {
       case 'loadModel':
       case 'loadOptimizedModel':
-        loadHostModelBase64(msg.glbBase64, msg.fileName, msg.fileSize);
+        loadHostModelBase64(msg.glbBase64, msg.fileName, msg.fileSize, msg.urdfMeshMap);
+        return true;
+      case 'attachToChatResult':
+        if (isVsCodeHost) handleAttachResult(msg);
         return true;
       case 'loadGlbBinary':
         if (msg.payload) loadHostModelBase64(msg.payload.buffer, msg.payload.filename);
@@ -3163,6 +3179,18 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
   var headlessFramesAfterReady = 0;
   var btnAttachChat = document.getElementById('btnAttachChat');
   var btnClearAttach = document.getElementById('btnClearAttach');
+  var pendingAttachName = '';
+  function handleAttachResult(msg) {
+    if (!msg.ok) {
+      statsEl.textContent = '[WARNING] Could not attach context to chat: ' + (msg.error || 'unknown error');
+      return;
+    }
+    if (msg.mode === 'clipboard') {
+      statsEl.textContent = '[OK] Copied ' + pendingAttachName + ' context to the clipboard. Paste it into chat.';
+      return;
+    }
+    statsEl.textContent = '[OK] Added ' + pendingAttachName + ' context to chat';
+  }
   if (btnAttachChat) {
     btnAttachChat.addEventListener('click', function () {
       var vState = typeof getViewportState === 'function' ? getViewportState() : {};
@@ -3179,6 +3207,12 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
         selectedPartId: partName,
         viewportState: vState
       });
+      if (isVsCodeHost) {
+        pendingAttachName = partName || shortModel;
+        statsEl.textContent = '[INFO] Sending context to chat...';
+        postToVsCodeHost({ type: 'attachToChat', label: pillLabel, context: payloadText });
+        return;
+      }
       try {
         window.parent.postMessage({
           jsonrpc: '2.0',

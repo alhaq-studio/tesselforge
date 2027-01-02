@@ -55,3 +55,15 @@ Any future edit to `src/engine/viewportHtml.ts` must keep both host paths workin
 - Do not serve `ViewportPanel.getWebviewHtml()` as `ui://tesselforge/viewport.html`.
 
 IDE and plugin packages can be rebuilt and installed independently. Version skew is expected until each product is rebuilt; that skew does not overwrite the other product's files.
+
+## Skills, commands, and MCP delivery
+
+Host plugins are the only source of skills and MCP tools. The VSIX ships the viewport and contributes no skills or MCP server. `src/mcp/McpServer.ts` remains in the source for its tests, and `src/extension.ts` does not start it.
+
+- Source skills live in `SKILL.md` (packaged as `tesselforge-3d`) and `skills/tesselforge-*`. Every plugin ships all 11.
+- The six command skills set `disable-model-invocation: true`, so they run only when the user invokes them.
+- Cursor and Antigravity keep the source names, such as `/tesselforge-generate`.
+- VS Code prefixes plugin skills with the plugin name. `scripts/skill-names.js` strips `tesselforge-` from the Copilot package and rewrites references, which gives `/tesselforge:generate`. Write references in source as `/tesselforge-generate` for commands and `tesselforge-cad` for skills. Setting `STRIP_PREFIX_FOR_COPILOT` to `false` disables the rewrite; the docs and the participant help line then need the same change.
+- `npm run check:packages` verifies the packaged output.
+
+The `@tesselforge` chat participant (`src/chat/ChatParticipant.ts`) stays in the extension for VS Code's older Local harness. Its commands, such as `@tesselforge /generate`, are separate from the plugin commands, and VS Code marks the participant as deprecated.

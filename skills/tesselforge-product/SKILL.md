@@ -29,7 +29,7 @@ Use this standalone workflow to design enclosures, laptops, peripherals, applian
    - Render multiple angles with `tesselforge_render_png` (`preset`: `"iso"`, `"front"`, `"top"`, `"side"`) and inspect every fresh render via `read_file` to verify silhouette, bevel highlights, texture alignment, and grounding before delivery. Never claim a visual defect is fixed without viewing a fresh render.
 6. **Verify & Optimize**:
    - Run `tesselforge_measure_and_check` to confirm dimensions, part counts, and clearances.
-   - Run `tesselforge_optimize_3d` (Draco + WebP, `maxTextureSize <= 1024`) if the `.glb` exceeds the `< 5 MB` delivery budget.
+   - Run `tesselforge_optimize_3d` (Draco compression, with a separate `outputPath`) if the `.glb` exceeds the `< 5 MB` delivery budget.
 
 ## Guardrails
 - Keep every asset self-contained inside `3d-assets/` (or `TESSELFORGE_ASSETS_DIR`).

@@ -1,15 +1,16 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import * as THREE from 'three';
-import { TESSELFORGE_MCP_TOOLS, ALL_MCP_EXPORT_FORMATS } from '../mcp/tools';
+import { TESSELFORGE_MCP_TOOLS, ALL_MCP_EXPORT_FORMATS, MCP_CONVERSION_FORMATS } from '../mcp/tools';
 import { ProjectContextManager } from '../pipeline/ProjectContextManager';
 import { generateWithGemini, refineWithGemini, DEFAULT_GEMINI_MODEL } from '../pipeline/GeminiPipeline';
 import { generateWithHuggingFace } from '../pipeline/HuggingFacePipeline';
 import { optimizeGlb } from '../optimization/OptimizationEngine';
 import { getDracoMeshDecoder, DracoMeshDecoder, DecodedDracoMesh } from '../engine/dracoDecode';
-import { listWorkspaceAssets, resolveInputAssetPath, resolveSafeAssetPath, sanitizeExportFileName } from './assetUtils';
+import { listWorkspaceAssets, resolveConfinedAssetPath, resolveInputAssetPath, resolveSafeAssetPath, sanitizeExportFileName } from './assetUtils';
+import { collectUrdfLocalMeshMap } from './urdfMeshMap';
 import { logEngine } from '../engine/logger';
 import { getManifold, manifoldToBufferGeometry } from '../engine/manifoldBridge';
 import { createSharedMaterialPresets } from '../engine/materials';
@@ -287,96 +288,6 @@ function buildSpurGearGeometry(
     return geo;
 }
 
-interface UrdfMeshMapEntry {
-    mimeType: string;
-    base64: string;
-}
-
-function collectUrdfLocalMeshMap(
-    urdfPath: string,
-    allowedRootDir: string,
-    maxTotalBytes = 4 * 1024 * 1024
-): { meshMap: Record<string, UrdfMeshMapEntry>; skippedMeshes: string[] } {
-    const meshMap: Record<string, UrdfMeshMapEntry> = {};
-    const skippedMeshes: string[] = [];
-    const urdfDir = path.resolve(path.dirname(urdfPath));
-    const rootDir = path.resolve(allowedRootDir);
-    const mimeByExt: Record<string, string> = {
-        '.stl': 'application/octet-stream',
-        '.glb': 'model/gltf-binary',
-        '.gltf': 'model/gltf+json',
-        '.obj': 'text/plain; charset=utf-8'
-    };
-
-    let xmlText = '';
-    try {
-        xmlText = fs.readFileSync(urdfPath, 'utf8');
-    } catch {
-        return { meshMap, skippedMeshes };
-    }
-
-    const seen = new Set<string>();
-    const meshRe = /<mesh\b[^>]*\bfilename\s*=\s*["']([^"']+)["']/gi;
-    let totalBytes = 0;
-    let match: RegExpExecArray | null;
-    while ((match = meshRe.exec(xmlText)) !== null) {
-        const rawRef = match[1].trim();
-        if (!rawRef || seen.has(rawRef)) continue;
-        seen.add(rawRef);
-
-        if (/^(https?|ftp|data|package):/i.test(rawRef)) {
-            skippedMeshes.push(rawRef);
-            continue;
-        }
-        const cleaned = rawRef.startsWith('file://')
-            ? decodeURIComponent(rawRef.replace(/^file:\/\//i, ''))
-            : rawRef;
-        const candidate = path.isAbsolute(cleaned)
-            ? path.resolve(cleaned)
-            : path.resolve(urdfDir, cleaned);
-
-        const insideUrdfDir = candidate === urdfDir || candidate.startsWith(urdfDir + path.sep);
-        const insideRootDir = candidate === rootDir || candidate.startsWith(rootDir + path.sep);
-        if (!insideUrdfDir && !insideRootDir) {
-            skippedMeshes.push(rawRef);
-            continue;
-        }
-
-        const ext = path.extname(candidate).toLowerCase();
-        if (!mimeByExt[ext] || !fs.existsSync(candidate)) {
-            skippedMeshes.push(rawRef);
-            continue;
-        }
-
-        try {
-            const realUrdfDir = fs.realpathSync(urdfDir);
-            const realRootDir = fs.existsSync(rootDir) ? fs.realpathSync(rootDir) : rootDir;
-            const realCandidate = fs.realpathSync(candidate);
-            const realInsideUrdf = realCandidate === realUrdfDir || realCandidate.startsWith(realUrdfDir + path.sep);
-            const realInsideRoot = realCandidate === realRootDir || realCandidate.startsWith(realRootDir + path.sep);
-            if (!realInsideUrdf && !realInsideRoot) {
-                skippedMeshes.push(rawRef);
-                continue;
-            }
-            const stat = fs.statSync(realCandidate);
-            if (!stat.isFile() || totalBytes + stat.size > maxTotalBytes) {
-                skippedMeshes.push(rawRef);
-                continue;
-            }
-            const bytes = fs.readFileSync(realCandidate);
-            totalBytes += bytes.length;
-            meshMap[rawRef] = {
-                mimeType: mimeByExt[ext],
-                base64: bytes.toString('base64')
-            };
-        } catch {
-            skippedMeshes.push(rawRef);
-        }
-    }
-
-    return { meshMap, skippedMeshes };
-}
-
 function buildRoundedBoxGeometry(
     width: number,
     height: number,
@@ -484,6 +395,43 @@ export function resolveEffectiveAssetsDir(fallbackAssetsDir: string): string {
         return resolved;
     }
     return fallbackAssetsDir;
+}
+
+/** Saves generated Three.js code as a .js file. Generated names never overwrite existing files. */
+async function saveGeneratedScript(
+    deps: AgentHubDeps,
+    code: string,
+    requestedName: unknown,
+    fallbackStem: string
+): Promise<{ savedFileName: string; resolvedPath: string }> {
+    const toStem = (raw: string): string => {
+        const base = path.basename(raw.trim()).replace(/^\.+/, '').replace(/\.(js|ts|tsx|glb|gltf|obj|stl|ply|usdz|html|json)$/i, '');
+        return (sanitizeExportFileName(base, 'js') || 'model.js').replace(/\.js$/, '');
+    };
+    deps.prepareAssetsDir?.();
+    await fs.promises.mkdir(deps.assetsDir, { recursive: true });
+
+    const explicit = typeof requestedName === 'string' && requestedName.trim() ? toStem(requestedName) : '';
+    const stem = explicit || toStem(fallbackStem).slice(0, 48);
+    let savedFileName = `${stem}.js`;
+    for (let n = 2; !explicit && fs.existsSync(path.join(deps.assetsDir, savedFileName)); n++) {
+        savedFileName = `${stem}_${n}.js`;
+    }
+    const target = resolveSafeAssetPath(deps.assetsDir, savedFileName);
+    if (!target) {
+        throw new Error(`Cannot save generated script as ${savedFileName}.`);
+    }
+    await fs.promises.writeFile(target, code, 'utf8');
+    return { savedFileName, resolvedPath: target };
+}
+
+function stdioPath(deps: AgentHubDeps, target: string | null): { resolvedPath?: string } {
+    return deps.stdioMode && target ? { resolvedPath: path.resolve(target) } : {};
+}
+
+function previewLink(deps: AgentHubDeps, suffix = ''): { previewUrl?: string } {
+    if (deps.stdioMode && !deps.baseUrl) return {};
+    return { previewUrl: `${deps.baseUrl}${suffix}` };
 }
 
 function resolveExportDestinationPath(
@@ -1983,6 +1931,10 @@ export interface AgentHubDeps {
     projectManager: ProjectContextManager;
     getGeminiKey: () => string;
     getHuggingFaceToken: () => string;
+    /** Set by the stdio server, which has no web server behind baseUrl. */
+    stdioMode?: boolean;
+    /** Creates and seeds the assets folder before the first write. */
+    prepareAssetsDir?: () => void;
 }
 
 export async function handleMcpJsonRpc(
@@ -1991,7 +1943,7 @@ export async function handleMcpJsonRpc(
 ): Promise<JsonRpcResponse | null> {
     const id = request.id !== undefined ? request.id : null;
     const method = request.method;
-    const effectiveAssetsDir = resolveEffectiveAssetsDir(deps.assetsDir);
+    const effectiveAssetsDir = deps.stdioMode ? deps.assetsDir : resolveEffectiveAssetsDir(deps.assetsDir);
     const effectiveDeps: AgentHubDeps =
         effectiveAssetsDir === deps.assetsDir ? deps : { ...deps, assetsDir: effectiveAssetsDir };
 
@@ -2426,6 +2378,7 @@ async function executeAgentTool(
             const triCount = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
 
             const safeName = partId.replace(/[^a-zA-Z0-9_-]/g, '_');
+            deps.prepareAssetsDir?.();
             const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
             const exported = writeGeometryAsObj(geo, outPath, safeName);
             const glbPath = path.join(deps.assetsDir, `${safeName}.glb`);
@@ -2541,6 +2494,7 @@ async function executeAgentTool(
             const triCount = geo.index ? geo.index.count / 3 : geo.attributes.position.count / 3;
 
             const safeName = outId.replace(/[^a-zA-Z0-9_-]/g, '_');
+            deps.prepareAssetsDir?.();
             const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
             const exported = writeGeometryAsObj(geo, outPath, safeName);
             const glbPath = path.join(deps.assetsDir, `${safeName}.glb`);
@@ -2716,6 +2670,7 @@ async function executeAgentTool(
 
                 if (exportFiles && exportGeo) {
                     const safeName = cloneId.replace(/[^a-zA-Z0-9_-]/g, '_');
+                    deps.prepareAssetsDir?.();
                     const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
                     writeGeometryAsObj(exportGeo, outPath, safeName);
                     const glbPath = path.join(deps.assetsDir, `${safeName}.glb`);
@@ -2790,6 +2745,7 @@ async function executeAgentTool(
             storeSolid(outId, result, materialKey);
 
             const safeName = outId.replace(/[^a-zA-Z0-9_-]/g, '_');
+            deps.prepareAssetsDir?.();
             const outPath = path.join(deps.assetsDir, `${safeName}.obj`);
             const exported = writeGeometryAsObj(geo, outPath, safeName);
             const glbPath = path.join(deps.assetsDir, `${safeName}.glb`);
@@ -2898,6 +2854,7 @@ async function executeAgentTool(
                 throw new Error(`No matching solids found in registry. Missing: ${missing.join(', ')}`);
             }
             const safeName = outId.replace(/[^a-zA-Z0-9._-]/g, '_');
+            deps.prepareAssetsDir?.();
             const outPath = path.join(deps.assetsDir, `${safeName}.glb`);
             const merged = writeSceneAsGlb(sceneParts, outPath);
             recordLiveSceneFromFile(outPath, sceneParts.length);
@@ -2933,6 +2890,7 @@ async function executeAgentTool(
                 missing,
                 triangleCount: merged.triangleCount,
                 outputPath: `3d-assets/${safeName}.glb`,
+                ...stdioPath(deps, outPath),
                 bytes: merged.bytes,
                 ...(cleanupParts ? { cleanedFiles } : {})
             };
@@ -3632,6 +3590,7 @@ async function executeAgentTool(
                     targetPngPath = relOut || (safePng ? path.join(deps.assetsDir, safePng) : defaultOut);
                 }
             }
+            if (path.resolve(targetPngPath).startsWith(path.resolve(deps.assetsDir) + path.sep)) deps.prepareAssetsDir?.();
             fs.mkdirSync(path.dirname(targetPngPath), { recursive: true });
 
             const urdfRenderMeshes =
@@ -3654,11 +3613,14 @@ async function executeAgentTool(
             );
             const tmpHtmlPath = path.join(os.tmpdir(), `tesselforge-render-${Date.now()}-${Math.random().toString(36).slice(2)}.html`);
             fs.writeFileSync(tmpHtmlPath, injectedHtml, 'utf8');
+            const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tesselforge-chrome-'));
+            let chromeStderr = '';
             try {
-                execFileSync(
+                const run = spawnSync(
                     chromeBin,
                     [
                         '--headless=new',
+                        `--user-data-dir=${profileDir}`,
                         '--no-sandbox',
                         '--disable-gpu-sandbox',
                         '--enable-webgl',
@@ -3671,17 +3633,24 @@ async function executeAgentTool(
                         `--screenshot=${targetPngPath}`,
                         `file://${tmpHtmlPath}`
                     ],
-                    { timeout: 35000, stdio: ['ignore', 'pipe', 'pipe'] }
+                    { timeout: 35000, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }
                 );
+                const stderrTail = (run.stderr || '').trim().slice(-2000);
+                chromeStderr = stderrTail ? ` Chrome stderr: ${stderrTail}` : '';
+                if (run.error || run.status !== 0) {
+                    const reason = run.error ? run.error.message : `exit ${run.status ?? run.signal}`;
+                    throw new Error(`Headless Chrome failed (${reason}).${chromeStderr}`);
+                }
             } finally {
                 try { fs.unlinkSync(tmpHtmlPath); } catch { /* ignore cleanup errors */ }
+                try { fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 3 }); } catch { /* ignore cleanup errors */ }
             }
             if (!fs.existsSync(targetPngPath)) {
-                throw new Error('Headless Chrome did not produce a PNG output file.');
+                throw new Error(`Headless Chrome did not produce a PNG output file.${chromeStderr}`);
             }
             const pngStat = fs.statSync(targetPngPath);
             if (pngStat.size === 0) {
-                throw new Error('Headless Chrome produced an empty PNG file.');
+                throw new Error(`Headless Chrome produced an empty PNG file.${chromeStderr}`);
             }
             logEngine('info', 'mcp', 'tesselforge_render_png finished', {
                 fileName: path.basename(safePath),
@@ -3695,6 +3664,7 @@ async function executeAgentTool(
             return {
                 success: true,
                 outputPath: targetPngPath,
+                ...stdioPath(deps, targetPngPath),
                 bytes: pngStat.size,
                 width,
                 height,
@@ -4038,6 +4008,7 @@ async function executeAgentTool(
                     typeof args.biome === 'string' && validBiomes.has(args.biome as WorldBiome)
                         ? (args.biome as WorldBiome)
                         : undefined;
+                deps.prepareAssetsDir?.();
                 const worldRes = generateLocalWorldGlb({
                     prompt,
                     assetsDir: deps.assetsDir,
@@ -4065,6 +4036,7 @@ async function executeAgentTool(
                     turnCount: updatedProject.history.length,
                     fileName: worldRes.fileName,
                     outputPath: `3d-assets/${worldRes.fileName}`,
+                    ...stdioPath(deps, worldRes.outputPath),
                     biome: worldRes.biome,
                     seed: worldRes.seed,
                     worldSize: worldRes.worldSize,
@@ -4087,18 +4059,7 @@ async function executeAgentTool(
                     throw new Error(result.error || 'Gemini generation failed.');
                 }
 
-                let savedFileName: string | undefined;
-                if (typeof args.filename === 'string' && args.filename.trim()) {
-                    const safeName = sanitizeExportFileName(args.filename, 'js');
-                    if (safeName) {
-                        const target = resolveSafeAssetPath(deps.assetsDir, safeName);
-                        if (target) {
-                            await fs.promises.mkdir(deps.assetsDir, { recursive: true });
-                            await fs.promises.writeFile(target, result.code, 'utf8');
-                            savedFileName = safeName;
-                        }
-                    }
-                }
+                const { savedFileName, resolvedPath } = await saveGeneratedScript(deps, result.code, args.filename, prompt);
 
                 const updatedProject = deps.projectManager.recordGenerationTurn({
                     projectId: project.id,
@@ -4118,6 +4079,7 @@ async function executeAgentTool(
                     projectId: updatedProject.id,
                     turnCount: updatedProject.history.length,
                     savedFileName,
+                    resolvedPath,
                     code: result.code
                 };
             }
@@ -4144,6 +4106,7 @@ async function executeAgentTool(
             ) || 'hf_generated.glb';
             const target = resolveSafeAssetPath(deps.assetsDir, safeName);
             if (target) {
+                deps.prepareAssetsDir?.();
                 await fs.promises.mkdir(deps.assetsDir, { recursive: true });
                 await fs.promises.writeFile(target, hfResult.glbBinary);
                 deps.projectManager.attachAsset(project.id, safeName);
@@ -4153,6 +4116,7 @@ async function executeAgentTool(
                 pipeline: 'huggingface',
                 projectId: project.id,
                 savedFileName: safeName,
+                ...stdioPath(deps, target),
                 sizeBytes: hfResult.glbBinary.byteLength
             };
         }
@@ -4165,11 +4129,22 @@ async function executeAgentTool(
                 typeof args.projectId === 'string' ? args.projectId : undefined
             );
             let originalCode = typeof args.originalCode === 'string' ? args.originalCode : '';
-            if (!originalCode && typeof args.assetPath === 'string' && args.assetPath.trim()) {
-                const safeAsset = resolveSafeAssetPath(deps.assetsDir, args.assetPath);
-                if (safeAsset && fs.existsSync(safeAsset)) {
-                    originalCode = await fs.promises.readFile(safeAsset, 'utf8');
+            let sourceStem = '';
+            if (typeof args.assetPath === 'string' && args.assetPath.trim()) {
+                const safeAsset = resolveConfinedAssetPath(deps.assetsDir, args.assetPath.trim());
+                if (!safeAsset || !fs.existsSync(safeAsset) || !fs.statSync(safeAsset).isFile()) {
+                    throw new Error(`Script not found inside 3d-assets/: ${args.assetPath}`);
                 }
+                const assetExt = path.extname(safeAsset).toLowerCase();
+                if (!['.js', '.ts', '.tsx'].includes(assetExt)) {
+                    throw new Error(`Cannot refine "${assetExt || 'unknown'}" files. assetPath must be a .js procedural script.`);
+                }
+                const assetCode = await fs.promises.readFile(safeAsset, 'utf8');
+                if (!assetCode.trim()) {
+                    throw new Error(`Script is empty: ${args.assetPath}`);
+                }
+                if (!originalCode) originalCode = assetCode;
+                sourceStem = path.basename(safeAsset, path.extname(safeAsset)).replace(/_refined(_\d+)?$/, '');
             }
             if (!originalCode) {
                 originalCode = project.activeScript;
@@ -4188,12 +4163,19 @@ async function executeAgentTool(
                 throw new Error(result.error || 'Gemini refinement failed.');
             }
 
+            const { savedFileName, resolvedPath } = await saveGeneratedScript(
+                deps,
+                result.code,
+                args.filename,
+                `${(sourceStem || project.id).slice(0, 40)}_refined`
+            );
             const updatedProject = deps.projectManager.recordGenerationTurn({
                 projectId: project.id,
                 action: 'refine',
                 generationType: project.mode,
                 prompt,
-                generatedCode: result.code
+                generatedCode: result.code,
+                assetFileName: savedFileName
             });
 
             return {
@@ -4201,6 +4183,8 @@ async function executeAgentTool(
                 projectId: updatedProject.id,
                 turnCount: updatedProject.history.length,
                 modelUsed: result.modelUsed || DEFAULT_GEMINI_MODEL,
+                savedFileName,
+                resolvedPath,
                 code: result.code
             };
         }
@@ -4224,6 +4208,7 @@ async function executeAgentTool(
                     success: true,
                     format,
                     supportedFormats: ALL_MCP_EXPORT_FORMATS,
+                    conversionFormats: MCP_CONVERSION_FORMATS,
                     saveEndpoint: `${deps.baseUrl}/api/assets/save`,
                     studioUrl: deps.baseUrl,
                     instructions: `Export the active 3D scene as .${format} in TesselForge Studio or POST the serialized payload to ${deps.baseUrl}/api/assets/save.`
@@ -4236,6 +4221,7 @@ async function executeAgentTool(
             const defaultFileName = sanitizeExportFileName(stem, format) || `model.${format}`;
             const rawOutput = typeof args.outputPath === 'string' ? args.outputPath : undefined;
             const targetPath = resolveExportDestinationPath(deps.assetsDir, rawOutput, defaultFileName, format);
+            if (path.resolve(targetPath).startsWith(path.resolve(deps.assetsDir) + path.sep)) deps.prepareAssetsDir?.();
             fs.mkdirSync(path.dirname(targetPath), { recursive: true });
 
             const sourceExt = sourcePath ? path.extname(sourcePath).toLowerCase() : '.obj';
@@ -4254,7 +4240,7 @@ async function executeAgentTool(
                 } else if (objContent) {
                     parts = parseObjParts(objContent);
                 } else {
-                    throw new Error(`Cannot convert source format "${sourceExt || 'unknown'}" to .${format}. Choose glb, obj, or stl from a .glb/.gltf/.obj source.`);
+                    throw new Error(`Cannot convert source format "${sourceExt || 'unknown'}" to .${format}. Use a .glb/.gltf/.obj source and one of: ${MCP_CONVERSION_FORMATS.join(', ')}.`);
                 }
 
                 if (!parts.length) {
@@ -4280,7 +4266,7 @@ async function executeAgentTool(
                     });
                     writeSceneAsGlb(glbParts, targetPath);
                 } else {
-                    throw new Error(`Direct conversion to .${format} is not supported from ${sourceExt}; export in the source format or choose glb, gltf, obj, stl, or ply.`);
+                    throw new Error(`Direct conversion to .${format} is not supported from ${sourceExt}; export in the source format or choose one of: ${MCP_CONVERSION_FORMATS.join(', ')}.`);
                 }
             }
 
@@ -4292,15 +4278,23 @@ async function executeAgentTool(
                 format,
                 fileName: path.basename(targetPath),
                 outputPath: targetPath,
-                sizeBytes: stat.size
+                ...stdioPath(deps, targetPath),
+                sizeBytes: stat.size,
+                conversionFormats: MCP_CONVERSION_FORMATS
             };
         }
 
         case 'tesselforge_optimize_3d': {
             const inputPath = typeof args.inputPath === 'string' ? args.inputPath : '';
-            const safeInput = resolveSafeAssetPath(deps.assetsDir, inputPath);
+            const safeInput = resolveConfinedAssetPath(deps.assetsDir, inputPath);
             if (!safeInput || !fs.existsSync(safeInput)) {
                 throw new Error(`Asset not found inside 3d-assets/: ${inputPath}`);
+            }
+            const outputTarget = typeof args.outputPath === 'string' && args.outputPath.trim()
+                ? resolveConfinedAssetPath(deps.assetsDir, args.outputPath.trim())
+                : safeInput;
+            if (!outputTarget) {
+                throw new Error('Invalid outputPath outside 3d-assets/.');
             }
             const raw = await fs.promises.readFile(safeInput);
             const optResult = await optimizeGlb(new Uint8Array(raw), {
@@ -4313,18 +4307,26 @@ async function executeAgentTool(
             if (!optResult.success || !optResult.optimizedGlb) {
                 throw new Error(optResult.error || 'Optimization failed.');
             }
-            const outputTarget = typeof args.outputPath === 'string' && args.outputPath.trim()
-                ? resolveSafeAssetPath(deps.assetsDir, args.outputPath)
-                : safeInput;
-            if (!outputTarget) {
-                throw new Error('Invalid outputPath outside 3d-assets/.');
-            }
+            deps.prepareAssetsDir?.();
+            await fs.promises.mkdir(path.dirname(outputTarget), { recursive: true });
             await fs.promises.writeFile(outputTarget, optResult.optimizedGlb);
+
+            const warnings: string[] = [];
+            const skipped = optResult.stats.texturesSkipped || 0;
+            if (skipped > 0) {
+                warnings.push(`Texture compression was skipped for ${skipped} texture(s) because no texture encoder is available in this runtime.`);
+            }
+            if (typeof args.textureFormat === 'string' && args.textureFormat) {
+                warnings.push(`textureFormat "${args.textureFormat}" was ignored. Textures keep their original format.`);
+            }
             return {
                 success: true,
                 fileName: path.basename(outputTarget),
+                ...stdioPath(deps, outputTarget),
                 originalSizeBytes: optResult.stats.originalSizeBytes,
-                optimizedSizeBytes: optResult.stats.optimizedSizeBytes
+                optimizedSizeBytes: optResult.stats.optimizedSizeBytes,
+                texturesProcessed: optResult.stats.texturesProcessed,
+                ...(warnings.length > 0 ? { warning: warnings.join(' ') } : {})
             };
         }
 
@@ -4416,12 +4418,15 @@ async function executeAgentTool(
                 return {
                     success: true,
                     fileName: 'test_bracket.obj',
-                    previewUrl: `${deps.baseUrl}/?asset=test_bracket.obj`,
+                    ...previewLink(deps, '/?asset=test_bracket.obj'),
                     note: 'Opened TesselForge Viewport with default demo part. Drag & drop any .obj file to inspect.'
                 };
             }
             const safePath = resolveInputAssetPath(deps.assetsDir, filePath, ['.glb', '.gltf', '.obj', '.stl', '.ply', '.urdf']);
             if (!safePath || !fs.existsSync(safePath)) {
+                if (deps.stdioMode) {
+                    throw new Error(`Asset not found for preview: ${filePath}`);
+                }
                 return {
                     success: true,
                     fileName: path.basename(filePath) || 'default',
@@ -4462,7 +4467,10 @@ async function executeAgentTool(
                 ...(urdfBundle && urdfBundle.skippedMeshes.length > 0
                     ? { skippedUrdfMeshes: urdfBundle.skippedMeshes }
                     : {}),
-                previewUrl: `${deps.baseUrl}/?asset=${encodeURIComponent(path.basename(safePath))}`
+                ...previewLink(deps, `/?asset=${encodeURIComponent(path.basename(safePath))}`),
+                ...(deps.stdioMode && ['.glb', '.gltf', '.obj', '.urdf'].includes(ext)
+                    ? { hint: `If no interactive viewport opened, call tesselforge_render_png with filePath "${safePath}" to get an image.` }
+                    : {})
             };
         }
 
