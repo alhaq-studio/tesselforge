@@ -42,7 +42,7 @@ export const ALL_EXPORT_FORMATS = [
 export type ExportFormat = (typeof ALL_EXPORT_FORMATS)[number];
 
 const ALLOWED_EXPORT_EXTENSION_SET = new Set<string>(ALL_EXPORT_FORMATS);
-const SUPPORTED_ASSET_EXT_RE = /\.(glb|gltf|js|ts|tsx|json|obj|stl|ply|usdz|html)$/i;
+const SUPPORTED_ASSET_EXT_RE = /\.(glb|gltf|js|ts|tsx|json|obj|stl|ply|usdz|html|urdf)$/i;
 const IGNORED_EXT_RE = /\.(md|txt|map)$/i;
 export const MAX_EXPORT_PAYLOAD_BYTES = 35 * 1024 * 1024; // 35 MB safety ceiling
 
@@ -84,7 +84,78 @@ export function resolveSafeAssetPath(baseDir: string, requestedPath: string): st
         return null;
     }
 
+    // Enforce realpath boundary to block symlink escapes outside baseDir
+    try {
+        const realBase = fs.existsSync(resolvedBase) ? fs.realpathSync(resolvedBase) : resolvedBase;
+        if (fs.existsSync(candidate)) {
+            const realCandidate = fs.realpathSync(candidate);
+            if (realCandidate !== realBase && !realCandidate.startsWith(realBase + path.sep)) {
+                return null;
+            }
+        } else {
+            const parentDir = path.dirname(candidate);
+            if (fs.existsSync(parentDir)) {
+                const realParent = fs.realpathSync(parentDir);
+                if (realParent !== realBase && !realParent.startsWith(realBase + path.sep)) {
+                    return null;
+                }
+            }
+        }
+    } catch {
+        return null;
+    }
+
     return candidate;
+}
+
+/**
+ * Resolves an input file for tools that accept either a path inside the assets
+ * directory or an absolute path to an existing external file.
+ *
+ * Absolute paths are resolved as absolute first, so an external file is never
+ * replaced by a same-named asset. Absolute paths inside baseDir go through
+ * resolveSafeAssetPath. Pass null for externalExtensions to allow any extension.
+ */
+export function resolveInputAssetPath(
+    baseDir: string,
+    requestedPath: string,
+    externalExtensions: readonly string[] | null
+): string | null {
+    if (!requestedPath || requestedPath.includes('\0')) {
+        return null;
+    }
+    const existing = (candidate: string | null): string | null =>
+        candidate && fs.existsSync(candidate) ? candidate : null;
+
+    if (!path.isAbsolute(requestedPath)) {
+        return existing(resolveSafeAssetPath(baseDir, requestedPath));
+    }
+
+    const resolved = path.resolve(requestedPath);
+    const resolvedBase = path.resolve(baseDir);
+    const bases = [resolvedBase];
+    try {
+        const realBase = fs.realpathSync(resolvedBase);
+        if (realBase !== resolvedBase) bases.push(realBase);
+    } catch {
+        // A missing assets directory has no realpath.
+    }
+    for (const base of bases) {
+        if (resolved.startsWith(base + path.sep)) {
+            // The "3d-assets/" prefix keeps a nested "3d-assets" folder from being stripped.
+            return existing(resolveSafeAssetPath(resolvedBase, '3d-assets/' + path.relative(base, resolved)));
+        }
+    }
+
+    if (fs.existsSync(resolved)) {
+        if (externalExtensions && !externalExtensions.includes(path.extname(resolved).toLowerCase())) {
+            return null;
+        }
+        return resolved;
+    }
+
+    // Legacy form: "/model.glb" used as a path rooted at the assets directory.
+    return existing(resolveSafeAssetPath(baseDir, requestedPath));
 }
 
 /**
@@ -211,12 +282,18 @@ export function categorizeAssetMetadata(
     } else if (extension === 'glb' || extension === 'gltf') {
         type = 'mesh';
         format = extension;
+    } else if (extension === 'urdf') {
+        type = 'model';
+        format = 'urdf';
     }
 
     let category: WebCategorizedAsset['category'] = 'General 3D';
     const tags: string[] = [format.toUpperCase()];
 
-    if (/river|bridge|land|terrain|water|tree|pine|birch|oak|rock|boulder|mountain|sanctuary|island|forest|meadow|grass|world|biome|valley/i.test(lowerName)) {
+    if (extension === 'urdf') {
+        category = 'Sci-Fi & Tech';
+        tags.push('Robotics', 'URDF');
+    } else if (/river|bridge|land|terrain|water|tree|pine|birch|oak|rock|boulder|mountain|sanctuary|island|forest|meadow|grass|world|biome|valley/i.test(lowerName)) {
         category = 'Nature & World';
         tags.push('Nature', 'Environment');
     } else if (/cyberpunk|energy|core|beacon|robot|drone|thruster|glow|laser|tech|sci_?fi/i.test(lowerName)) {
@@ -243,7 +320,7 @@ export function categorizeAssetMetadata(
 
     const cleanTitle = fileName
         .replace(/\.scene\.json$/i, '')
-        .replace(/\.(glb|gltf|js|ts|tsx|json|obj|stl|ply|usdz|html)$/i, '')
+        .replace(/\.(glb|gltf|js|ts|tsx|json|obj|stl|ply|usdz|html|urdf)$/i, '')
         .replace(/_/g, ' ')
         .replace(/\b\w/g, (c) => c.toUpperCase());
 

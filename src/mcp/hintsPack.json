@@ -1,0 +1,263 @@
+[
+  {
+    "id": "missing_solid_ref",
+    "failure_class": "missing_reference",
+    "failure_stage": "registry_lookup",
+    "patterns": [
+      "solid not found",
+      "unknown solid",
+      "not found in registry",
+      "missing solid",
+      "no solid registered",
+      "does not exist in registry"
+    ],
+    "next_action": "Verify the exact solidId/partId created by tesselforge_build_part, tesselforge_transform, tesselforge_boolean, or tesselforge_pattern before referencing it.",
+    "hint": "Solid IDs live in an in-memory registry for the active server session. If the MCP server restarted, rebuild the part first."
+  },
+  {
+    "id": "non_manifold_boolean_input",
+    "failure_class": "unsupported_geometry_type",
+    "failure_stage": "csg_boolean",
+    "patterns": [
+      "csg booleans require manifold-3d solids",
+      "geometry-only reference",
+      "cannot be used in tesselforge_boolean"
+    ],
+    "next_action": "Replace roundedBox or gear inputs with manifold-3d primitives (box, cylinder, sphere) for tesselforge_boolean, or merge them directly via tesselforge_merge.",
+    "hint": "roundedBox and gear are built with Three.js ExtrudeGeometry and stored in geoRegistry, which cannot directly run manifold-3d CSG boolean ops."
+  },
+  {
+    "id": "invalid_wall_thickness",
+    "failure_class": "invalid_parameter",
+    "failure_stage": "part_construction",
+    "patterns": [
+      "invalid wallthickness",
+      "must satisfy wallthickness"
+    ],
+    "next_action": "Reduce wallThickness so it is strictly less than half the smallest box dimension (or radius for cylinder/sphere) and less than height for open-face containers.",
+    "hint": "For an open-top or open-bottom box, wallThickness must satisfy wallThickness < height and wallThickness < min(width, depth) / 2."
+  },
+  {
+    "id": "hollow_rounded_box_failed",
+    "failure_class": "kernel_error",
+    "failure_stage": "part_construction",
+    "patterns": [
+      "failed to hollow roundedbox",
+      "manifold-3d"
+    ],
+    "next_action": "Increase cornerRadius/bevel clearance, reduce wallThickness, or hollow a plain box primitive and apply chamfer/bevel parts separately.",
+    "hint": "ExtrudeGeometry bevels can occasionally produce near-degenerate triangles that fail manifold-3d conversion when wallThickness is very tight."
+  },
+  {
+    "id": "degenerate_convex_hull",
+    "failure_class": "degenerate_geometry",
+    "failure_stage": "physics_collider",
+    "patterns": [
+      "convexhull",
+      "convex hull",
+      "coplanar",
+      "insufficient vertices",
+      "degenerate hull"
+    ],
+    "next_action": "Provide at least 4 non-coplanar vertices for convexHull colliders, or switch colliderMode to 'box' for flat or thin parts.",
+    "hint": "Rapier3D convex hull construction requires 3D volume; completely flat quads or collinear vertices should use box or trimesh colliders."
+  },
+  {
+    "id": "invalid_trimesh",
+    "failure_class": "degenerate_geometry",
+    "failure_stage": "physics_collider",
+    "patterns": [
+      "trimesh",
+      "non-watertight",
+      "triangle indices",
+      "invalid indices",
+      "empty mesh"
+    ],
+    "next_action": "Ensure trimesh bodies provide valid non-empty vertices and triangle indices (multiple of 3), or use colliderMode: 'box' or 'convexHull'.",
+    "hint": "Check mesh topology with tesselforge_measure_and_check to inspect openEdges and nonManifoldEdges before simulating as trimesh."
+  },
+  {
+    "id": "missing_chrome_binary",
+    "failure_class": "missing_runtime",
+    "failure_stage": "headless_render",
+    "patterns": [
+      "no chrome/chromium binary found",
+      "chromium",
+      "headless chrome did not produce",
+      "empty png file"
+    ],
+    "next_action": "Install Google Chrome or Chromium on the host (checked /usr/bin/google-chrome, /usr/bin/chromium, /usr/bin/chromium-browser, and PATH), then retry tesselforge_render_png.",
+    "hint": "Call tesselforge_status to check chromeAvailable before invoking headless PNG rendering."
+  },
+  {
+    "id": "chrome_render_timeout",
+    "failure_class": "timeout",
+    "failure_stage": "headless_render",
+    "patterns": [
+      "etimedout",
+      "timeout",
+      "virtual-time-budget"
+    ],
+    "next_action": "Reduce output resolution (width/height), simplify large meshes, or verify the model file loads cleanly without excessive triangle count.",
+    "hint": "Headless SwiftShader WebGL rendering runs on CPU; large contact sheets or high-poly meshes take longer than single-view 1280x720 renders."
+  },
+  {
+    "id": "path_traversal_blocked",
+    "failure_class": "security_blocked",
+    "failure_stage": "path_validation",
+    "patterns": [
+      "outside 3d-assets",
+      "path traversal",
+      "traversal segments",
+      "encoded separators",
+      "invalid export destination path",
+      "invalid relative outputpath",
+      "not allowed outside"
+    ],
+    "next_action": "Use a workspace-relative path inside 3d-assets/ without '..' segments, or an explicit valid absolute path when supported by the tool.",
+    "hint": "TesselForge strictly confines relative asset reads/writes to 3d-assets/ to prevent directory traversal."
+  },
+  {
+    "id": "asset_not_found",
+    "failure_class": "not_found",
+    "failure_stage": "file_io",
+    "patterns": [
+      "model file not found",
+      "asset resource not found",
+      "file not found",
+      "enoent",
+      "does not exist"
+    ],
+    "next_action": "Run tesselforge_list_assets to confirm the exact filename inside 3d-assets/, or verify the absolute path exists and has a supported extension (.glb, .gltf, .obj, .stl, .ply, .urdf).",
+    "hint": "Check whether the file was saved to a custom TESSELFORGE_ASSETS_DIR reported by tesselforge_status."
+  },
+  {
+    "id": "oversized_file",
+    "failure_class": "payload_limit_exceeded",
+    "failure_stage": "file_io",
+    "patterns": [
+      "5 mb",
+      "5mb",
+      "exceeds",
+      "too large",
+      "10 mib",
+      "size limit"
+    ],
+    "next_action": "Run tesselforge_optimize_3d with Draco compression and texture downscaling to bring the asset under the 5 MB inline viewport limit.",
+    "hint": "In-memory scene delta snapshots and inline viewport previews cap files at 5 MB (5,242,880 bytes)."
+  },
+  {
+    "id": "invalid_urdf_remote_mesh",
+    "failure_class": "security_blocked",
+    "failure_stage": "urdf_parsing",
+    "patterns": [
+      "urdf",
+      "remote mesh",
+      "package://",
+      "blocked",
+      "invalid xml"
+    ],
+    "next_action": "Replace remote (http/https/ftp/package) mesh URIs in the URDF with local relative paths (.stl, .glb, .gltf, .obj) located inside the URDF directory or 3d-assets/.",
+    "hint": "TesselForge runs with strict offline CSP and never fetches remote meshes referenced by URDF files."
+  },
+  {
+    "id": "missing_gemini_key",
+    "failure_class": "missing_credential",
+    "failure_stage": "auth",
+    "patterns": [
+      "gemini api key",
+      "gemini_api_key",
+      "api key not configured",
+      "missing gemini",
+      "no gemini key"
+    ],
+    "next_action": "Configure tesselforge.geminiApiKey (or GEMINI_API_KEY env var), or switch to pipeline: 'local' for zero-key offline procedural world synthesis or CAD tools (tesselforge_build_part).",
+    "hint": "Call tesselforge_status to check hasGeminiKey (boolean only) before running Gemini generation or refinement."
+  },
+  {
+    "id": "missing_hf_token",
+    "failure_class": "missing_credential",
+    "failure_stage": "auth",
+    "patterns": [
+      "huggingface",
+      "hf_token",
+      "hugging face token",
+      "401 unauthorized"
+    ],
+    "next_action": "Configure tesselforge.huggingFaceToken (or HF_TOKEN env var), or use pipeline: 'local' or CAD tools for offline generation.",
+    "hint": "Call tesselforge_status to verify hasHuggingFaceKey (boolean only)."
+  },
+  {
+    "id": "ssrf_endpoint_blocked",
+    "failure_class": "security_blocked",
+    "failure_stage": "url_validation",
+    "patterns": [
+      "not permitted",
+      "must use https",
+      "embedded credentials",
+      "invalid huggingface endpoint"
+    ],
+    "next_action": "Use an official HTTPS HuggingFace inference host (api-inference.huggingface.co or router.huggingface.co) without embedded credentials.",
+    "hint": "Custom non-HuggingFace hosts are blocked by SSRF validation."
+  },
+  {
+    "id": "missing_required_arg",
+    "failure_class": "invalid_parameter",
+    "failure_stage": "input_validation",
+    "patterns": [
+      "requires a filepath",
+      "requires at least",
+      "missing params.name",
+      "is required",
+      "invalid viewport control"
+    ],
+    "next_action": "Inspect the tool's inputSchema via tools/list and supply all required fields with the documented types.",
+    "hint": "For tesselforge_viewport_control, commands must be a non-empty array with method in [set_camera, set_section, set_explode, set_joint, isolate_part, reset_view]."
+  },
+  {
+    "id": "physics_joint_error",
+    "failure_class": "invalid_parameter",
+    "failure_stage": "physics_simulation",
+    "patterns": [
+      "joint",
+      "bodya",
+      "bodyb",
+      "unknown body"
+    ],
+    "next_action": "Verify that both bodyA and bodyB IDs referenced in joints[] exist in bodies[] (or loaded solidIds/filePath meshes) and use valid anchor arrays.",
+    "hint": "Supported joint types are fixed, revolute, and prismatic."
+  },
+  {
+    "id": "unknown_tool",
+    "failure_class": "unknown_tool",
+    "failure_stage": "dispatch",
+    "patterns": [
+      "unknown tool",
+      "unsupported tool",
+      "method not found"
+    ],
+    "next_action": "Call tools/list to retrieve the exact registered TesselForge MCP tool names.",
+    "hint": "TesselForge registers 22 MCP tools including tesselforge_status, tesselforge_viewport_control, and tesselforge_viewport_inspect."
+  },
+  {
+    "id": "pattern_invalid_mode",
+    "failure_class": "invalid_parameter",
+    "failure_stage": "pattern_generation",
+    "patterns": [
+      "pattern mode",
+      "invalid mode",
+      "cols",
+      "rows"
+    ],
+    "next_action": "Specify mode='linear' (with count and step), mode='grid' (with cols, rows, stepX, stepZ), or mode='radial' (with count and radius).",
+    "hint": "Use exportFiles: false (default) when patterning many instances prior to tesselforge_merge for faster execution."
+  },
+  {
+    "id": "generic_internal_error",
+    "failure_class": "internal_error",
+    "failure_stage": "execution",
+    "patterns": [],
+    "next_action": "Call tesselforge_status to verify runtime readiness (manifoldReady, rapierReady, chromeAvailable) and retry with simplified parameters.",
+    "hint": "Inspect the error evidence string for exact field or geometry details."
+  }
+]

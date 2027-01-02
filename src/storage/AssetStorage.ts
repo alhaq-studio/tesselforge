@@ -157,6 +157,10 @@ export class AssetStorage {
 
         const assets: AssetInfo[] = [];
         for (const [name, type] of entries) {
+            // Match web/desktop listing: skip hidden dotfiles, including .TesselForgeProject.json
+            if (name.startsWith('.')) {
+                continue;
+            }
             if (type === vscode.FileType.File && /\.(glb|gltf|js|json|obj|stl|ply|usdz)$/i.test(name) && !/\.(md|txt|map)$/i.test(name)) {
                 const fileUri = vscode.Uri.joinPath(targetDirUri, name);
                 try {

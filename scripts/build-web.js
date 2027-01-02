@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { copyPackageChangelog } = require('./copy-package-changelog');
 
 const rootDir = path.resolve(__dirname, '..');
 const webDistDir = path.join(rootDir, 'apps', 'web', 'dist');
@@ -17,6 +18,29 @@ const studioHtml = getViewportHtml();
 fs.mkdirSync(webDistDir, { recursive: true });
 const studioFile = path.join(webDistDir, 'studio.html');
 fs.writeFileSync(studioFile, studioHtml, 'utf8');
+const webChangelog = copyPackageChangelog('web-studio', webDistDir);
+console.log('[OK] Wrote web studio changelog to', webChangelog);
+
+const defaultAssetsSrc = path.join(rootDir, 'media', 'default-assets');
+if (fs.existsSync(defaultAssetsSrc)) {
+  const webAssetsDir = path.join(webDistDir, '3d-assets');
+  fs.mkdirSync(webAssetsDir, { recursive: true });
+  const manifestAssets = [];
+  for (const entry of fs.readdirSync(defaultAssetsSrc, { withFileTypes: true })) {
+    if (!entry.isFile() || !/\.(glb|gltf|obj|stl|ply|urdf)$/i.test(entry.name)) continue;
+    fs.copyFileSync(path.join(defaultAssetsSrc, entry.name), path.join(webAssetsDir, entry.name));
+    manifestAssets.push({
+      fileName: entry.name,
+      relativePath: `3d-assets/${entry.name}`
+    });
+  }
+  fs.writeFileSync(
+    path.join(webAssetsDir, 'manifest.json'),
+    JSON.stringify({ assets: manifestAssets }, null, 2) + '\n',
+    'utf8'
+  );
+  console.log(`[OK] Bundled ${manifestAssets.length} default asset(s) into apps/web/dist/3d-assets/`);
+}
 
 const landingHtml = `<!doctype html>
 <html lang="en">
@@ -187,26 +211,28 @@ const landingHtml = `<!doctype html>
       <button class="tab-btn" type="button" data-tab="mcp" role="tab" aria-selected="false">Any MCP Client (Offline)</button>
     </div>
     <div class="tab-panel active" id="tab-antigravity" role="tabpanel">
-      <p>Download <code>tesselforge-plugin-${version}.zip</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>, extract into your Antigravity plugins directory, and enable <strong>tesselforge</strong> in Plugins Manager.</p>
-      <pre>unzip tesselforge-plugin-${version}.zip -d ~/.gemini/config/plugins/tesselforge</pre>
+      <p>Download <code>tesselforge-antigravity-${version}.zip</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>, extract into your Antigravity plugins directory, and enable <strong>tesselforge</strong> in Plugins Manager.</p>
+      <pre>unzip tesselforge-antigravity-${version}.zip -d ~/.gemini/config/plugins/tesselforge</pre>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
-      <pre>Download tesselforge-plugin-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/.gemini/config/plugins/tesselforge, and tell me when it is ready to enable in Plugins Manager.</pre>
+      <pre>Download tesselforge-antigravity-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/.gemini/config/plugins/tesselforge, and tell me when it is ready to enable in Plugins Manager.</pre>
     </div>
     <div class="tab-panel" id="tab-vscode" role="tabpanel">
       <p>Install from the <a href="https://marketplace.visualstudio.com/items?itemName=alhaq-studio.tesselforge" target="_blank" rel="noreferrer" style="color:#c5a059;">VS Code Marketplace</a> (includes the 3D viewport and <code>@tesselforge</code> GitHub Copilot chat participant):</p>
       <pre>code --install-extension alhaq-studio.tesselforge</pre>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
-      <pre>Ask me first whether I want to install TesselForge from the VS Code Marketplace (alhaq-studio.tesselforge), Open VSX, or download the .vsix / plugin zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option.</pre>
+      <pre>Ask me first whether I want to install TesselForge from the VS Code Marketplace (alhaq-studio.tesselforge), Open VSX, or download the .vsix / tesselforge-copilot-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option.</pre>
     </div>
     <div class="tab-panel" id="tab-ovsx" role="tabpanel">
       <p>Install from <a href="https://open-vsx.org/extension/alhaq-studio/tesselforge" target="_blank" rel="noreferrer" style="color:#c5a059;">Open VSX</a> or download the <code>.vsix</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>:</p>
       <pre>cursor --install-extension alhaq-studio.tesselforge</pre>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
-      <pre>Ask me first whether I want to install TesselForge from Open VSX (alhaq-studio.tesselforge), the VS Code Marketplace, or download the .vsix / plugin zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option in my IDE.</pre>
+      <pre>Ask me first whether I want to install TesselForge from Open VSX (alhaq-studio.tesselforge), the VS Code Marketplace, or download the .vsix / tesselforge-cursor-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option in my IDE.</pre>
     </div>
     <div class="tab-panel" id="tab-mcp" role="tabpanel">
-      <p>1. Download the standalone offline bundle (<a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">tesselforge-plugin-${version}.zip</a>) and extract it locally (includes <code>manifold-3d</code> WASM; requires Node.js):</p>
-      <pre>unzip tesselforge-plugin-${version}.zip -d ~/tesselforge-mcp</pre>
+      <p>1. Download a host plugin archive from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a> (<code>tesselforge-cursor-${version}.zip</code>, <code>tesselforge-antigravity-${version}.zip</code>, or <code>tesselforge-copilot-${version}.zip</code>) and extract it locally (includes <code>manifold-3d</code> WASM; requires Node.js):</p>
+      <pre>unzip tesselforge-cursor-${version}.zip -d ~/tesselforge-mcp
+# or: unzip tesselforge-antigravity-${version}.zip -d ~/tesselforge-mcp
+# or: unzip tesselforge-copilot-${version}.zip -d ~/tesselforge-mcp</pre>
       <p style="margin-top:12px;">2. Add it to your MCP client config (Claude Desktop, Codex CLI, Cline, Continue):</p>
       <pre>{
   "mcpServers": {
@@ -217,7 +243,7 @@ const landingHtml = `<!doctype html>
   }
 }</pre>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
-      <pre>Download tesselforge-plugin-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/tesselforge-mcp, and add an MCP stdio server entry named "tesselforge" running node on ~/tesselforge-mcp/runtime/dist/mcp/McpStdioServer.js in my client config. If my IDE does not support full plugins, also copy ~/tesselforge-mcp/skills/tesselforge-3d/SKILL.md into my IDE's skills/instructions folder so you know how to use the tools.</pre>
+      <pre>Download tesselforge-cursor-${version}.zip, tesselforge-antigravity-${version}.zip, or tesselforge-copilot-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/tesselforge-mcp, and add an MCP stdio server entry named "tesselforge" running node on ~/tesselforge-mcp/runtime/dist/mcp/McpStdioServer.js in my client config. If my IDE does not support full plugins, also copy ~/tesselforge-mcp/skills/tesselforge-3d/SKILL.md into my IDE's skills/instructions folder so you know how to use the tools.</pre>
     </div>
   </section>
 </main>

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tesselforge",
+  "version": "0.2.0",
+  "description": "Agent-first, local-first 3D studio and CAD inspector with manifold-3d solid modeling, Three.js WebGL viewport, PBR GLB export, and MCP tools.",
+  "author": {
+    "name": "Al-Haq Studio",
+    "url": "https://alhaq.uk"
+  },
+  "homepage": "https://alhaq.uk",
+  "repository": "https://github.com/alhaq-studio/tesselforge",
+  "license": "MIT",
+  "keywords": [
+    "3d",
+    "gltf",
+    "glb",
+    "threejs",
+    "gemini",
+    "huggingface",
+    "draco",
+    "optimization",
+    "antigravity",
+    "mcp"
+  ]
+}

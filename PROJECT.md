@@ -1,79 +1,32 @@
-# Project: TesselForge
+# Project: TesselForge 3D Studio (v0.2.0)
 
 ## Architecture Overview
-TesselForge is a VS Code and Antigravity IDE extension delivering an interactive 3D Webview viewport, a dual AI asset generation pipeline (Google Gemini procedural synthesis & HuggingFace mesh inference), an automated `@gltf-transform` web optimization engine (Draco compression, WebP texture conversion, payload budget gating), and full Antigravity plugin integration (`SKILL.md` and Model Context Protocol MCP tools).
+TesselForge is a 100% standalone 3D authoring, simulation, robotics, inspection, and optimization studio distributed across **VS Code / Open VSX**, **Antigravity IDE** (`ui://tesselforge/viewport.html` MCP App), **Web** (`apps/web`), and **Desktop** (Electron). All hosts share a single canonical Three.js viewport (`src/engine/viewportHtml.ts`) and MCP tool engine (`src/mcp/tools.ts`, `src/server/agentHub.ts`, `src/mcp/McpStdioServer.ts`).
 
-```
-┌─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                          TESSELFORGE ARCHITECTURE                                        │
-├─────────────────────────────────────────┬───────────────────────────────────────────────────────────────┤
-│        VS CODE EXTENSION HOST (Node.js)  │                 WEBVIEW 3D VIEWPORT (Browser)                 │
-├─────────────────────────────────────────┼───────────────────────────────────────────────────────────────┤
-│                                         │                                                               │
-│  ┌───────────────────────────────────┐  │  ┌─────────────────────────────────────────────────────────┐  │
-│  │   Extension Core & Lifecycle      │  │  │               Three.js Viewport Engine                  │  │
-│  │  - src/extension.ts               │  │  │  - Scene, PerspectiveCamera, WebGLRenderer             │  │
-│  │  - OutputChannel ("TesselForge")   │  │  │  - OrbitControls (damping enabled)                     │  │
-│  │  - Command & Menu Registry        │  │  │  - Procedural IBL (RoomEnvironment + PMREMGenerator)    │  │
-│  │  - Antigravity Chat Participant   │  │  │  - Default PBR Sphere & Pedestal                        │  │
-│  └─────────────────┬─────────────────┘  │  │  - Wireframe Engine (scene traversal)                   │  │
-│                    │                     │  │  - Live Inspector HUD (Triangles, Vertices, Textures,   │  │
-│                    ▼                     │  │    File Size, Draw Calls, Bounding Box)                │  │
-│  ┌───────────────────────────────────┐  │  │  - GLTFLoader (Draco-capable)                           │  │
-│  │   Configuration & Settings        │  │  │  - GLTFExporter (geometry capture)                      │  │
-│  │  - tesselforge.geminiApiKey        │  │  └───────────────────────────┬─────────────────────────────┘  │
-│  │  - tesselforge.huggingFaceToken    │  │                              ▲                                │
-│  │  - tesselforge.assetsDirectory     │  │                              │                                │
-│  │  - tesselforge.autoOptimize        │  │      postMessage Bridge      │                                │
-│  └─────────────────┬─────────────────┘  │      (HostToWebviewMessage / │                                │
-│                    │                     │       WebviewToHostMessage)  │                                │
-│                    ▼                     │                              │                                │
-│  ┌───────────────────────────────────┐  │                              │                                │
-│  │    Antigravity SKILL & MCP Tools  │  │                              │                                │
-│  │  - SKILL.md root integration      │  │                              │                                │
-│  │  - tesselforge_generate_3d         │  │                              │                                │
-│  │  - tesselforge_optimize_3d         │  │                              │                                │
-│  │  - tesselforge_preview_3d          │  │                              │                                │
-│  │  - tesselforge_list_assets         │  │                              │                                │
-│  └─────────────────┬─────────────────┘  │                              │                                │
-│                    │                     │                              │                                │
-│                    ▼                     │                              │                                │
-│  ┌───────────────────────────────────┐  │  evalProceduralCode          │                                │
-│  │    Mode A: Gemini Generator       ├──┼──────────────────────────────┘                                │
-│  │  - @google/generative-ai SDK      │  │  (Parametric Three.js Code)                                   │
-│  │  - Prompt engineering & sanitize  │  │                                                               │
-│  └─────────────────┬─────────────────┘  │  modelExported (Raw GLB)                                      │
-│                    │                     │◄─────────────────────────────┐                                │
-│                    ▼                     │                              │                                │
-│  ┌───────────────────────────────────┐  │                              │                                │
-│  │    Mode B: HuggingFace Client     │  │                              │                                │
-│  │  - Endpoint catalog dropdown      │  │                              │                                │
-│  │  - Binary GLB stream ingestion    │  │                              │                                │
-│  └─────────────────┬─────────────────┘  │                              │                                │
-│                    │ (Raw GLB binary)    │                              │                                │
-│                    ▼                     │                              │                                │
-│  ┌───────────────────────────────────┐  │                              │                                │
-│  │      Web Optimization Engine      │  │                              │                                │
-│  │  - @gltf-transform/core (NodeIO)  │  │                              │                                │
-│  │  - @gltf-transform/functions:     │  │                              │                                │
-│  │    * prune() & dedup()            │  │                              │                                │
-│  │    * draco() Vertex Compression   │  │                              │                                │
-│  │    * textureResize() & WebP       │  │                              │                                │
-│  │  - Payload Gating (<5MB Budget)   │  │                              │                                │
-│  └─────────────────┬─────────────────┘  │                              │                                │
-│                    │                     │                              │                                │
-│                    ▼                     │  loadOptimizedModel          │                                │
-│  ┌───────────────────────────────────┐  │  (Optimized GLB + Stats)     │                                │
-│  │    Workspace Asset Exporter       ├──┼──────────────────────────────┘                                │
-│  │  - Sandboxed ./3d-assets/ write   │  │                                                               │
-│  │  - Auto-refresh in Viewport       │  │                                                               │
-│  └───────────────────────────────────┘  │                                                               │
-└─────────────────────────────────────────┴───────────────────────────────────────────────────────────────┘
-```
+Built-in open-source engines:
+- **`manifold-3d` (WASM)**: Watertight CSG booleans (`union`, `difference`, `intersection`), hollow enclosures (`wallThickness`, `openFace`), `box`/`cylinder` (`cylinderAxis`)/`sphere`, plus Three.js `ExtrudeGeometry` beveled `roundedBox` and true involute spur `gear` primitives with normalized `[0, 1]` `TEXCOORD_0` UVs.
+- **Three.js**: WebGL viewport with procedural studio IBL (`PMREMGenerator`), Exploded View, Section Plane clipping, hover/click part dimensions, `1.45x` auto-framing, headless Chrome SwiftShader rendering (`tesselforge_render_png` with 6-frame settle), and strict CSP + safe DOM rendering.
+- **`@dimforge/rapier3d-compat` (WASM)**: Deterministic rigid-body and articulated multibody physics (`box`, `sphere`, `cylinder`, `convexHull`, `trimesh`, `colliderMode`, and `fixed`/`revolute`/`prismatic` joints with enforced `setLimits`).
+- **`urdf-loader`**: Offline `.urdf` robotics viewer with interactive joint sliders, `<mimic>` mirrored coupling, and in-memory `urdfMeshMap` bundling (4 MB cap, `fs.realpathSync()` symlink guard).
+- **`@gltf-transform` + bundled `draco_*.wasm`**: Offline Draco geometry compression, `prune()`, `dedup()`, and `< 5 MB` payload budget checks (`tesselforge_optimize_3d`), with logs routed to `stderr` so JSON-RPC `stdout` stays clean.
+
+### MCP Tool Surface (18 Tools)
+- **Parametric CAD & CSG**: `tesselforge_build_part`, `tesselforge_transform`, `tesselforge_boolean`, `tesselforge_pattern` (`linear`, `grid` with `stepY`, `radial`), `tesselforge_merge` (deduplicated PBR materials, UV textures, emissive), `tesselforge_measure_and_check` (`fillFactor`, `shellThickness`, normalized `narrowPhase`, `minPenetration`, `ignorePrefixes`, `ignorePairs`).
+- **Physics & Robotics**: `tesselforge_simulate` (rigid bodies, `convexHull`/`trimesh`, articulated joints with limits, keyframes), `.urdf` preview & headless render via `tesselforge_preview_3d` / `tesselforge_render_png`.
+- **Generation, Export & Optimization**: `tesselforge_generate_3d` (offline `pipeline: "local"` procedural world generator + Gemini + HuggingFace), `tesselforge_refine_3d`, `tesselforge_export_3d` (`.glb`, `.gltf`, `.obj`, `.stl`, `.ply` direct conversions + 11 studio formats), `tesselforge_optimize_3d`.
+- **Viewport & Workspace**: `tesselforge_preview_3d`, `tesselforge_open_file`, `tesselforge_render_png`, `tesselforge_list_assets` (safe `directory` filter + `.urdf`), `tesselforge_project_context`, `tesselforge_get_scene_delta` (app-only), `tesselforge_delete_asset` (app-only).
+
+### Synced Plugin Skills & Rules
+- `SKILL.md` (`tesselforge-3d`)
+- `skills/tesselforge-cad/SKILL.md`
+- `skills/tesselforge-product/SKILL.md`
+- `skills/tesselforge-robotics/SKILL.md`
+- `skills/tesselforge-world/SKILL.md`
+- `rules/AGENTS.md`
 
 ---
 
-## Feature Inventory
+## Feature Inventory (Initial Survey Baseline)
 
 Every requirement and capability discovered during Survey is mapped below:
 

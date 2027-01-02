@@ -9,12 +9,50 @@
  * Launch: node dist/mcp/McpStdioServer.js
  */
 
+import * as fs from 'fs';
 import * as path from 'path';
 import { ProjectContextManager } from '../pipeline/ProjectContextManager';
 import { handleMcpJsonRpc, JsonRpcRequest, JsonRpcResponse } from '../server/agentHub';
 
 const workspaceRoot = process.env['TESSELFORGE_WORKSPACE'] || process.cwd();
-const assetsDir = path.join(workspaceRoot, '3d-assets');
+const envAssetsDir = process.env['TESSELFORGE_ASSETS_DIR']?.trim();
+const assetsDir = envAssetsDir ? path.resolve(envAssetsDir) : path.join(workspaceRoot, '3d-assets');
+if (!fs.existsSync(assetsDir)) {
+    fs.mkdirSync(assetsDir, { recursive: true });
+}
+
+function seedDefaultAssetsOnce(targetDir: string): void {
+    const markerPath = path.join(targetDir, '.defaults-seeded');
+    if (fs.existsSync(markerPath)) {
+        return;
+    }
+    const candidates = [
+        path.resolve(__dirname, '..', '..', 'default-assets'),
+        path.resolve(__dirname, '..', '..', 'media', 'default-assets')
+    ];
+    const sourceDir = candidates.find((dir) => fs.existsSync(dir));
+    if (!sourceDir) {
+        return;
+    }
+    const modelExtRe = /\.(glb|gltf|obj|stl|ply|urdf)$/i;
+    const copied: string[] = [];
+    for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
+        if (!entry.isFile() || !modelExtRe.test(entry.name)) continue;
+        const srcFile = path.join(sourceDir, entry.name);
+        const dstFile = path.join(targetDir, entry.name);
+        if (!fs.existsSync(dstFile)) {
+            fs.copyFileSync(srcFile, dstFile);
+            copied.push(entry.name);
+        }
+    }
+    fs.writeFileSync(
+        markerPath,
+        JSON.stringify({ seededAt: new Date().toISOString(), files: copied }, null, 2) + '\n',
+        'utf8'
+    );
+}
+
+seedDefaultAssetsOnce(assetsDir);
 const baseUrl = process.env['TESSELFORGE_URL'] || 'http://localhost:3000';
 const projectManager = new ProjectContextManager(assetsDir);
 
@@ -31,6 +69,7 @@ function sendResponse(response: JsonRpcResponse, framing: 'content-length' | 'nd
 
 let inFlight = 0;
 let stdinEnded = false;
+let requestQueue: Promise<void> = Promise.resolve();
 
 function maybeExit(): void {
     if (stdinEnded && inFlight === 0) {
@@ -38,24 +77,29 @@ function maybeExit(): void {
     }
 }
 
-async function dispatchRequest(request: JsonRpcRequest, framing: 'content-length' | 'ndjson'): Promise<void> {
+function dispatchRequest(request: JsonRpcRequest, framing: 'content-length' | 'ndjson'): Promise<void> {
     inFlight++;
-    try {
-        const resp = await handleMcpJsonRpc(request, {
-            assetsDir,
-            baseUrl,
-            projectManager,
-            getGeminiKey: () => process.env['GEMINI_API_KEY'] || '',
-            getHuggingFaceToken: () => process.env['HUGGINGFACE_TOKEN'] || ''
-        });
+    const run = async (): Promise<void> => {
+        try {
+            const resp = await handleMcpJsonRpc(request, {
+                assetsDir,
+                baseUrl,
+                projectManager,
+                getGeminiKey: () => process.env['GEMINI_API_KEY'] || '',
+                getHuggingFaceToken: () => process.env['HUGGINGFACE_TOKEN'] || ''
+            });
 
-        if (resp !== null) {
-            sendResponse(resp, framing);
+            if (resp !== null) {
+                sendResponse(resp, framing);
+            }
+        } finally {
+            inFlight--;
+            maybeExit();
         }
-    } finally {
-        inFlight--;
-        maybeExit();
-    }
+    };
+    const next = requestQueue.then(run, run);
+    requestQueue = next.catch(() => {});
+    return next;
 }
 
 function startStdioTransport(): void {

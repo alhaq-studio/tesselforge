@@ -1,5 +1,5 @@
 {
-  "name": "tesselforge-3d-studio",
+  "name": "tesselforge",
   "description": "Interactive 3D asset generation, viewport inspection, and Draco/WebP web optimization studio. Provides MCP tools for programmatic 3D model creation via Gemini and HuggingFace, and automatic gltf-transform optimization.",
   "version": "0.2.0"
 }

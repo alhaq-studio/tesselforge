@@ -36,6 +36,26 @@ if (fs.existsSync(mediaDir)) {
     }
 }
 
+// Self-contained Draco decoder for the shared viewport, which cannot fetch decoder files.
+const dracoLibDir = path.join(projectRoot, 'node_modules', 'three', 'examples', 'jsm', 'libs', 'draco', 'gltf');
+const dracoWrapperPath = path.join(dracoLibDir, 'draco_wasm_wrapper.js');
+const dracoWasmPath = path.join(dracoLibDir, 'draco_decoder.wasm');
+if (fs.existsSync(dracoWrapperPath) && fs.existsSync(dracoWasmPath)) {
+    const dracoBundle = [
+        '(function () {',
+        'var exports, module, define;',
+        fs.readFileSync(dracoWrapperPath, 'utf8'),
+        ';window.__TF_DRACO__ = { createModule: DracoDecoderModule, wasmBase64: "' + fs.readFileSync(dracoWasmPath).toString('base64') + '" };',
+        '})();',
+        ''
+    ].join('\n');
+    fs.writeFileSync(path.join(mediaDir, 'draco.bundle.js'), dracoBundle, 'utf8');
+    fs.writeFileSync(path.join(distMediaDir, 'draco.bundle.js'), dracoBundle, 'utf8');
+    console.log('[TesselForge] Prepared Draco decoder bundle in media/ and dist/');
+} else {
+    console.warn('[TesselForge] Warning: Draco decoder sources not found; keeping existing bundle.');
+}
+
 // Bundle Three.js + OrbitControls + TransformControls + GLTFLoader + MeshoptDecoder + DRACOLoader + Exporters + RoomEnvironment
 try {
     const { execSync } = require('child_process');
@@ -57,6 +77,7 @@ import { PLYExporter } from 'three/examples/jsm/exporters/PLYExporter.js';
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import URDFLoader from 'urdf-loader';
 
 const fullThree = Object.assign({}, THREE, {
   OrbitControls,
@@ -68,6 +89,7 @@ const fullThree = Object.assign({}, THREE, {
   OBJLoader,
   STLLoader,
   PLYLoader,
+  URDFLoader,
   GLTFExporter,
   OBJExporter,
   STLExporter,
@@ -79,10 +101,12 @@ const fullThree = Object.assign({}, THREE, {
 if (typeof window !== 'undefined') {
   window.THREE = fullThree;
   window.MeshoptDecoder = MeshoptDecoder;
+  window.URDFLoader = URDFLoader;
 }
 if (typeof globalThis !== 'undefined') {
   globalThis.THREE = fullThree;
   globalThis.MeshoptDecoder = MeshoptDecoder;
+  globalThis.URDFLoader = URDFLoader;
 }
 export default fullThree;
 `;

@@ -85,7 +85,7 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
   // =========================================================================
   describe('1. MCP Server & Tool Invocation Engine', () => {
     it('MCP-01: should initialize, start, and report standard tool definitions', async () => {
-      assert.strictEqual(mcpServer.getTools().length, 7);
+      assert.strictEqual(mcpServer.getTools().length, 23);
       await mcpServer.start();
       
       const toolNames = mcpServer.getTools().map((t: any) => t.name);
@@ -739,6 +739,26 @@ describe('Empirical M1 Stress Test & Verification Suite', () => {
         () => assetStorage.listAssets('../../outside'),
         /Security violation: Directory escapes workspace root\./
       );
+    });
+
+    it('STOR-08: listAssets skips hidden files and .TesselForgeProject.json', async () => {
+      const rootUri = vscode.workspace.workspaceFolders[0].uri;
+      const dirUri = MockUri.joinPath(rootUri, '3d-assets');
+
+      await vscode.workspace.fs.writeFile(MockUri.joinPath(dirUri, 'visible.glb'), createSyntheticGlb());
+      await vscode.workspace.fs.writeFile(MockUri.joinPath(dirUri, 'scene.scene.json'), new Uint8Array([123, 125]));
+      await vscode.workspace.fs.writeFile(MockUri.joinPath(dirUri, '.TesselForgeProject.json'), new Uint8Array([123, 125]));
+      await vscode.workspace.fs.writeFile(MockUri.joinPath(dirUri, '.tesselforge-projects.json'), new Uint8Array([123, 125]));
+      await vscode.workspace.fs.writeFile(MockUri.joinPath(dirUri, '.hidden.glb'), createSyntheticGlb());
+
+      const assets = await assetStorage.listAssets();
+      const names = assets.map((asset: { name: string }) => asset.name);
+
+      assert.ok(names.includes('visible.glb'));
+      assert.ok(names.includes('scene.scene.json'));
+      assert.ok(!names.includes('.TesselForgeProject.json'));
+      assert.ok(!names.includes('.tesselforge-projects.json'));
+      assert.ok(!names.includes('.hidden.glb'));
     });
   });
 

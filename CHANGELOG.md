@@ -7,19 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [0.2.0] - 2026-12-03
+## [0.2.0] - 2026-12-30
 
 ### Added
 - **Rebranded to TesselForge 3D Studio** (`tesselforge`, `https://github.com/alhaq-studio/tesselforge`).
 - **Two-Flavor Architecture**: Shared viewport engine powering both the VS Code / Antigravity Extension and Standalone Web/PWA + Electron Desktop (Linux/Win/macOS) builds (`npm run build:all`).
 - **In-App Settings & Custom AI Provider Manager**: Add, edit, test, and remove custom local or remote providers (Ollama, LM Studio, OpenAI-compatible APIs, HuggingFace models/endpoints, custom local/remote Mesh HTTP APIs, and Google Gemini) directly in the studio UI.
 - **Universal MCP Stdio Server**: Supports both `Content-Length` and NDJSON framing with persistent project context (`tesselforge_project_context`).
+- **Standalone CAD, Robotics, Physics & Offline World Engines**:
+  - `manifold-3d` hollow enclosures (`wallThickness`, `openFace`) for `box`, `cylinder` (`cylinderAxis`-aware), `roundedBox`, and closed-shell `sphere`.
+  - True involute spur gear primitive (`primitive: "gear"` with `teeth`, `module`, `boreRadius`, `pressureAngleDeg`) with backlash clearance.
+  - `@dimforge/rapier3d-compat` rigid-body and articulated multibody simulation (`convexHull`, `trimesh`, `colliderMode`, and `fixed`/`revolute`/`prismatic` joints with enforced `setLimits`).
+  - `urdf-loader` robotics viewer with offline local `<mesh>` bundling (`urdfMeshMap`, 4 MB cap) and `<mimic>` mirrored joint coupling.
+  - Deterministic zero-API-key offline procedural world generator (`pipeline: "local"` with `seed`, `biome`, `worldSize`).
+  - Bundled `draco_encoder.wasm` / `draco_decoder.wasm` for offline `tesselforge_optimize_3d`, plus `.gltf` and `.ply` conversion in `tesselforge_export_3d`.
+  - Vertical `stepY` spacing in `tesselforge_pattern` (`grid` mode) and glTF PBR material deduplication in `writeSceneAsGlb`.
+- **Viewport & Domain Skills**:
+  - Procedural studio IBL reflections, Exploded View, Section Plane clipping, hover/click part dimensions, tighter `1.45x` auto-framing, and a 6-frame headless SwiftShader settle counter.
+  - Synced canonical `SKILL.md` and domain skills (`tesselforge-cad`, `tesselforge-product`, `tesselforge-robotics`, `tesselforge-world`).
+
+### Fixed & Hardened
+- Enforced `fs.realpathSync()` symlink-escape protection in `resolveSafeAssetPath` and `collectUrdfLocalMeshMap`.
+- Hardened `tesselforge_open_file` URI validation against raw `..`, `.`, `\`, `%5c`, `%2f`, `%2e`, and malformed percent-encoding.
+- Replaced `partInspectEl.innerHTML` with safe DOM nodes and added a `<meta http-equiv="Content-Security-Policy">` tag in `viewportHtml.ts`.
+- Isolated `Logger` and `@gltf-transform` transform logs to `stderr` so JSON-RPC `stdout` remains clean.
+- Fixed normalized `[0, 1]` `TEXCOORD_0` UVs on `manifold-3d` primitives and `roundedBox`, unnormalized `narrowPhase` intersection lines, inverted `cylinderAxis: "y"` `openFace`, `delete_asset` directory/snapshot edge bugs, `list_assets` `directory`/`urdf` support, `project_context` strict validation, and collinear `convexHull` error handling.
 
 ---
 
 ## [0.1.0] - 2026-08-16
 
-### 🚀 Added
+### Added
 - **Interactive 3D Viewport Engine**:
   - Full WebGL 3D canvas powered by Three.js with hardware-accelerated 60 FPS rendering.
   - OrbitControls with smooth inertia damping, pan, zoom, and pitch controls.
