@@ -2573,17 +2573,21 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     return bytes;
   }
 
+  // Keeps Delete and Attach to Chat from targeting a previously selected asset.
+  function resetHostSelection(name) {
+    if (!modelSel) return;
+    modelSel.value = '';
+    if (btnDeleteEl) btnDeleteEl.disabled = true;
+    syncDropdownSelection(name);
+  }
+
   function loadHostModelBase64(b64, fileName, fileSize, urdfMeshMap) {
     if (!b64) return;
     var bytes = decodeBase64ToBytes(b64);
     var name = fileName || 'model.glb';
     if (isVsCodeHost) {
       activeUrdfMeshMap = (/\\.urdf$/i.test(name) && urdfMeshMap && typeof urdfMeshMap === 'object') ? urdfMeshMap : null;
-      if (modelSel) {
-        modelSel.value = '';
-        if (btnDeleteEl) btnDeleteEl.disabled = true;
-        syncDropdownSelection(name);
-      }
+      resetHostSelection(name);
     }
     loadModelFile(new File([bytes], name, { type: 'model/gltf-binary' }));
     if (fileSize) {
@@ -2626,6 +2630,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
       if (!result || !result.isObject3D) {
         throw new Error('createModel(THREE) did not return a THREE.Object3D');
       }
+      if (isVsCodeHost) resetHostSelection(String(prompt || '').replace(/ /g, '_') + '.js');
       setCodeContent(clean);
       setActiveModel(result, prompt || 'Procedural model');
       postToVsCodeHost({ type: 'codeExecuted', success: true });

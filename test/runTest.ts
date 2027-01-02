@@ -29,7 +29,9 @@ async function main() {
     path.join(__dirname, 'suite', 'vuln_proof.test.ts'),
     path.join(__dirname, 'suite', 'm2_challenger_empirical.test.ts'),
     path.join(__dirname, 'suite', 'e2e.test.ts'),
-    path.join(__dirname, 'suite', 'reviewRegressions.test.ts')
+    path.join(__dirname, 'suite', 'reviewRegressions.test.ts'),
+    path.join(__dirname, 'suite', 'stdioRuntime.test.ts'),
+    path.join(__dirname, 'suite', 'ideViewport.test.ts')
   ];
 
   console.log(`Executing ${suiteFiles.length} test suites:\n`);
