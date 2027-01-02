@@ -8,7 +8,7 @@ First check that the `tesselforge_*` tools are available in this session. Some h
 
 # Preview a 3D model
 
-Use the path the user gave, or the latest `resolvedPath` from this session. If there is none, call `tesselforge_list_assets` and ask which file to open.
+Use the path the user gave, or the latest model `resolvedPath` from this session. Ignore paths to rendered PNG images. If there is none, call `tesselforge_list_assets` and ask which file to open.
 
 For a `.js` model, do not call the preview tools. Viewing a `.js` model needs the IDE viewport: tell the user to run **TesselForge: Preview in 3D Viewport** from the Command Palette and choose that file. If the TesselForge extension is not installed, say that preview needs the IDE viewport. Then stop.
 

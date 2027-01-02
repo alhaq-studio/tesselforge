@@ -60,6 +60,10 @@ describe('Skill delivery', () => {
     }
     assert.match(skill('generate'), /hasGeminiKey[\s\S]*pipeline: "gemini"[\s\S]*pipeline: "local"[\s\S]*tesselforge_build_part[\s\S]*tesselforge_merge/);
     assert.match(skill('refine'), /`solidId`[\s\S]*`outId`[\s\S]*`assetPath`/);
+    assert.match(skill('refine'), /Pass the part's `material` again/);
+    for (const short of ['preview', 'optimize', 'export']) {
+      assert.match(skill(short), /the latest model `resolvedPath`/, short);
+    }
     assert.match(skill('preview'), /tesselforge_preview_3d[\s\S]*tesselforge_render_png[\s\S]*Preview in 3D Viewport/);
     assert.match(skill('optimize'), /`inputPath`[\s\S]*`outputPath`/);
     assert.ok(skill('export').includes('`inputPath`'));

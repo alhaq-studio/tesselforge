@@ -8,7 +8,7 @@ First check that the `tesselforge_*` tools are available in this session. Some h
 
 # Optimize a 3D model
 
-Use the path the user gave, or the latest `resolvedPath` from this session. If there is none, call `tesselforge_list_assets` and ask which file to optimize. The file must be a `.glb` inside the assets folder, which `tesselforge_status` reports as `assetsDir`.
+Use the path the user gave, or the latest model `resolvedPath` from this session that is a `.glb`. Ignore paths to rendered PNG images. If there is none, call `tesselforge_list_assets` and ask which file to optimize. The file must be a `.glb` inside the assets folder, which `tesselforge_status` reports as `assetsDir`.
 
 1. Call `tesselforge_optimize_3d` with:
    - `inputPath`: the model's `resolvedPath`.

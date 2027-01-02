@@ -8,7 +8,7 @@ First check that the `tesselforge_*` tools are available in this session. Some h
 
 # Export a 3D model
 
-1. Choose `inputPath`: the path the user gave, or the latest `resolvedPath` from this session. If there is none, call `tesselforge_list_assets` and ask which file to export. The source must be `.glb`, `.gltf`, or `.obj`.
+1. Choose `inputPath`: the path the user gave, or the latest model `resolvedPath` from this session that is a `.glb`, `.gltf`, or `.obj`. Ignore paths to rendered PNG images. If there is none, call `tesselforge_list_assets` and ask which file to export. The source must be `.glb`, `.gltf`, or `.obj`.
 2. Choose `format`: one of `glb`, `gltf`, `obj`, `stl`, or `ply`. If the format is missing or unsupported, list these five and ask.
 3. Call `tesselforge_export_3d` with `inputPath` and `format`. Add `outputPath` only if the user named a destination.
 4. Report the returned `resolvedPath` and `sizeBytes`.

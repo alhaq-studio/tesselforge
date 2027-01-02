@@ -25,7 +25,7 @@ Call `tesselforge_generate_3d` with `prompt`, `pipeline: "local"`, and `generati
 2. Build each part with `tesselforge_build_part`, giving it a descriptive `partId` and explicit dimensions. Set `cylinderAxis` on cylinders. Parts are centered on the origin, and Y is up.
 3. Position each part with `tesselforge_transform`, passing the part ID as both `solidId` and `outId`, plus `translate`. Reusing the ID lets the merge clean up intermediate files. Rest the whole object on `y = 0`.
 4. Call `tesselforge_merge` with an `outId` for the object, every positioned part in `solidIds`, and `cleanupParts: true`. If `missing` is not empty, fix those parts and merge again.
-5. Keep the list of part IDs, dimensions, and positions in the conversation so `/tesselforge-refine` can change them later.
+5. Keep the list of part IDs, dimensions, materials, and positions in the conversation so `/tesselforge-refine` can change them later.
 
 For detailed mechanical or product work, follow the `tesselforge-cad` or `tesselforge-product` skill.
 

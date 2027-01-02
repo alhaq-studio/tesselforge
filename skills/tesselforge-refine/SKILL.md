@@ -12,9 +12,9 @@ If the user gave no change, ask what to change.
 
 ## Parts built in this session
 Use this route when the model's parts were built with `tesselforge_build_part` in this session and the user did not ask for AI refinement.
-1. For each part to change, rebuild it under the same `partId` with `tesselforge_build_part`, using the new dimensions or shape.
+1. For each part to change, rebuild it under the same `partId` with `tesselforge_build_part`, using the new dimensions or shape. Pass the part's `material` again, because rebuilding without it resets the material.
 2. Position it again with `tesselforge_transform`, passing that ID as both `solidId` and `outId` and applying the full `scale`, `rotate`, and `translate`. Transforms work around the origin, in that order, so starting from a fresh part keeps the result predictable. To only move a part, skip the rebuild and pass the offset as `translate`.
-3. Call `tesselforge_merge` with a new `outId` (for example `<name>_v2`), every part of the model in `solidIds` including unchanged ones, and `cleanupParts: true`.
+3. Call `tesselforge_merge` with a new `outId` (for example `<name>_v2`), every part of the model in `solidIds` including unchanged ones, and `cleanupParts: true`. Pass the earlier `materials`, `emissive`, and `textures` maps again if they were used.
 4. If a part ID is missing because the server restarted, rebuild the parts with `tesselforge_build_part` or use the routes below.
 5. Report `resolvedPath` and show the result as `/tesselforge-preview` describes.
 
