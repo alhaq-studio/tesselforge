@@ -40,4 +40,6 @@ changelogs/**
 plugin.json
 mcp.json
 TESSELFORGE-TEST-REPORT.md
-/tools.js
+tools.js
+skills/**
+SKILL.md

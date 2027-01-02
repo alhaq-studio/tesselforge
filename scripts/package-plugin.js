@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { applyCopilotSkillNames } = require('./skill-names');
 const { copyPackageChangelog } = require('./copy-package-changelog');
 
 const rootDir = path.resolve(__dirname, '..');
@@ -253,6 +254,7 @@ writeJson(path.join(copilotOut, 'mcp.json'), {
     }
   }
 });
+applyCopilotSkillNames(copilotOut);
 console.log('[OK] GitHub Copilot plugin output:', copilotOut);
 
 console.log('[OK] Plugin packaging complete.');

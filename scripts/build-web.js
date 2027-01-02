@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+const { copilotCommand } = require('./skill-names');
 const { copyPackageChangelog } = require('./copy-package-changelog');
 
 const rootDir = path.resolve(__dirname, '..');
@@ -203,7 +204,7 @@ const landingHtml = `<!doctype html>
   </section>
   <section class="install-section" id="install">
     <h2>Install for your IDE</h2>
-    <p class="install-lead">Use the same local-first TesselForge engine and MCP tools across VS Code, GitHub Copilot, Antigravity IDE, Cursor, and any MCP client.</p>
+    <p class="install-lead">The plugin provides chat commands and MCP tools, and the extension provides the 3D viewport. The plugin needs Node.js 20 or later. For optional AI generation, set <code>GEMINI_API_KEY</code> or <code>HUGGINGFACE_TOKEN</code> in your environment.</p>
     <div class="tabs" role="tablist" aria-label="IDE installation options">
       <button class="tab-btn active" type="button" data-tab="antigravity" role="tab" aria-selected="true">Antigravity IDE</button>
       <button class="tab-btn" type="button" data-tab="vscode" role="tab" aria-selected="false">VS Code &amp; Copilot</button>
@@ -213,23 +214,35 @@ const landingHtml = `<!doctype html>
     <div class="tab-panel active" id="tab-antigravity" role="tabpanel">
       <p>Download <code>tesselforge-antigravity-${version}.zip</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>, extract into your Antigravity plugins directory, and enable <strong>tesselforge</strong> in Plugins Manager.</p>
       <pre>unzip tesselforge-antigravity-${version}.zip -d ~/.gemini/config/plugins/tesselforge</pre>
+      <p style="margin-top:12px;">Chat commands: <code>/tesselforge-generate</code>, <code>/tesselforge-refine</code>, <code>/tesselforge-preview</code>, <code>/tesselforge-optimize</code>, <code>/tesselforge-export</code>, <code>/tesselforge-help</code>.</p>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
       <pre>Download tesselforge-antigravity-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/.gemini/config/plugins/tesselforge, and tell me when it is ready to enable in Plugins Manager.</pre>
     </div>
     <div class="tab-panel" id="tab-vscode" role="tabpanel">
-      <p>Install from the <a href="https://marketplace.visualstudio.com/items?itemName=alhaq-studio.tesselforge" target="_blank" rel="noreferrer" style="color:#c5a059;">VS Code Marketplace</a> (includes the 3D viewport and <code>@tesselforge</code> GitHub Copilot chat participant):</p>
+      <p>1. Install the extension for the 3D viewport from the <a href="https://marketplace.visualstudio.com/items?itemName=alhaq-studio.tesselforge" target="_blank" rel="noreferrer" style="color:#c5a059;">VS Code Marketplace</a>:</p>
       <pre>code --install-extension alhaq-studio.tesselforge</pre>
+      <p style="margin-top:12px;">2. Download the Copilot plugin from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a> and extract it:</p>
+      <pre>unzip tesselforge-copilot-${version}.zip -d ~/tesselforge-copilot</pre>
+      <p style="margin-top:12px;">3. Add the folder's absolute path to your user <code>settings.json</code>. Plugin support was verified on VS Code 1.151.1.</p>
+      <pre>{
+  "chat.plugins.enabled": true,
+  "chat.pluginLocations": { "/home/you/tesselforge-copilot": true }
+}</pre>
+      <p style="margin-top:12px;">Chat commands: <code>${copilotCommand('generate')}</code>, <code>${copilotCommand('refine')}</code>, <code>${copilotCommand('preview')}</code>, <code>${copilotCommand('optimize')}</code>, <code>${copilotCommand('export')}</code>, <code>${copilotCommand('help')}</code>. The <code>@tesselforge</code> chat participant remains available only in VS Code's older Local harness.</p>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
-      <pre>Ask me first whether I want to install TesselForge from the VS Code Marketplace (alhaq-studio.tesselforge), Open VSX, or download the .vsix / tesselforge-copilot-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option.</pre>
+      <pre>Install the TesselForge extension (alhaq-studio.tesselforge) in VS Code. Then download tesselforge-copilot-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/tesselforge-copilot, and add that absolute path to chat.pluginLocations in my VS Code user settings with chat.plugins.enabled set to true.</pre>
     </div>
     <div class="tab-panel" id="tab-ovsx" role="tabpanel">
-      <p>Install from <a href="https://open-vsx.org/extension/alhaq-studio/tesselforge" target="_blank" rel="noreferrer" style="color:#c5a059;">Open VSX</a> or download the <code>.vsix</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>:</p>
+      <p>1. Install the extension for the 3D viewport from <a href="https://open-vsx.org/extension/alhaq-studio/tesselforge" target="_blank" rel="noreferrer" style="color:#c5a059;">Open VSX</a> or download the <code>.vsix</code> from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a>:</p>
       <pre>cursor --install-extension alhaq-studio.tesselforge</pre>
+      <p style="margin-top:12px;">2. In Cursor, extract the plugin from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a> and restart Cursor:</p>
+      <pre>unzip tesselforge-cursor-${version}.zip -d ~/.cursor/plugins/local/tesselforge</pre>
+      <p style="margin-top:12px;">Chat commands: <code>/tesselforge-generate</code>, <code>/tesselforge-refine</code>, <code>/tesselforge-preview</code>, <code>/tesselforge-optimize</code>, <code>/tesselforge-export</code>, <code>/tesselforge-help</code>. For Windsurf or VSCodium, use the Any MCP Client tab.</p>
       <p style="margin-top:12px;">Or ask your agent to set it up:</p>
-      <pre>Ask me first whether I want to install TesselForge from Open VSX (alhaq-studio.tesselforge), the VS Code Marketplace, or download the .vsix / tesselforge-cursor-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, then install my chosen option in my IDE.</pre>
+      <pre>Install the TesselForge extension (alhaq-studio.tesselforge) in Cursor. Then download tesselforge-cursor-${version}.zip from https://github.com/alhaq-studio/tesselforge/releases, extract it to ~/.cursor/plugins/local/tesselforge, and tell me when to restart Cursor.</pre>
     </div>
     <div class="tab-panel" id="tab-mcp" role="tabpanel">
-      <p>1. Download a host plugin archive from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a> (<code>tesselforge-cursor-${version}.zip</code>, <code>tesselforge-antigravity-${version}.zip</code>, or <code>tesselforge-copilot-${version}.zip</code>) and extract it locally (includes <code>manifold-3d</code> WASM; requires Node.js):</p>
+      <p>1. Download a host plugin archive from <a href="https://github.com/alhaq-studio/tesselforge/releases" target="_blank" rel="noreferrer" style="color:#c5a059;">GitHub Releases</a> (<code>tesselforge-cursor-${version}.zip</code>, <code>tesselforge-antigravity-${version}.zip</code>, or <code>tesselforge-copilot-${version}.zip</code>) and extract it locally (includes <code>manifold-3d</code> WASM; requires Node.js 20 or later):</p>
       <pre>unzip tesselforge-cursor-${version}.zip -d ~/tesselforge-mcp
 # or: unzip tesselforge-antigravity-${version}.zip -d ~/tesselforge-mcp
 # or: unzip tesselforge-copilot-${version}.zip -d ~/tesselforge-mcp</pre>

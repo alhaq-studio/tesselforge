@@ -248,6 +248,8 @@ TesselForge empowers you to generate, preview, optimize, and inspect lightweight
 - **\`/preview [path]\`**: Open the 3D Three.js interactive Viewport and inspect polygon, vertex, and texture metrics.
 - **\`/help\`**: Display this command guide and tips.
 
+In Copilot agent chat, use the TesselForge plugin commands instead, such as \`/tesselforge:generate\` or \`/tesselforge:help\`.
+
 #### Antigravity MCP Tools
 Agents can invoke TesselForge programmatically via MCP:
 - \`tesselforge_generate_3d\`

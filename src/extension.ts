@@ -5,9 +5,6 @@ import { AssetStorage } from './storage/AssetStorage';
 import { ViewportPanel } from './panels/ViewportPanel';
 import { registerCommands } from './commands';
 import { registerChatParticipant } from './chat/ChatParticipant';
-import { McpServer } from './mcp/McpServer';
-
-let mcpServerInstance: McpServer | undefined;
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
     // 1. Initialize Structured Output Channel Logger
@@ -36,25 +33,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         );
     }
 
-    // 5. Register Antigravity Chat Participant (@tesselforge)
+    // 5. Register the chat participant (@tesselforge). MCP tools and skills come from the host plugin.
     registerChatParticipant(context, assetStorage, configManager);
 
-    // 6. Initialize and Start MCP Server
-    try {
-        mcpServerInstance = new McpServer(assetStorage, configManager, context.extensionUri);
-        await mcpServerInstance.start();
-        context.subscriptions.push({
-            dispose: () => {
-                mcpServerInstance?.stop();
-            }
-        });
-        Logger.info('TesselForge MCP Server registered successfully.');
-    } catch (err: unknown) {
-        const errorMsg = err instanceof Error ? err.message : String(err);
-        Logger.warn(`TesselForge MCP Server initialization notice: ${errorMsg}`);
-    }
-
-    // 7. Register Live Document Sync for real-time hot-reloading as files are edited
+    // 6. Register Live Document Sync for real-time hot-reloading as files are edited
     registerLiveDocumentSync(context);
 
     Logger.info('TesselForge 3D Studio activated successfully.');
@@ -110,9 +92,5 @@ function registerLiveDocumentSync(context: vscode.ExtensionContext): void {
 
 export function deactivate(): void {
     Logger.info('Deactivating TesselForge 3D Studio extension...');
-    if (mcpServerInstance) {
-        mcpServerInstance.stop();
-        mcpServerInstance = undefined;
-    }
     ViewportPanel.currentPanel?.dispose();
 }

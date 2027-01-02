@@ -32,20 +32,61 @@ Rendered headlessly at **2K (`2560x1440`)** using TesselForge's built-in `tessel
 
 - **VS Code Marketplace**: [alhaq-studio.tesselforge](https://marketplace.visualstudio.com/items?itemName=alhaq-studio.tesselforge) (`code --install-extension alhaq-studio.tesselforge`)
 - **Open VSX Registry** (Cursor, Windsurf, VSCodium): [alhaq-studio.tesselforge](https://open-vsx.org/extension/alhaq-studio/tesselforge)
-- **Antigravity Plugin & Offline MCP Bundle**: [GitHub Releases](https://github.com/alhaq-studio/tesselforge/releases)
+- **Plugins & Offline MCP Bundle**: [GitHub Releases](https://github.com/alhaq-studio/tesselforge/releases)
 - **Web Studio**: [forge.alhaq.uk](https://forge.alhaq.uk)
 
-### Antigravity Plugin & Offline MCP Setup
+TesselForge comes in two parts that work together:
 
-1. Download `tesselforge-antigravity-0.2.0.zip` from [GitHub Releases](https://github.com/alhaq-studio/tesselforge/releases) and extract it:
-   ```bash
-   unzip tesselforge-antigravity-0.2.0.zip -d ~/.gemini/config/plugins/tesselforge
+- The **plugin** provides the chat commands and MCP tools. It needs Node.js 20 or later on `PATH`.
+- The **extension** provides the interactive 3D viewport.
+
+Download the plugin archive for your editor from [GitHub Releases](https://github.com/alhaq-studio/tesselforge/releases), or build it with `npm run package:plugin`.
+
+### VS Code
+
+1. Install the extension: `code --install-extension alhaq-studio.tesselforge`.
+2. Extract the Copilot plugin: `unzip tesselforge-copilot-0.2.0.zip -d ~/tesselforge-copilot`.
+3. Add the folder to your user `settings.json`, using its absolute path:
+   ```json
+   {
+     "chat.plugins.enabled": true,
+     "chat.pluginLocations": { "/home/you/tesselforge-copilot": true }
+   }
    ```
-2. Validate locally with the Antigravity CLI:
-   ```bash
-   agy plugin validate ~/.gemini/config/plugins/tesselforge --strict
-   ```
+4. Open a Copilot chat and type `/tesselforge`.
+
+Plugin support was verified on VS Code 1.151.1.
+
+### Cursor
+
+1. Install the extension: `cursor --install-extension alhaq-studio.tesselforge`.
+2. Extract the Cursor plugin: `unzip tesselforge-cursor-0.2.0.zip -d ~/.cursor/plugins/local/tesselforge`.
+3. Restart Cursor and type `/tesselforge` in chat.
+
+### Antigravity
+
+1. Extract the Antigravity plugin: `unzip tesselforge-antigravity-0.2.0.zip -d ~/.gemini/config/plugins/tesselforge`.
+2. Validate it: `agy plugin validate ~/.gemini/config/plugins/tesselforge --strict`.
 3. Enable **tesselforge** in the Plugins Manager.
+
+### API keys for the plugin
+
+The plugin does not read extension settings. For optional AI generation, set `GEMINI_API_KEY` or `HUGGINGFACE_TOKEN` in the environment before starting your editor.
+
+### Chat commands
+
+| VS Code | Cursor and Antigravity | Purpose |
+| :--- | :--- | :--- |
+| `/tesselforge:generate` | [`/tesselforge-generate`](skills/tesselforge-generate/SKILL.md) | Create an object or terrain world offline, or use Gemini on request |
+| `/tesselforge:refine` | [`/tesselforge-refine`](skills/tesselforge-refine/SKILL.md) | Change parts built in this session, or a saved `.js` model with Gemini |
+| `/tesselforge:preview` | [`/tesselforge-preview`](skills/tesselforge-preview/SKILL.md) | Show a model in the viewport or as a PNG |
+| `/tesselforge:optimize` | [`/tesselforge-optimize`](skills/tesselforge-optimize/SKILL.md) | Save a Draco-compressed copy of a `.glb` |
+| `/tesselforge:export` | [`/tesselforge-export`](skills/tesselforge-export/SKILL.md) | Convert a model to `glb`, `gltf`, `obj`, `stl`, or `ply` |
+| `/tesselforge:help` | [`/tesselforge-help`](skills/tesselforge-help/SKILL.md) | Show status, assets, and commands |
+
+The domain skills below follow the same naming, so `tesselforge-cad` is `/tesselforge:cad` in VS Code.
+
+The extension also keeps the `@tesselforge` chat participant, with commands such as `@tesselforge /generate`. It works only in VS Code's older Local chat harness, where VS Code shows a deprecation notice. Use the plugin commands in Copilot agent chat.
 
 ### Synced Plugin Skills & Rules
 
@@ -112,8 +153,8 @@ TesselForge runs natively in the browser without requiring an IDE or terminal in
 
 ### 2. Offline-First & Optional BYO-Key AI Pipelines
 - **100% Offline CAD, Physics, Robotics & Worlds**: `manifold-3d` CSG, involute spur gears, Rapier WASM physics, `urdf-loader` with local `.stl`/`.obj`/`.glb` mesh bundling, Draco WASM optimization, and `pipeline: "local"` seeded procedural worlds require **zero API keys**.
-- **Mode A — Google Gemini Procedural Synthesis** (optional): Generates editable parametric Three.js code (`gemini-2.5-flash` default). Set `GEMINI_API_KEY` or `tesselforge.geminiApiKey`.
-- **Mode B — HuggingFace Neural Inference** (optional): Streams neural `.glb` meshes from HTTPS endpoints. Set `HUGGINGFACE_TOKEN` or `tesselforge.huggingFaceToken`.
+- **Mode A — Google Gemini Procedural Synthesis** (optional): Generates editable parametric Three.js code (`gemini-2.5-flash` default). Set `GEMINI_API_KEY` for the plugin or `tesselforge.geminiApiKey` for the extension.
+- **Mode B — HuggingFace Neural Inference** (optional): Streams neural `.glb` meshes from HTTPS endpoints. Set `HUGGINGFACE_TOKEN` for the plugin or `tesselforge.huggingFaceToken` for the extension.
 
 ### 3. Multi-Format 3D & Code Exporter (11 Studio Formats)
 - **Direct offline conversions** (`tesselforge_export_3d`, from `.glb`, `.gltf`, or `.obj` sources): `.glb`, `.gltf`, `.obj`, `.stl`, `.ply`
@@ -168,6 +209,9 @@ npm run compile
 
 # Package the Cursor, Antigravity, and Copilot plugins
 npm run package:plugin
+
+# Check packaged skills and MCP entries
+npm run check:packages
 
 # Run the unit & integration test suite (Node 22.6 or later)
 npm test

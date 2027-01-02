@@ -35,7 +35,7 @@ Concise guardrails for agents generating, assembling, simulating, inspecting, an
 
 ## 7. Delivery Budget
 - Enforce a `< 5 MB` payload budget for delivered `.glb` assets.
-- When an asset exceeds budget or targets web/mobile delivery, run `tesselforge_optimize_3d` with Draco geometry compression and WebP textures (`maxTextureSize <= 1024`).
+- When an asset exceeds budget or targets web/mobile delivery, run `tesselforge_optimize_3d` with Draco geometry compression and a separate `outputPath`.
 
 ## 8. Zero-Emoji Policy
 - Never use UTF-8 emojis or emoji-based Unicode characters in code, UI, strings, comments, logs, or commit messages.

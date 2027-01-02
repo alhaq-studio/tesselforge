@@ -39,6 +39,9 @@ jobs:
       - name: Package portable plugin archive
         run: node scripts/package-plugin.js --zip
 
+      - name: Check packaged skills and MCP entries
+        run: npm run check:packages
+
       - name: Package VS Code extension (.vsix)
         run: npm run package
 
