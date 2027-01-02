@@ -27,11 +27,11 @@ export type { ViewportFeatureFlags } from './viewportFeatureFlags';
  */
 export const TESSELFORGE_VIEWPORT_URI = 'ui://tesselforge/viewport.html';
 
-function loadThreeBundle(): string {
+function loadViewportBundle(fileName: string): string {
   const candidates = [
-    path.resolve(__dirname, '..', 'media', 'viewport', 'three.bundle.js'),
-    path.resolve(__dirname, '..', '..', 'media', 'viewport', 'three.bundle.js'),
-    path.resolve(process.cwd(), 'media', 'viewport', 'three.bundle.js')
+    path.resolve(__dirname, '..', 'media', 'viewport', fileName),
+    path.resolve(__dirname, '..', '..', 'media', 'viewport', fileName),
+    path.resolve(process.cwd(), 'media', 'viewport', fileName)
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) {
@@ -47,8 +47,10 @@ export interface GetViewportHtmlOptions {
 }
 
 export function getViewportHtml(options?: GetViewportHtmlOptions): string {
-  const threeJs = loadThreeBundle();
-  const safeThreeJs = threeJs.replace(/<\/script>/gi, '<\\/script>');
+  const threeJs = loadViewportBundle('three.bundle.js');
+  const dracoJs = threeJs ? loadViewportBundle('draco.bundle.js') : '';
+  // Both bundles share one script block; consumers expect exactly two inline scripts.
+  const safeThreeJs = (dracoJs ? `${threeJs}\n;${dracoJs}` : threeJs).replace(/<\/script>/gi, '<\\/script>');
   const features = resolveViewportFeatureFlags(options && options.features);
   const authoringCss = features.studioAuthoringTools ? `${getViewportAuthoringToolsCss()}\n` : '';
   const authoringToolbar = features.studioAuthoringTools ? `${getViewportAuthoringToolbarHtml()}\n` : '';
@@ -431,8 +433,8 @@ ${authoringCss}</style>
       <option value="">Select model...</option>
     </select>
     <button id="btnDelete" type="button" title="Delete selected asset from 3d-assets/" aria-label="Delete selected model" disabled>Delete</button>
-    <label class="btn" for="file" title="Import .GLB, .GLTF, .OBJ, or .URDF">Import</label>
-    <input id="file" type="file" accept=".glb,.gltf,.obj,.urdf" />
+    <label class="btn" for="file" title="Import .GLB, .GLTF, .OBJ, .STL, .PLY, or .URDF">Import</label>
+    <input id="file" type="file" accept=".glb,.gltf,.obj,.stl,.ply,.urdf" />
     <button id="btnExport" type="button" title="Export current model">Export</button>
     <span class="sep"></span>
     <button id="btnGrid" type="button" class="active icon-btn" title="Toggle Grid (ON)" aria-label="Toggle 3D Grid" style="display:inline-flex;align-items:center;gap:4px;">
@@ -1616,6 +1618,132 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
     }
   }
 
+  var tfDracoLoader = null;
+  function getInlineDracoLoader() {
+    if (tfDracoLoader) return tfDracoLoader;
+    var embedded = window.__TF_DRACO__;
+    if (!embedded || typeof embedded.createModule !== 'function' || typeof WebAssembly !== 'object') return null;
+    var arrayTypes = {
+      Float32Array: [Float32Array, 'DT_FLOAT32'],
+      Int8Array: [Int8Array, 'DT_INT8'],
+      Int16Array: [Int16Array, 'DT_INT16'],
+      Int32Array: [Int32Array, 'DT_INT32'],
+      Uint8Array: [Uint8Array, 'DT_UINT8'],
+      Uint16Array: [Uint16Array, 'DT_UINT16'],
+      Uint32Array: [Uint32Array, 'DT_UINT32']
+    };
+    var modulePending = null;
+    function loadModule() {
+      if (!modulePending) {
+        modulePending = new Promise(function (resolve, reject) {
+          embedded.createModule({
+            wasmBinary: decodeBase64ToBytes(embedded.wasmBase64).buffer,
+            onAbort: function (reason) { reject(new Error('Draco decoder failed to start: ' + reason)); },
+            // The module is promise-like, so wrap it before resolving.
+            onModuleLoaded: function (draco) { resolve({ draco: draco }); }
+          });
+        });
+      }
+      return modulePending;
+    }
+    function readArray(draco, Ctor, count, fill) {
+      var byteLength = count * Ctor.BYTES_PER_ELEMENT;
+      var ptr = draco._malloc(byteLength);
+      try {
+        fill(byteLength, ptr);
+        return new Ctor(draco.HEAPF32.buffer, ptr, count).slice();
+      } finally {
+        draco._free(ptr);
+      }
+    }
+    function decode(draco, buffer, attributeIDs, attributeTypes) {
+      var decoder = new draco.Decoder();
+      var mesh = new draco.Mesh();
+      try {
+        var bytes = new Int8Array(buffer);
+        if (decoder.GetEncodedGeometryType(bytes) !== draco.TRIANGULAR_MESH) {
+          throw new Error('Invalid Draco geometry');
+        }
+        var status = decoder.DecodeArrayToMesh(bytes, bytes.byteLength, mesh);
+        if (!status.ok() || mesh.ptr === 0) {
+          throw new Error('Draco decoding failed: ' + status.error_msg());
+        }
+        var geometry = new THREE.BufferGeometry();
+        Object.keys(attributeIDs).forEach(function (attrName) {
+          var attribute = decoder.GetAttributeByUniqueId(mesh, attributeIDs[attrName]);
+          if (!attribute || attribute.ptr === 0) return;
+          var spec = arrayTypes[attributeTypes[attrName]] || arrayTypes.Float32Array;
+          var itemSize = attribute.num_components();
+          var values = readArray(draco, spec[0], mesh.num_points() * itemSize, function (len, ptr) {
+            decoder.GetAttributeDataArrayForAllPoints(mesh, attribute, draco[spec[1]], len, ptr);
+          });
+          geometry.setAttribute(attrName, new THREE.BufferAttribute(values, itemSize));
+        });
+        var indices = readArray(draco, Uint32Array, mesh.num_faces() * 3, function (len, ptr) {
+          decoder.GetTrianglesUInt32Array(mesh, len, ptr);
+        });
+        geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+        return geometry;
+      } finally {
+        draco.destroy(mesh);
+        draco.destroy(decoder);
+      }
+    }
+    // Implements the subset of DRACOLoader that GLTFLoader calls, without fetch or workers.
+    tfDracoLoader = {
+      preload: function () {
+        loadModule().catch(function () {});
+        return tfDracoLoader;
+      },
+      decodeDracoFile: function (buffer, callback, attributeIDs, attributeTypes, _colorSpace, onError) {
+        return loadModule().then(function (mod) {
+          return decode(mod.draco, buffer, attributeIDs, attributeTypes);
+        }).then(callback).catch(onError);
+      }
+    };
+    return tfDracoLoader;
+  }
+
+  function createGltfLoader() {
+    var loader = new THREE.GLTFLoader();
+    var dracoLoader = getInlineDracoLoader();
+    if (dracoLoader && typeof loader.setDRACOLoader === 'function') loader.setDRACOLoader(dracoLoader);
+    return loader;
+  }
+
+  function hasUsableNormals(geo) {
+    var normals = geo.getAttribute('normal');
+    if (!normals) return false;
+    for (var i = 0; i < normals.array.length; i++) {
+      if (normals.array[i] !== 0) return true;
+    }
+    return false;
+  }
+
+  function parseMeshFile(buf, isPly, name) {
+    var LoaderCtor = isPly ? THREE.PLYLoader : THREE.STLLoader;
+    if (!LoaderCtor) throw new Error((isPly ? 'PLYLoader' : 'STLLoader') + ' is not available in bundle');
+    var geo = new LoaderCtor().parse(buf);
+    var position = geo.getAttribute('position');
+    if (!position || position.count === 0) throw new Error('file contains no vertices');
+    var hasColor = !!geo.getAttribute('color');
+    var color = hasColor ? 0xffffff : 0x8d939c;
+    var obj;
+    if (isPly && !geo.index) {
+      geo.computeBoundingSphere();
+      obj = new THREE.Points(geo, new THREE.PointsMaterial({
+        color: color,
+        vertexColors: hasColor,
+        size: Math.max(geo.boundingSphere.radius * 0.01, 1e-4)
+      }));
+    } else {
+      if (!hasUsableNormals(geo)) geo.computeVertexNormals();
+      obj = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: color, vertexColors: hasColor, metalness: 0.6, roughness: 0.4 }));
+    }
+    obj.name = name;
+    return obj;
+  }
+
   function loadModelFile(file) {
     if (!file) return;
     var name = file.name || 'model';
@@ -1627,7 +1755,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
       var reader = new FileReader();
       reader.onload = function () {
         try {
-          var loader = new THREE.GLTFLoader();
+          var loader = createGltfLoader();
           var dataToParse = lower.endsWith('.glb') ? inlineGlbTextures(reader.result) : reader.result;
           var origCreateImageBitmap = window.createImageBitmap;
           try {
@@ -1744,7 +1872,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
                 return;
               }
               if ((lowerKey.endsWith('.glb') || lowerKey.endsWith('.gltf')) && THREE.GLTFLoader) {
-                new THREE.GLTFLoader().parse(ab, '', function (gltf) {
+                createGltfLoader().parse(ab, '', function (gltf) {
                   done(gltf.scene);
                   if (window.__TF_HEADLESS_MODEL__ && currentObject) {
                     var hmUrdfPresets = window.__TF_HEADLESS_MODEL__.presets;
@@ -1789,8 +1917,23 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
         statsEl.textContent = '[ERROR] Could not read ' + name;
       };
       urdfReader.readAsText(file);
+    } else if (lower.endsWith('.stl') || lower.endsWith('.ply')) {
+      var isPly = lower.endsWith('.ply');
+      statsEl.textContent = 'Parsing ' + name + '...';
+      var meshReader = new FileReader();
+      meshReader.onload = function () {
+        try {
+          setActiveModel(parseMeshFile(meshReader.result, isPly, name), name + ' (' + kb + ' KB)');
+        } catch (err) {
+          statsEl.textContent = '[ERROR] ' + (isPly ? 'PLY' : 'STL') + ' parse failed: ' + (err && err.message ? err.message : err);
+        }
+      };
+      meshReader.onerror = function () {
+        statsEl.textContent = '[ERROR] Could not read ' + name;
+      };
+      meshReader.readAsArrayBuffer(file);
     } else {
-      statsEl.textContent = '[WARNING] Unsupported format: ' + name + ' (use .glb, .gltf, .obj, or .urdf)';
+      statsEl.textContent = '[WARNING] Unsupported format: ' + name + ' (use .glb, .gltf, .obj, .stl, .ply, or .urdf)';
     }
   }
 
@@ -2013,8 +2156,8 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
         exportPathInputEl.value = buildPresetPath('downloads', getCurrentModelSource().stem, fmt);
         return;
       }
-      if (/\.(glb|gltf|obj|stl)$/i.test(cur)) {
-        exportPathInputEl.value = cur.replace(/\.(glb|gltf|obj|stl)$/i, '.' + fmt);
+      if (/\.(glb|gltf|obj|stl|ply)$/i.test(cur)) {
+        exportPathInputEl.value = cur.replace(/\.(glb|gltf|obj|stl|ply)$/i, '.' + fmt);
       } else {
         exportPathInputEl.value = cur + '.' + fmt;
       }
@@ -2301,7 +2444,7 @@ ${safeThreeJs ? `<script>\n${safeThreeJs}\n</script>` : ''}
       }
       return;
     }
-    statsEl.textContent = '[WARNING] Drop did not contain a supported 3D file (.glb, .gltf, .obj, or .urdf).';
+    statsEl.textContent = '[WARNING] Drop did not contain a supported 3D file (.glb, .gltf, .obj, .stl, .ply, or .urdf).';
   }
   window.addEventListener('dragenter', handleDragEnter, true);
   window.addEventListener('dragover', handleDragOver, true);

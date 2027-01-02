@@ -29,7 +29,7 @@ export const TESSELFORGE_MCP_TOOLS: McpToolDefinition[] = [
                     type: 'string',
                     enum: ['model', 'world'],
                     default: 'model',
-                    description: 'Select "model" for a composite standalone 3D asset or "world" for a full terrain/environment scene.'
+                    description: 'Select "model" for a composite standalone 3D asset or "world" for a full terrain/environment scene. pipeline="local" always produces and records a "world".'
                 },
                 projectId: {
                     type: 'string',

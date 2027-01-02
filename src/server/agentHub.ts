@@ -8,7 +8,8 @@ import { ProjectContextManager } from '../pipeline/ProjectContextManager';
 import { generateWithGemini, refineWithGemini, DEFAULT_GEMINI_MODEL } from '../pipeline/GeminiPipeline';
 import { generateWithHuggingFace } from '../pipeline/HuggingFacePipeline';
 import { optimizeGlb } from '../optimization/OptimizationEngine';
-import { listWorkspaceAssets, resolveSafeAssetPath, sanitizeExportFileName } from './assetUtils';
+import { getDracoMeshDecoder, DracoMeshDecoder, DecodedDracoMesh } from '../engine/dracoDecode';
+import { listWorkspaceAssets, resolveInputAssetPath, resolveSafeAssetPath, sanitizeExportFileName } from './assetUtils';
 import { logEngine } from '../engine/logger';
 import { getManifold, manifoldToBufferGeometry } from '../engine/manifoldBridge';
 import { createSharedMaterialPresets } from '../engine/materials';
@@ -1117,7 +1118,51 @@ function getGltfNodeLocalMatrix(node: Record<string, unknown>): THREE.Matrix4 {
     return m;
 }
 
-function extractPartsFromGltf(gltf: Record<string, unknown>, buffers: Buffer[]): RawMeshPart[] {
+const DRACO_EXTENSION = 'KHR_draco_mesh_compression';
+
+function getDracoExtension(prim: Record<string, unknown>): Record<string, unknown> | null {
+    const extensions = prim.extensions as Record<string, unknown> | undefined;
+    const ext = extensions?.[DRACO_EXTENSION];
+    return ext && typeof ext === 'object' ? (ext as Record<string, unknown>) : null;
+}
+
+async function getDracoDecoderForGltf(gltf: Record<string, unknown>): Promise<DracoMeshDecoder | null> {
+    const meshes = (gltf.meshes as Array<Record<string, unknown>>) || [];
+    const compressed = meshes.some((mesh) =>
+        Array.isArray(mesh?.primitives) && (mesh.primitives as Array<Record<string, unknown>>).some((p) => p && getDracoExtension(p))
+    );
+    return compressed ? getDracoMeshDecoder() : null;
+}
+
+function decodeDracoPrimitive(
+    gltf: Record<string, unknown>,
+    buffers: Buffer[],
+    ext: Record<string, unknown>,
+    decode: DracoMeshDecoder | null
+): DecodedDracoMesh {
+    if (!decode) {
+        throw new Error('Cannot read Draco-compressed glTF: decoder unavailable.');
+    }
+    const bufferViews = (gltf.bufferViews as Array<Record<string, unknown>>) || [];
+    const bv = typeof ext.bufferView === 'number' ? bufferViews[ext.bufferView] : undefined;
+    const buf = bv ? buffers[typeof bv.buffer === 'number' ? bv.buffer : 0] : undefined;
+    const offset = bv && typeof bv.byteOffset === 'number' ? bv.byteOffset : 0;
+    const length = bv && typeof bv.byteLength === 'number' ? bv.byteLength : 0;
+    if (!buf || offset < 0 || length <= 0 || offset + length > buf.length) {
+        throw new Error('Invalid Draco geometry: compressed buffer view is missing or out of range.');
+    }
+    const attrs = (ext.attributes as Record<string, unknown>) || {};
+    if (typeof attrs.POSITION !== 'number') {
+        throw new Error('Invalid Draco geometry: POSITION attribute is missing.');
+    }
+    return decode(buf.subarray(offset, offset + length), attrs.POSITION);
+}
+
+function extractPartsFromGltf(
+    gltf: Record<string, unknown>,
+    buffers: Buffer[],
+    decodeDraco: DracoMeshDecoder | null = null
+): RawMeshPart[] {
     const nodes = (gltf.nodes as Array<Record<string, unknown>>) || [];
     const meshes = (gltf.meshes as Array<Record<string, unknown>>) || [];
     const scenes = (gltf.scenes as Array<Record<string, unknown>>) || [];
@@ -1142,7 +1187,15 @@ function extractPartsFromGltf(gltf: Record<string, unknown>, buffers: Buffer[]):
                     if (mode !== 4) continue; // Only TRIANGLES
                     const attrs = (rawPrim.attributes as Record<string, unknown>) || {};
                     if (typeof attrs.POSITION !== 'number') continue;
-                    const posAcc = readGltfAccessorRaw(gltf, buffers, attrs.POSITION);
+                    const dracoExt = getDracoExtension(rawPrim);
+                    const decoded = dracoExt ? decodeDracoPrimitive(gltf, buffers, dracoExt, decodeDraco) : null;
+                    const posAcc = decoded
+                        ? {
+                            data: decoded.positions,
+                            count: decoded.numComponents > 0 ? decoded.positions.length / decoded.numComponents : 0,
+                            numComponents: decoded.numComponents
+                        }
+                        : readGltfAccessorRaw(gltf, buffers, attrs.POSITION);
                     if (posAcc.count === 0 || posAcc.numComponents < 3) continue;
 
                     for (let i = 0; i < posAcc.count; i++) {
@@ -1155,7 +1208,11 @@ function extractPartsFromGltf(gltf: Record<string, unknown>, buffers: Buffer[]):
                         posList.push(tmpVec.x, tmpVec.y, tmpVec.z);
                     }
 
-                    if (typeof rawPrim.indices === 'number') {
+                    if (decoded) {
+                        for (let i = 0; i < decoded.indices.length; i++) {
+                            idxList.push(vertBase + decoded.indices[i]);
+                        }
+                    } else if (typeof rawPrim.indices === 'number') {
                         const idxAcc = readGltfAccessorRaw(gltf, buffers, rawPrim.indices);
                         for (let i = 0; i < idxAcc.data.length; i++) {
                             idxList.push(vertBase + idxAcc.data[i]);
@@ -1216,7 +1273,7 @@ function extractPartsFromGltf(gltf: Record<string, unknown>, buffers: Buffer[]):
     return parts;
 }
 
-function parseGlbParts(buf: Buffer): RawMeshPart[] {
+async function parseGlbParts(buf: Buffer): Promise<RawMeshPart[]> {
     if (buf.length < 20) {
         throw new Error('Invalid GLB file: buffer too small.');
     }
@@ -1247,10 +1304,10 @@ function parseGlbParts(buf: Buffer): RawMeshPart[] {
     if (!jsonChunk) {
         throw new Error('Invalid GLB file: missing JSON chunk.');
     }
-    return extractPartsFromGltf(jsonChunk, [binChunk]);
+    return extractPartsFromGltf(jsonChunk, [binChunk], await getDracoDecoderForGltf(jsonChunk));
 }
 
-function parseGltfParts(filePath: string): RawMeshPart[] {
+async function parseGltfParts(filePath: string): Promise<RawMeshPart[]> {
     const gltf = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
     const gltfDir = path.dirname(filePath);
     const rawBuffers = (gltf.buffers as Array<Record<string, unknown>>) || [];
@@ -1268,7 +1325,7 @@ function parseGltfParts(filePath: string): RawMeshPart[] {
         }
         return Buffer.alloc(0);
     });
-    return extractPartsFromGltf(gltf, buffers);
+    return extractPartsFromGltf(gltf, buffers, await getDracoDecoderForGltf(gltf));
 }
 
 function parseObjParts(content: string): RawMeshPart[] {
@@ -2818,12 +2875,7 @@ async function executeAgentTool(
                 let baseColorTexturePng: Buffer | undefined;
                 if (typeof rawTex === 'string' && rawTex.trim()) {
                     const trimmedTex = rawTex.trim();
-                    let texPath = resolveSafeAssetPath(deps.assetsDir, trimmedTex);
-                    if ((!texPath || !fs.existsSync(texPath)) && path.isAbsolute(trimmedTex) && fs.existsSync(trimmedTex)) {
-                        if (path.extname(trimmedTex).toLowerCase() === '.png') {
-                            texPath = path.resolve(trimmedTex);
-                        }
-                    }
+                    const texPath = resolveInputAssetPath(deps.assetsDir, trimmedTex, ['.png']);
                     if (texPath && fs.existsSync(texPath) && path.extname(texPath).toLowerCase() === '.png') {
                         baseColorTexturePng = fs.readFileSync(texPath);
                     }
@@ -2939,21 +2991,15 @@ async function executeAgentTool(
                 const cleanedPath = rawFilePath.startsWith('file://')
                     ? decodeURIComponent(rawFilePath.replace(/^file:\/\//, ''))
                     : rawFilePath;
-                let safePath = resolveSafeAssetPath(deps.assetsDir, cleanedPath);
-                if ((!safePath || !fs.existsSync(safePath)) && path.isAbsolute(cleanedPath) && fs.existsSync(cleanedPath)) {
-                    const candidateExt = path.extname(cleanedPath).toLowerCase();
-                    if (['.glb', '.gltf', '.obj'].includes(candidateExt)) {
-                        safePath = path.resolve(cleanedPath);
-                    }
-                }
+                const safePath = resolveInputAssetPath(deps.assetsDir, cleanedPath, ['.glb', '.gltf', '.obj']);
                 if (!safePath || !fs.existsSync(safePath)) {
                     throw new Error(`Model file not found for measurement: ${rawFilePath}`);
                 }
                 const ext = path.extname(safePath).toLowerCase();
                 if (ext === '.glb') {
-                    rawParts.push(...parseGlbParts(fs.readFileSync(safePath)));
+                    rawParts.push(...(await parseGlbParts(fs.readFileSync(safePath))));
                 } else if (ext === '.gltf') {
-                    rawParts.push(...parseGltfParts(safePath));
+                    rawParts.push(...(await parseGltfParts(safePath)));
                 } else if (ext === '.obj') {
                     rawParts.push(...parseObjParts(fs.readFileSync(safePath, 'utf8')));
                 } else {
@@ -3362,22 +3408,16 @@ async function executeAgentTool(
                 const cleanedPath = rawFilePath.startsWith('file://')
                     ? decodeURIComponent(rawFilePath.replace(/^file:\/\//, ''))
                     : rawFilePath;
-                let safePath = resolveSafeAssetPath(deps.assetsDir, cleanedPath);
-                if ((!safePath || !fs.existsSync(safePath)) && path.isAbsolute(cleanedPath) && fs.existsSync(cleanedPath)) {
-                    const candidateExt = path.extname(cleanedPath).toLowerCase();
-                    if (['.glb', '.gltf', '.obj'].includes(candidateExt)) {
-                        safePath = path.resolve(cleanedPath);
-                    }
-                }
+                const safePath = resolveInputAssetPath(deps.assetsDir, cleanedPath, ['.glb', '.gltf', '.obj']);
                 if (!safePath || !fs.existsSync(safePath)) {
                     throw new Error(`Model file not found for simulation: ${rawFilePath}`);
                 }
                 const ext = path.extname(safePath).toLowerCase();
                 let rawParts: RawMeshPart[] = [];
                 if (ext === '.glb') {
-                    rawParts = parseGlbParts(fs.readFileSync(safePath));
+                    rawParts = await parseGlbParts(fs.readFileSync(safePath));
                 } else if (ext === '.gltf') {
-                    rawParts = parseGltfParts(safePath);
+                    rawParts = await parseGltfParts(safePath);
                 } else if (ext === '.obj') {
                     rawParts = parseObjParts(fs.readFileSync(safePath, 'utf8'));
                 } else {
@@ -3546,13 +3586,7 @@ async function executeAgentTool(
             if (!filePath) {
                 throw new Error('tesselforge_render_png requires a filePath.');
             }
-            let safePath = resolveSafeAssetPath(deps.assetsDir, filePath);
-            if ((!safePath || !fs.existsSync(safePath)) && path.isAbsolute(filePath) && fs.existsSync(filePath)) {
-                const candidateExt = path.extname(filePath).toLowerCase();
-                if (['.glb', '.gltf', '.obj', '.urdf'].includes(candidateExt)) {
-                    safePath = path.resolve(filePath);
-                }
-            }
+            const safePath = resolveInputAssetPath(deps.assetsDir, filePath, ['.glb', '.gltf', '.obj', '.urdf']);
             if (!safePath || !fs.existsSync(safePath)) {
                 throw new Error(`Model file not found for rendering: ${filePath}`);
             }
@@ -3808,12 +3842,7 @@ async function executeAgentTool(
             const cleanedPath = rawFilePath.startsWith('file://')
                 ? decodeURIComponent(rawFilePath.replace(/^file:\/\//, ''))
                 : rawFilePath;
-            let safePath = resolveSafeAssetPath(deps.assetsDir, cleanedPath);
-            if ((!safePath || !fs.existsSync(safePath)) && path.isAbsolute(cleanedPath) && fs.existsSync(cleanedPath)) {
-                if (path.extname(cleanedPath).toLowerCase() === '.urdf') {
-                    safePath = path.resolve(cleanedPath);
-                }
-            }
+            const safePath = resolveInputAssetPath(deps.assetsDir, cleanedPath, ['.urdf']);
             if (!safePath || !fs.existsSync(safePath)) {
                 throw new Error(`Model file not found for IK solve: ${rawFilePath}`);
             }
@@ -4002,6 +4031,8 @@ async function executeAgentTool(
             const project = deps.projectManager.getProject(projectId);
 
             if (pipeline === 'local') {
+                // The local pipeline only produces worlds, and clients may fill in the "model" schema default.
+                const localGenerationType = 'world';
                 const validBiomes = new Set<WorldBiome>(['alpine', 'desert', 'island', 'canyon', 'forest']);
                 const biomeArg =
                     typeof args.biome === 'string' && validBiomes.has(args.biome as WorldBiome)
@@ -4020,7 +4051,7 @@ async function executeAgentTool(
                 const updatedProject = deps.projectManager.recordGenerationTurn({
                     projectId: project.id,
                     action: 'generate',
-                    generationType,
+                    generationType: localGenerationType,
                     prompt,
                     generatedCode: `// Local procedural world: ${worldRes.fileName} (biome=${worldRes.biome}, seed=${worldRes.seed})`,
                     stylePreset,
@@ -4029,7 +4060,7 @@ async function executeAgentTool(
                 return {
                     success: true,
                     pipeline: 'local',
-                    generationType,
+                    generationType: localGenerationType,
                     projectId: updatedProject.id,
                     turnCount: updatedProject.history.length,
                     fileName: worldRes.fileName,
@@ -4182,12 +4213,8 @@ async function executeAgentTool(
             const rawInput = typeof args.inputPath === 'string' ? args.inputPath.trim() : '';
             let sourcePath: string | null = null;
             if (rawInput) {
-                const candidate = resolveSafeAssetPath(deps.assetsDir, rawInput);
-                if (candidate && fs.existsSync(candidate)) {
-                    sourcePath = candidate;
-                } else if (path.isAbsolute(rawInput) && fs.existsSync(rawInput)) {
-                    sourcePath = path.resolve(rawInput);
-                } else {
+                sourcePath = resolveInputAssetPath(deps.assetsDir, rawInput, null);
+                if (!sourcePath) {
                     throw new Error(`Input asset not found: ${rawInput}`);
                 }
             }
@@ -4219,9 +4246,9 @@ async function executeAgentTool(
             } else {
                 let parts: RawMeshPart[] = [];
                 if (sourcePath && sourceExt === '.glb') {
-                    parts = parseGlbParts(fs.readFileSync(sourcePath));
+                    parts = await parseGlbParts(fs.readFileSync(sourcePath));
                 } else if (sourcePath && sourceExt === '.gltf') {
-                    parts = parseGltfParts(sourcePath);
+                    parts = await parseGltfParts(sourcePath);
                 } else if (sourcePath && sourceExt === '.obj') {
                     parts = parseObjParts(fs.readFileSync(sourcePath, 'utf8'));
                 } else if (objContent) {
@@ -4393,13 +4420,7 @@ async function executeAgentTool(
                     note: 'Opened TesselForge Viewport with default demo part. Drag & drop any .obj file to inspect.'
                 };
             }
-            let safePath = resolveSafeAssetPath(deps.assetsDir, filePath);
-            if ((!safePath || !fs.existsSync(safePath)) && path.isAbsolute(filePath) && fs.existsSync(filePath)) {
-                const candidateExt = path.extname(filePath).toLowerCase();
-                if (['.glb', '.gltf', '.obj', '.stl', '.ply', '.urdf'].includes(candidateExt)) {
-                    safePath = path.resolve(filePath);
-                }
-            }
+            const safePath = resolveInputAssetPath(deps.assetsDir, filePath, ['.glb', '.gltf', '.obj', '.stl', '.ply', '.urdf']);
             if (!safePath || !fs.existsSync(safePath)) {
                 return {
                     success: true,

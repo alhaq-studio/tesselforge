@@ -109,6 +109,56 @@ export function resolveSafeAssetPath(baseDir: string, requestedPath: string): st
 }
 
 /**
+ * Resolves an input file for tools that accept either a path inside the assets
+ * directory or an absolute path to an existing external file.
+ *
+ * Absolute paths are resolved as absolute first, so an external file is never
+ * replaced by a same-named asset. Absolute paths inside baseDir go through
+ * resolveSafeAssetPath. Pass null for externalExtensions to allow any extension.
+ */
+export function resolveInputAssetPath(
+    baseDir: string,
+    requestedPath: string,
+    externalExtensions: readonly string[] | null
+): string | null {
+    if (!requestedPath || requestedPath.includes('\0')) {
+        return null;
+    }
+    const existing = (candidate: string | null): string | null =>
+        candidate && fs.existsSync(candidate) ? candidate : null;
+
+    if (!path.isAbsolute(requestedPath)) {
+        return existing(resolveSafeAssetPath(baseDir, requestedPath));
+    }
+
+    const resolved = path.resolve(requestedPath);
+    const resolvedBase = path.resolve(baseDir);
+    const bases = [resolvedBase];
+    try {
+        const realBase = fs.realpathSync(resolvedBase);
+        if (realBase !== resolvedBase) bases.push(realBase);
+    } catch {
+        // A missing assets directory has no realpath.
+    }
+    for (const base of bases) {
+        if (resolved.startsWith(base + path.sep)) {
+            // The "3d-assets/" prefix keeps a nested "3d-assets" folder from being stripped.
+            return existing(resolveSafeAssetPath(resolvedBase, '3d-assets/' + path.relative(base, resolved)));
+        }
+    }
+
+    if (fs.existsSync(resolved)) {
+        if (externalExtensions && !externalExtensions.includes(path.extname(resolved).toLowerCase())) {
+            return null;
+        }
+        return resolved;
+    }
+
+    // Legacy form: "/model.glb" used as a path rooted at the assets directory.
+    return existing(resolveSafeAssetPath(baseDir, requestedPath));
+}
+
+/**
  * Sanitizes an export filename and validates its extension against the 11 supported formats.
  */
 export function sanitizeExportFileName(fileName: string, format?: string): string | null {
