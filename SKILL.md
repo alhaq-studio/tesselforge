@@ -20,14 +20,13 @@ TesselForge is a 100% standalone 3D creation, simulation, inspection, and optimi
 | Offline procedural worlds, AI generation, `< 5 MB` delivery | `tesselforge-world` | `tesselforge_generate_3d` (`local`/`gemini`/`huggingface`), `refine_3d`, `optimize_3d`, `export_3d` |
 
 ## Deep Engine & Reference Guides
-- Part engine internals: `PART_ENGINE.md` (sibling file in `tesselforge-3d/`)
 - Robotics & simulation playbooks: `tesselforge-robotics/references/` (`urdf_authoring.md`, `rapier_sim_guide.md`, `print_and_fit.md`)
-- Always-on guardrails: `rules/AGENTS.md`
+- Always-on guardrails: the TesselForge engineering rules bundled with the plugin
 
 ## Core Tool Index (23 MCP Tools)
 - **Modeling & Assembly**: `tesselforge_build_part` (`box`, `cylinder`, `sphere`, `roundedBox`, `gear`, `wallThickness`, `openFace`), `tesselforge_transform`, `tesselforge_boolean`, `tesselforge_pattern`, `tesselforge_merge`
 - **Verification & Physics**: `tesselforge_measure_and_check` (watertight, mass, `fillFactor`, `shellThickness`, `narrowPhase`, `checkPrintability`, `pinBaseline`/`diffBaseline`), `tesselforge_simulate` (Rapier WASM, `convexHull`/`trimesh`, `fixed`/`revolute`/`prismatic` joints, motors, `frictionCombineRule`, `slipMm`), `tesselforge_solve_ik` (URDF DLS inverse kinematics + ROM sweep)
-- **AI Generation & Export**: `tesselforge_generate_3d` (`local`, `gemini`, `huggingface`), `tesselforge_refine_3d`, `tesselforge_export_3d` (11 formats), `tesselforge_optimize_3d` (Draco + WebP, `< 5 MB`)
+- **AI Generation & Export**: `tesselforge_generate_3d` (`local`, `gemini`, `huggingface`), `tesselforge_refine_3d`, `tesselforge_export_3d` (converts to `glb`, `gltf`, `obj`, `stl`, `ply`), `tesselforge_optimize_3d` (Draco, `< 5 MB`)
 - **Viewport, Rendering & Workspace**: `tesselforge_preview_3d` (`.glb`/`.gltf`/`.obj`/`.urdf`), `tesselforge_render_png` (`.glb`/`.gltf`/`.obj`/`.urdf` headless SwiftShader + 2x2 contact sheet), `tesselforge_viewport_control`, `tesselforge_viewport_inspect`, `tesselforge_status`, `tesselforge_open_file`, `tesselforge_list_assets`, `tesselforge_project_context`
 - **App-Only Helpers**: `tesselforge_get_scene_delta`, `tesselforge_record_pick`, `tesselforge_delete_asset`
 
@@ -42,4 +41,4 @@ TesselForge is a 100% standalone 3D creation, simulation, inspection, and optimi
 - **Web Studio**: https://forge.alhaq.uk
 
 ## Guardrails
-- Follow `rules/AGENTS.md`: one unit scale per assembly, never fabricate numbers, verify fixes on fresh renders (`read_file`), keep `.glb` deliverables `< 5 MB`, and enforce the strict zero-emoji policy (`[OK]`, `[INFO]`, `[WARNING]`, `[ERROR]`).
+- Follow the TesselForge engineering rules: one unit scale per assembly, never fabricate numbers, verify fixes on fresh renders (`read_file`), keep `.glb` deliverables `< 5 MB`, and enforce the strict zero-emoji policy (`[OK]`, `[INFO]`, `[WARNING]`, `[ERROR]`).

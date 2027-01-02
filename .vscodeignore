@@ -33,3 +33,11 @@ node_modules/typescript/**
 node_modules/eslint/**
 .env
 .env.*
+
+.cursor/**
+CNAME
+changelogs/**
+plugin.json
+mcp.json
+TESSELFORGE-TEST-REPORT.md
+/tools.js
