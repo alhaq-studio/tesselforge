@@ -13,13 +13,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { ProjectContextManager } from '../pipeline/ProjectContextManager';
 import { handleMcpJsonRpc, JsonRpcRequest, JsonRpcResponse } from '../server/agentHub';
+import { resolveStdioAssetsDir } from './assetsLocation';
 
-const workspaceRoot = process.env['TESSELFORGE_WORKSPACE'] || process.cwd();
-const envAssetsDir = process.env['TESSELFORGE_ASSETS_DIR']?.trim();
-const assetsDir = envAssetsDir ? path.resolve(envAssetsDir) : path.join(workspaceRoot, '3d-assets');
-if (!fs.existsSync(assetsDir)) {
-    fs.mkdirSync(assetsDir, { recursive: true });
-}
+const assetsDir = resolveStdioAssetsDir({ serverDir: __dirname, cwd: process.cwd() });
 
 function seedDefaultAssetsOnce(targetDir: string): void {
     const markerPath = path.join(targetDir, '.defaults-seeded');
@@ -52,9 +48,14 @@ function seedDefaultAssetsOnce(targetDir: string): void {
     );
 }
 
-seedDefaultAssetsOnce(assetsDir);
-const baseUrl = process.env['TESSELFORGE_URL'] || 'http://localhost:3000';
-const projectManager = new ProjectContextManager(assetsDir);
+// The folder is created and seeded on the first write, so read-only sessions leave no trace.
+function prepareAssetsDir(): void {
+    fs.mkdirSync(assetsDir, { recursive: true });
+    seedDefaultAssetsOnce(assetsDir);
+}
+
+const baseUrl = process.env['TESSELFORGE_URL'] || '';
+const projectManager = new ProjectContextManager(assetsDir, prepareAssetsDir);
 
 function sendResponse(response: JsonRpcResponse, framing: 'content-length' | 'ndjson' = 'content-length'): void {
     const body = JSON.stringify(response);
@@ -85,6 +86,8 @@ function dispatchRequest(request: JsonRpcRequest, framing: 'content-length' | 'n
                 assetsDir,
                 baseUrl,
                 projectManager,
+                stdioMode: true,
+                prepareAssetsDir,
                 getGeminiKey: () => process.env['GEMINI_API_KEY'] || '',
                 getHuggingFaceToken: () => process.env['HUGGINGFACE_TOKEN'] || ''
             });

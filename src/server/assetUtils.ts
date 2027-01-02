@@ -159,6 +159,34 @@ export function resolveInputAssetPath(
 }
 
 /**
+ * Resolves a path that must stay inside baseDir. Accepts relative paths and
+ * absolute paths inside baseDir, including files that do not exist yet.
+ */
+export function resolveConfinedAssetPath(baseDir: string, requestedPath: string): string | null {
+    if (!requestedPath || typeof requestedPath !== 'string' || requestedPath.includes('\0')) {
+        return null;
+    }
+    if (!path.isAbsolute(requestedPath)) {
+        return resolveSafeAssetPath(baseDir, requestedPath);
+    }
+    const resolved = path.resolve(requestedPath);
+    const resolvedBase = path.resolve(baseDir);
+    const bases = [resolvedBase];
+    try {
+        const realBase = fs.realpathSync(resolvedBase);
+        if (realBase !== resolvedBase) bases.push(realBase);
+    } catch {
+        // A missing assets directory has no realpath.
+    }
+    for (const base of bases) {
+        if (resolved.startsWith(base + path.sep)) {
+            return resolveSafeAssetPath(resolvedBase, '3d-assets/' + path.relative(base, resolved));
+        }
+    }
+    return null;
+}
+
+/**
  * Sanitizes an export filename and validates its extension against the 11 supported formats.
  */
 export function sanitizeExportFileName(fileName: string, format?: string): string | null {

@@ -47,19 +47,28 @@ export class ProjectContextManager {
     private readonly storePath: string;
     private readonly assetsDir: string;
 
-    constructor(assetsDir: string) {
+    private readonly prepareAssetsDir?: () => void;
+    private pendingStore: ProjectsStoreFile | null = null;
+
+    /** With prepareAssetsDir, the store stays in memory until the first real write. */
+    constructor(assetsDir: string, prepareAssetsDir?: () => void) {
+        this.prepareAssetsDir = prepareAssetsDir;
         this.assetsDir = path.resolve(assetsDir);
         this.storePath = path.join(this.assetsDir, PROJECTS_STORE_FILENAME);
     }
 
     private ensureAssetsDir(): void {
+        if (this.prepareAssetsDir) {
+            this.prepareAssetsDir();
+            return;
+        }
         if (!fs.existsSync(this.assetsDir)) {
             fs.mkdirSync(this.assetsDir, { recursive: true });
         }
     }
 
     private loadStore(): ProjectsStoreFile {
-        this.ensureAssetsDir();
+        if (!this.prepareAssetsDir) this.ensureAssetsDir();
         if (fs.existsSync(this.storePath)) {
             try {
                 const raw = fs.readFileSync(this.storePath, 'utf8');
@@ -80,6 +89,7 @@ export class ProjectContextManager {
             }
         }
 
+        if (this.pendingStore) return this.pendingStore;
         const now = new Date().toISOString();
         const defaultProject = makeDefaultProject(now);
         const initial: ProjectsStoreFile = {
@@ -87,12 +97,17 @@ export class ProjectContextManager {
             activeProjectId: defaultProject.id,
             projects: [defaultProject]
         };
-        this.saveStore(initial);
+        if (this.prepareAssetsDir) {
+            this.pendingStore = initial;
+        } else {
+            this.saveStore(initial);
+        }
         return initial;
     }
 
     private saveStore(store: ProjectsStoreFile): void {
         this.ensureAssetsDir();
+        this.pendingStore = null;
         const tmpPath = `${this.storePath}.${process.pid}.tmp`;
         fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf8');
         fs.renameSync(tmpPath, this.storePath);
